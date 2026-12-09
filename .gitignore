@@ -52,3 +52,5 @@ app.*.map.json
 lib/core/l10n/gen/
 
 **/failures/
+
+config/dev.json

@@ -5,6 +5,8 @@ DEVICE ?=
 EMULATOR ?= medium_phone
 APP_ID := dev.nitipoom.book_shelved
 DEVICE_FLAG := $(if $(DEVICE),-d $(DEVICE),)
+DEFINES ?= config/dev.json
+DEFINES_FLAG := $(if $(wildcard $(DEFINES)),--dart-define-from-file=$(DEFINES),)
 BRANCH = $(shell git branch --show-current)
 
 .DEFAULT_GOAL := help
@@ -29,6 +31,7 @@ help:
 	$(info make goldens       regenerate goldens on ubuntu through CI)
 	$(info make clean         flutter clean)
 	$(info Pick a device with DEVICE=id, for example make run DEVICE=emulator-5554)
+	$(info run, run-demo and apk read dart defines such as GOOGLE_BOOKS_API_KEY from config/dev.json when it exists)
 
 setup:
 	$(FLUTTER) pub get
@@ -54,10 +57,10 @@ test:
 check: format-check analyze test
 
 run:
-	$(FLUTTER) run $(DEVICE_FLAG)
+	$(FLUTTER) run $(DEFINES_FLAG) $(DEVICE_FLAG)
 
 run-demo:
-	$(FLUTTER) run --release --dart-define=LOAD_DEMO_DATA=true $(DEVICE_FLAG)
+	$(FLUTTER) run --release --dart-define=LOAD_DEMO_DATA=true $(DEFINES_FLAG) $(DEVICE_FLAG)
 
 devices:
 	$(FLUTTER) devices
@@ -66,7 +69,7 @@ emulator:
 	$(FLUTTER) emulators --launch $(EMULATOR)
 
 apk:
-	$(FLUTTER) build apk --debug
+	$(FLUTTER) build apk --debug $(DEFINES_FLAG)
 
 reset-app:
 	$(ADB) shell pm clear $(APP_ID)
