@@ -36,3 +36,12 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  assets:
+    - assets/textures/
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces.ttf
+    - family: Anuphan
+      fonts:
+        - asset: assets/fonts/Anuphan.ttf
