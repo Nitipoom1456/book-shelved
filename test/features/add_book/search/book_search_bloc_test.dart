@@ -104,6 +104,15 @@ void main() {
   );
 
   blocTest<BookSearchBloc, BookSearchState>(
+    'reports an error instead of loading forever on an unexpected failure',
+    setUp: () => when(() => catalog.search(any())).thenThrow(Exception('boom')),
+    build: build,
+    act: (bloc) => bloc.add(const QueryChanged('dune')),
+    wait: _afterDebounce,
+    expect: () => const [BookSearchLoading('dune'), BookSearchError('dune')],
+  );
+
+  blocTest<BookSearchBloc, BookSearchState>(
     'goes back to idle for a blank query without searching',
     build: build,
     seed: () => const BookSearchResults('dune', [_dune]),

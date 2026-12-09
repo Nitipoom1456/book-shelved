@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
@@ -261,6 +262,28 @@ void main() {
     test('throws CatalogException when the network fails', () async {
       final catalog = GoogleBooksCatalog(
         MockClient((_) => throw http.ClientException('offline')),
+      );
+
+      await expectLater(
+        catalog.search('dune'),
+        throwsA(isA<CatalogException>()),
+      );
+    });
+
+    test('throws CatalogException when the TLS handshake fails', () async {
+      final catalog = GoogleBooksCatalog(
+        MockClient((_) => throw const HandshakeException('captive portal')),
+      );
+
+      await expectLater(
+        catalog.search('dune'),
+        throwsA(isA<CatalogException>()),
+      );
+    });
+
+    test('throws CatalogException when the connection drops', () async {
+      final catalog = GoogleBooksCatalog(
+        MockClient((_) => throw const SocketException('connection reset')),
       );
 
       await expectLater(

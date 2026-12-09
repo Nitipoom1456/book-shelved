@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
@@ -42,6 +43,8 @@ class GoogleBooksCatalog implements BookCatalog {
       throw const CatalogException('Google Books did not answer in time');
     } on http.ClientException catch (e) {
       throw CatalogException(e.message);
+    } on IOException catch (e) {
+      throw CatalogException(e.toString());
     }
     if (response.statusCode != 200) {
       throw CatalogException('Google Books answered ${response.statusCode}');

@@ -46,7 +46,7 @@ class BookSearchBloc extends Bloc<BookSearchEvent, BookSearchState> {
             ? BookSearchEmpty(query)
             : BookSearchResults(query, books),
       );
-    } on CatalogException {
+    } on Exception {
       emit(BookSearchError(query));
     }
   }
