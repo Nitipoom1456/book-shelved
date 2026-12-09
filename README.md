@@ -1,5 +1,7 @@
 # Book Shelved
 
+[![CI](https://github.com/Nitipoom1456/book-shelved/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/Nitipoom1456/book-shelved/actions/workflows/ci.yaml)
+
 Your unread books ("กองดอง") as a real, wobbly pile of generated spines. Pull a book onto the desk to read it; finish it and it leaves the pile.
 
 ## Requirements
@@ -40,3 +42,19 @@ lib/
 Routes: `/` pile, `/book/:id` book detail, `/add` add book (bottom sheet over the pile).
 
 Languages: English (default and fallback) and Thai.
+
+## CI
+
+Every pull request and every push to `main` runs [CI](.github/workflows/ci.yaml) on ubuntu with the Flutter version from `.fvmrc`: `flutter pub get`, `dart format --set-exit-if-changed .`, `flutter analyze`, `flutter test`. When tests fail, the golden diff images are uploaded as the `golden-failures` artifact of the run.
+
+## Golden tests
+
+Golden images render differently per OS, so baselines are generated on ubuntu only, the same OS CI uses. Don't commit goldens generated on Windows or macOS.
+
+To regenerate them:
+
+1. Push your branch.
+2. Run the **Update goldens** workflow on it: `gh workflow run update-goldens.yaml --ref <your-branch>` (or Actions → Update goldens → Run workflow).
+3. Download the `goldens` artifact: `gh run download -n goldens`, then commit the images.
+
+Locally on Linux you can run `flutter test --update-goldens` directly.
