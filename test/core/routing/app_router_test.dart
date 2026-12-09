@@ -1,4 +1,5 @@
 import 'package:book_shelved/app.dart';
+import 'package:book_shelved/core/design_system/gallery/dev_gallery_page.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
@@ -45,5 +46,11 @@ void main() {
 
     expect(find.byType(AddBookPage), findsNothing);
     expect(find.byType(PilePage), findsOneWidget);
+  });
+
+  testWidgets('/dev/gallery shows the design system gallery', (tester) async {
+    await _pumpAppAt(tester, '/dev/gallery');
+
+    expect(find.byType(DevGalleryPage), findsOneWidget);
   });
 }
