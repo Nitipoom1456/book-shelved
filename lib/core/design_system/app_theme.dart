@@ -6,17 +6,26 @@ import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppTheme {
-  static ThemeData light() =>
-      _build(Brightness.light, AppColors.light, AppElevation.light);
+  static ThemeData light() => _build(
+    Brightness.light,
+    AppColors.light,
+    AppElevation.light,
+    inverseAccent: AppColors.dark.accentPrimary,
+  );
 
-  static ThemeData dark() =>
-      _build(Brightness.dark, AppColors.dark, AppElevation.dark);
+  static ThemeData dark() => _build(
+    Brightness.dark,
+    AppColors.dark,
+    AppElevation.dark,
+    inverseAccent: AppColors.dark.textOnAccent,
+  );
 
   static ThemeData _build(
     Brightness brightness,
     AppColors colors,
-    AppElevation elevation,
-  ) => ThemeData(
+    AppElevation elevation, {
+    required Color inverseAccent,
+  }) => ThemeData(
     brightness: brightness,
     fontFamily: 'Anuphan',
     scaffoldBackgroundColor: colors.bgCanvas,
@@ -31,7 +40,15 @@ abstract final class AppTheme {
       surface: colors.bgCanvas,
       onSurface: colors.textPrimary,
       onSurfaceVariant: colors.textSecondary,
+      surfaceTint: Colors.transparent,
+      surfaceContainerLowest: colors.bgCanvas,
+      surfaceContainerLow: colors.bgSurface,
       surfaceContainer: colors.bgSurface,
+      surfaceContainerHigh: colors.bgSurface,
+      surfaceContainerHighest: colors.bgSurface,
+      inverseSurface: colors.textPrimary,
+      onInverseSurface: colors.bgCanvas,
+      inversePrimary: inverseAccent,
       outline: colors.borderSubtle,
       outlineVariant: colors.borderSubtle,
       scrim: colors.bgScrim,

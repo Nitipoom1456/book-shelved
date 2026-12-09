@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:book_shelved/app.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
@@ -7,6 +9,18 @@ import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+double _luminance(Color c) {
+  double channel(double v) =>
+      v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
+}
+
+double _contrast(Color a, Color b) {
+  final la = _luminance(a);
+  final lb = _luminance(b);
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
 
 void main() {
   for (final (name, theme, brightness, colors, elevation) in [
@@ -43,6 +57,35 @@ void main() {
         expect(theme.colorScheme.onSurface, colors.textPrimary);
         expect(theme.colorScheme.error, colors.stateDanger);
         expect(theme.textTheme.bodyMedium?.color, colors.textPrimary);
+      });
+
+      test('does not tint surfaces with the accent', () {
+        expect(theme.colorScheme.surfaceTint, Colors.transparent);
+      });
+
+      test('raised surfaces stand out from the page', () {
+        final scheme = theme.colorScheme;
+        expect(scheme.surfaceContainerLowest, colors.bgCanvas);
+        for (final container in [
+          scheme.surfaceContainerLow,
+          scheme.surfaceContainer,
+          scheme.surfaceContainerHigh,
+          scheme.surfaceContainerHighest,
+        ]) {
+          expect(container, colors.bgSurface);
+        }
+      });
+
+      test('inverse colors meet WCAG AA', () {
+        final scheme = theme.colorScheme;
+        expect(
+          _contrast(scheme.onInverseSurface, scheme.inverseSurface),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrast(scheme.inversePrimary, scheme.inverseSurface),
+          greaterThanOrEqualTo(4.5),
+        );
       });
 
       test('uses Anuphan for UI text', () {
