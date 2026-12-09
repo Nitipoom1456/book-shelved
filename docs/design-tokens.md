@@ -1,0 +1,182 @@
+# Design tokens
+
+The visual language of Book Shelved: a warm paper desk, ink type, one tangerine accent, and covers that bring their own color. Figma (`📕 Foundations` page) and `lib/core/design_system/` use the same token names.
+
+Rows marked **new** are not in Figma yet and must be added there under the same name.
+
+## Moodboard
+
+What each reference teaches. The image shots go on the Figma `Moodboard` frame.
+
+| Slot | Reference | What it teaches |
+| -- | -- | -- |
+| Motion | Wonderous by gskinner (Flutter showcase) | Flutter can carry editorial, physical motion; heroes should feel like objects moving, not screens swapping. |
+| Glass | iOS 26 Liquid Glass | Glass is for things floating *over* content (labels, sheets, chips), never for the content itself. Legibility comes from tint and edge, not from blur alone. |
+| Physics | A real tsundoku stack photographed from the side | Imperfection is the charm: small stable offsets and tilts, thick and thin books mixed, nothing perfectly aligned. |
+| Spine / book | Bookshop shelves seen from across the room | Spines read as color rhythm before they read as titles. That's why the spine has no title. |
+| Typography | Fraunces specimen (Undercase Type) | A soft, slightly wonky serif makes numbers feel warm ("214 days") without looking like a finance app. |
+| Color | Kinfolk / Monocle print layouts | Off-white paper, near-black ink, a single accent. The covers supply all the other color. |
+| Hero transition | Apple Books opening a cover | The cover *is* the detail page's anchor; the background takes its tint from the cover. |
+| Wrapped / stories | Spotify Wrapped | One big number per slide, playful copy, tap to advance. |
+
+## Color
+
+Primitives live in the `Primitives` collection with no scopes. Semantic tokens alias them. Light and dark are two collections, `Color · Light` and `Color · Dark`, because the Figma Starter plan allows one mode per collection. In code they are two instances of the same `ThemeExtension`.
+
+### Primitives
+
+| Token | Value |
+| -- | -- |
+| `paper/50` | `#FBF8F3` |
+| `paper/100` | `#F3EDE3` |
+| `paper/200` | `#E6DCCB` |
+| `ink/900` | `#1C1A17` |
+| `ink/700` | `#3A3631` |
+| `ink/500` | `#6E675D` |
+| `ink/300` | `#A39B8F` |
+| `night/950` | `#0F0E0C` |
+| `night/900` | `#1A1815` |
+| `night/800` | `#26231F` |
+| `tangerine/500` | `#E0703A` |
+| `tangerine/300` | `#F2A57E` |
+| `pickle/500` | `#8BA35A` |
+| `pickle/300` | `#B9CC8C` |
+| `brick/500` **new** | `#B23A2A` |
+| `brick/300` **new** | `#EF8A74` |
+| `glass/light` | `#FFFFFF` at 55 % |
+| `glass/dark` | `#26231F` at 55 % |
+| `glass-edge/light` | `#FFFFFF` at 70 % |
+| `glass-edge/dark` | `#FFFFFF` at 12 % |
+| `glass-solid/light` **new** | `#FBF8F3` at 92 % |
+| `glass-solid/dark` **new** | `#26231F` at 92 % |
+| `scrim/light` **new** | `#1C1A17` at 40 % |
+| `scrim/dark` **new** | `#0F0E0C` at 60 % |
+
+### Semantic
+
+| Token | Light | Dark | Use |
+| -- | -- | -- | -- |
+| `color/bg/canvas` | `paper/50` | `night/950` | screen background |
+| `color/bg/surface` | `paper/100` | `night/900` | cards, desk, inputs |
+| `color/bg/glass` | `glass/light` | `glass/dark` | glass tint over a blur |
+| `color/bg/glass-solid` **new** | `glass-solid/light` | `glass-solid/dark` | glass without blur (fallback) |
+| `color/bg/scrim` **new** | `scrim/light` | `scrim/dark` | behind sheets and dialogs |
+| `color/border/subtle` | `paper/200` | `night/800` | dividers, empty desk slot (dashed) |
+| `color/border/glass` | `glass-edge/light` | `glass-edge/dark` | 1 px edge on glass |
+| `color/text/primary` | `ink/900` | `paper/50` | titles, body |
+| `color/text/secondary` | `ink/500` | `ink/300` | metadata, captions |
+| `color/text/tertiary` **new** | `ink/300` | `ink/500` | disabled and placeholder only |
+| `color/text/on-accent` **new** | `ink/900` | `ink/900` | text and icons on an accent fill |
+| `color/accent/primary` | `tangerine/500` | `tangerine/300` | primary button, add button, desk hover |
+| `color/accent/pickle` | `pickle/500` | `pickle/300` | "finished" and success moments |
+| `color/state/danger` **new** | `brick/500` | `brick/300` | errors, destructive actions |
+
+### Contrast (WCAG 2.1)
+
+| Pair | Light | Dark |
+| -- | -- | -- |
+| text/primary on bg/canvas | 16.4 | 18.2 |
+| text/secondary on bg/canvas | 5.3 | 7.0 |
+| text/secondary on bg/surface | 4.8 | 6.5 |
+| text/on-accent on accent/primary | 5.4 | 8.7 |
+| state/danger on bg/canvas | 5.6 | 7.9 |
+| text/tertiary on bg/canvas | 2.6 | 3.5 |
+
+`text/tertiary` fails AA on purpose: use it only for disabled text and placeholders, never for information. White on `tangerine/500` is only 3.0, which is why `text/on-accent` is ink in both modes.
+
+### Spine colors
+
+Spine colors come from the book cover's dominant color, not from tokens. That is the one allowed exception. Books without a cover use a stable color picked by book id from the cover-less palette: `#3F4A6B`, `#7FB39A`, `#C0623E`, `#8E5A7A`, `#D6A93F`, `#4E6E58`.
+
+## Typography
+
+Fraunces for display, numbers and book titles. Anuphan for UI text, Thai and Latin. Fraunces has no Thai glyphs, so every Fraunces style falls back to Anuphan for Thai characters (`fontFamilyFallback: ['Anuphan']`), which keeps mixed titles like "ฆาตกรรมกลางกรุง · The Midnight Library" on one baseline.
+
+| Style | Font | Size | Line height | Letter spacing |
+| -- | -- | -- | -- | -- |
+| `Display/Hero number` | Fraunces Bold | 64 | 100 % | 0 |
+| `Display/Title` | Fraunces SemiBold | 32 | 110 % | 0 |
+| `Heading/Book title` | Fraunces SemiBold | 22 | 125 % | 0 |
+| `Body/Regular` | Anuphan Regular | 16 | 150 % | 0 |
+| `Body/Secondary` | Anuphan Regular | 14 | 145 % | 0 |
+| `Label/Medium` | Anuphan Medium | 13 | 130 % | 0 |
+| `Label/Caps` | Anuphan SemiBold | 11 | 130 % | 8 % |
+
+Thai rules:
+
+- Any style that can show Thai keeps a line height of at least 125 %, so stacked vowels and tone marks are not clipped. `Display/*` styles only show numbers and short Latin titles.
+- `Label/Caps` uppercases and letter-spaces Latin only. In Thai it uses the same size with no letter spacing.
+- Book titles wrap to at most 2 lines and end with an ellipsis. Thai titles break with the platform line breaker, never by character.
+
+## Spacing
+
+| Token | Value |
+| -- | -- |
+| `spacing/xs` | 4 |
+| `spacing/sm` | 8 |
+| `spacing/md` | 12 |
+| `spacing/lg` | 16 |
+| `spacing/xl` | 24 |
+| `spacing/2xl` | 32 |
+| `spacing/3xl` | 48 |
+
+Screen side margin is `spacing/xl`.
+
+## Radii
+
+| Token | Value | Use |
+| -- | -- | -- |
+| `radius/xs` **new** | 4 | spine ends |
+| `radius/sm` | 8 | chips, small covers, desk cards |
+| `radius/md` | 16 | glass label, inputs, detail cover |
+| `radius/lg` | 24 | desk, cards |
+| `radius/xl` | 32 | sheets (top corners) |
+| `radius/full` | 999 | pills, add button |
+
+## Elevation **new**
+
+Shadows are warm ink, never pure black on light. In dark mode shadows barely show, so glass edges do the separating.
+
+| Token | Light | Dark | Use |
+| -- | -- | -- | -- |
+| `elevation/low` | y 1, blur 2, `ink/900` 8 % | y 1, blur 2, black 30 % | resting cards, glass fallback |
+| `elevation/mid` | y 4, blur 12, `ink/900` 12 % | y 4, blur 12, black 40 % | desk, height chip, add button |
+| `elevation/high` | y 12, blur 32, `ink/900` 18 % | y 12, blur 32, black 50 % | lifted spine while dragging (`Spine/Lift`) |
+
+Blur values are Figma blur. In Flutter, `BoxShadow.blurRadius` takes the same number.
+
+## Glass surface
+
+`GlassSurface` is the only way to draw glass. It has two looks, chosen by one `GlassQuality` setting.
+
+| Property | Full (`GlassQuality.blur`) | Fallback (`GlassQuality.solid`) |
+| -- | -- | -- |
+| Background | backdrop blur, Figma 24 = `ImageFilter.blur` sigma 12 | none |
+| Tint | `color/bg/glass` | `color/bg/glass-solid` |
+| Border | 1 px `color/border/glass` | 1 px `color/border/glass` |
+| Noise | monochrome grain at 4 % opacity, 128 px tile | none |
+| Shadow | none | `elevation/low` |
+| Radius | from the caller, default `radius/md` | same |
+
+`GlassQuality.blur` is the default. YEY-23 decides when Android drops to the fallback.
+
+## Spine
+
+| Property | Value |
+| -- | -- |
+| Thickness | `clamp(10 + pages × 0.075, 14, 56)` px. 100 pages → 17.5, 300 → 32.5, 600+ → 56. No page count → 28. |
+| Length | 280 px at a 393 px wide screen (71 % of width), × a stable factor in 0.94…1.06 seeded by book id |
+| Color | cover dominant color, or the cover-less palette |
+| Title | never on the spine |
+| Ends | `radius/xs` |
+
+Four looks to compare (Figma studies to follow on the `📱 Screens` page, next to the `Spine` component):
+
+| Variant | Look |
+| -- | -- |
+| A · Flat | solid cover color, nothing else. Cleanest, reads as UI. |
+| B · Bound (recommended) | cover color with a 6 % lighter band at 12 % from the left (headband), a 3 % darker bottom edge, and a paper-colored page block on the right end (`paper/100`, 10 px). Reads as a book at a glance, which the v0 draft already pointed to. |
+| C · Cloth | B plus a fine diagonal cloth texture at 5 % opacity. Most physical; risky at small thickness. |
+| D · Paperback | rounded ends (`radius/sm`), soft top highlight gradient 8 % → 0 %, no page block. Feels light and modern. |
+
+Recommended: **B**, with C's texture kept as an option for the Android performance pass to drop.
