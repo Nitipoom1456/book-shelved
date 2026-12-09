@@ -1,0 +1,121 @@
+import 'package:equatable/equatable.dart';
+
+enum BookStatus {
+  dong,
+  reading,
+  finished,
+  dnf;
+
+  bool canTransitionTo(BookStatus next) => switch ((this, next)) {
+    (dong, reading) => true,
+    (reading, finished || dnf || dong) => true,
+    _ => false,
+  };
+}
+
+class Book extends Equatable {
+  const new({
+    required this.id,
+    required this.title,
+    required this.authors,
+    required this.status,
+    required this.pileId,
+    required this.addedAt,
+    this.pageCount,
+    this.coverUrl,
+    this.coverPath,
+    this.isbn,
+    this.googleBooksId,
+    this.pricePaid,
+    this.purchasedAt,
+    this.startedAt,
+    this.finishedAt,
+    this.rating,
+    this.notes,
+    this.spineColor,
+  });
+
+  final String id;
+  final String title;
+  final List<String> authors;
+  final BookStatus status;
+  final String pileId;
+  final DateTime addedAt;
+  final int? pageCount;
+  final String? coverUrl;
+  final String? coverPath;
+  final String? isbn;
+  final String? googleBooksId;
+  final double? pricePaid;
+  final DateTime? purchasedAt;
+  final DateTime? startedAt;
+  final DateTime? finishedAt;
+  final int? rating;
+  final String? notes;
+  final int? spineColor;
+
+  @override
+  List<Object?> get props => [
+    id,
+    title,
+    authors,
+    status,
+    pileId,
+    addedAt,
+    pageCount,
+    coverUrl,
+    coverPath,
+    isbn,
+    googleBooksId,
+    pricePaid,
+    purchasedAt,
+    startedAt,
+    finishedAt,
+    rating,
+    notes,
+    spineColor,
+  ];
+}
+
+class NewBook extends Equatable {
+  const new({
+    required this.title,
+    this.authors = const [],
+    this.pileId,
+    this.pageCount,
+    this.coverUrl,
+    this.coverPath,
+    this.isbn,
+    this.googleBooksId,
+    this.pricePaid,
+    this.purchasedAt,
+    this.spineColor,
+  });
+
+  final String title;
+  final List<String> authors;
+  final String? pileId;
+  final int? pageCount;
+  final String? coverUrl;
+  final String? coverPath;
+  final String? isbn;
+  final String? googleBooksId;
+  final double? pricePaid;
+  final DateTime? purchasedAt;
+  final int? spineColor;
+
+  @override
+  List<Object?> get props => [
+    title,
+    authors,
+    pileId,
+    pageCount,
+    coverUrl,
+    coverPath,
+    isbn,
+    googleBooksId,
+    pricePaid,
+    purchasedAt,
+    spineColor,
+  ];
+}
