@@ -27,3 +27,12 @@ class BookNotFound implements Exception {
 }
 
 const deskCapacity = 3;
+
+class PileNotFound implements Exception {
+  const new(this.id);
+
+  final String id;
+
+  @override
+  String toString() => 'PileNotFound: $id';
+}

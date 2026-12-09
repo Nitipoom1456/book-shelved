@@ -51,6 +51,14 @@ void main() {
       expect(book.pileId, 'work');
     });
 
+    test('rejects a pile that does not exist', () async {
+      await expectLater(
+        repository.addBook(const NewBook(title: 'Dune', pileId: 'missing')),
+        throwsA(isA<PileNotFound>().having((e) => e.id, 'id', 'missing')),
+      );
+      expect(await repository.countBooks(), 0);
+    });
+
     test('gives every book its own id', () async {
       final a = await repository.addBook(const NewBook(title: 'A'));
       final b = await repository.addBook(const NewBook(title: 'B'));

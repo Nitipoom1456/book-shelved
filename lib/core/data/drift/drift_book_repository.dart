@@ -46,27 +46,37 @@ class DriftBookRepository implements BookRepository {
       throw ArgumentError.value(book.title, 'title', 'must not be blank');
     }
     final id = _uuid.v4();
-    await _database
-        .into(_books)
-        .insert(
-          BooksCompanion.insert(
-            id: id,
-            title: title,
-            authors: book.authors,
-            status: BookStatus.dong,
-            pileId: book.pileId ?? Pile.defaultId,
-            addedAt: _now(),
-            pageCount: Value(book.pageCount),
-            coverUrl: Value(book.coverUrl),
-            coverPath: Value(book.coverPath),
-            isbn: Value(book.isbn),
-            googleBooksId: Value(book.googleBooksId),
-            pricePaid: Value(book.pricePaid),
-            purchasedAt: Value(book.purchasedAt?.toUtc()),
-            spineColor: Value(book.spineColor),
-          ),
-        );
-    return (await getBook(id))!;
+    final pileId = book.pileId ?? Pile.defaultId;
+    return await _database.transaction(() async {
+      if (!await _pileExists(pileId)) throw PileNotFound(pileId);
+      await _database
+          .into(_books)
+          .insert(
+            BooksCompanion.insert(
+              id: id,
+              title: title,
+              authors: book.authors,
+              status: BookStatus.dong,
+              pileId: pileId,
+              addedAt: _now(),
+              pageCount: Value(book.pageCount),
+              coverUrl: Value(book.coverUrl),
+              coverPath: Value(book.coverPath),
+              isbn: Value(book.isbn),
+              googleBooksId: Value(book.googleBooksId),
+              pricePaid: Value(book.pricePaid),
+              purchasedAt: Value(book.purchasedAt?.toUtc()),
+              spineColor: Value(book.spineColor),
+            ),
+          );
+      return (await getBook(id))!;
+    });
+  }
+
+  Future<bool> _pileExists(String pileId) async {
+    final query = _database.select(_database.piles)
+      ..where((p) => p.id.equals(pileId));
+    return await query.getSingleOrNull() != null;
   }
 
   @override
