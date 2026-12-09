@@ -141,6 +141,30 @@ class _Name extends StatelessWidget {
   }
 }
 
+class _TokenRow extends StatelessWidget {
+  const new(this.name, this.children);
+
+  final String name;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = AppSpacing.of(context);
+    return Wrap(
+      spacing: spacing.md,
+      runSpacing: spacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 120),
+          child: _Name(name),
+        ),
+        ...children,
+      ],
+    );
+  }
+}
+
 String _hex(Color color) {
   final argb = color.toARGB32();
   final rgb = (argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
@@ -276,14 +300,10 @@ class _Spacing extends StatelessWidget {
       spacing: s.sm,
       children: [
         for (final MapEntry(key: name, :value) in steps.entries)
-          Row(
-            spacing: s.md,
-            children: [
-              SizedBox(width: 120, child: _Name(name)),
-              Container(width: value, height: s.sm, color: accent),
-              _Caption('${value.round()}'),
-            ],
-          ),
+          _TokenRow(name, [
+            Container(width: value, height: s.sm, color: accent),
+            _Caption('${value.round()}'),
+          ]),
       ],
     );
   }
@@ -351,7 +371,8 @@ class _Elevation extends StatelessWidget {
         for (final MapEntry(key: name, value: shadows) in levels.entries)
           Container(
             width: 120,
-            height: 72,
+            constraints: const BoxConstraints(minHeight: 72),
+            padding: EdgeInsets.all(spacing.sm),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: colors.bgSurface,
@@ -400,37 +421,25 @@ class _Motion extends StatelessWidget {
       spacing: spacing.sm,
       children: [
         for (final MapEntry(key: name, value: duration) in durations.entries)
-          Row(
-            spacing: spacing.md,
-            children: [
-              SizedBox(width: 120, child: _Name(name)),
-              Container(
-                width: duration.inMilliseconds / 4,
-                height: spacing.sm,
-                color: accent,
-              ),
-              _Caption('${duration.inMilliseconds} ms'),
-            ],
-          ),
+          _TokenRow(name, [
+            Container(
+              width: duration.inMilliseconds / 4,
+              height: spacing.sm,
+              color: accent,
+            ),
+            _Caption('${duration.inMilliseconds} ms'),
+          ]),
         for (final MapEntry(key: name, value: curve) in curves.entries)
-          Row(
-            spacing: spacing.md,
-            children: [
-              SizedBox(width: 120, child: _Name(name)),
-              _Caption('${curve.a}, ${curve.b}, ${curve.c}, ${curve.d}'),
-            ],
-          ),
+          _TokenRow(name, [
+            _Caption('${curve.a}, ${curve.b}, ${curve.c}, ${curve.d}'),
+          ]),
         for (final MapEntry(key: name, value: spring) in springs.entries)
-          Row(
-            spacing: spacing.md,
-            children: [
-              SizedBox(width: 120, child: _Name(name)),
-              _Caption(
-                'k ${spring.stiffness.round()} · d ${spring.damping.round()}'
-                ' · ζ ${ratio(spring)}',
-              ),
-            ],
-          ),
+          _TokenRow(name, [
+            _Caption(
+              'k ${spring.stiffness.round()} · d ${spring.damping.round()}'
+              ' · ζ ${ratio(spring)}',
+            ),
+          ]),
       ],
     );
   }
@@ -471,26 +480,33 @@ class _Glass extends StatelessWidget {
       ),
     );
     return ClipRRect(
+      key: const Key('glass-demo'),
       borderRadius: BorderRadius.circular(radii.lg),
       child: Stack(
         children: [
-          Column(
-            children: [
-              for (var i = 0; i < 12; i++)
-                Container(
-                  height: 18 + (i * 7) % 20,
-                  color: _spineColors[i % _spineColors.length],
-                ),
-            ],
-          ),
           Positioned.fill(
-            child: Padding(
-              padding: EdgeInsets.all(spacing.lg),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [label(GlassQuality.blur), label(GlassQuality.solid)],
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < 12; i++)
+                  Expanded(
+                    flex: 18 + (i * 7) % 20,
+                    child: ColoredBox(
+                      color: _spineColors[i % _spineColors.length],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: spacing.lg,
+              vertical: spacing.xxl,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: spacing.xxl,
+              children: [label(GlassQuality.blur), label(GlassQuality.solid)],
             ),
           ),
         ],

@@ -2,6 +2,7 @@ import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/gallery/dev_gallery_page.dart';
 import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +10,11 @@ Future<void> _pumpGallery(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(theme: AppTheme.light(), home: const DevGalleryPage()),
   );
+}
+
+Future<void> _loadFont(String family, String asset) async {
+  final loader = FontLoader(family)..addFont(rootBundle.load(asset));
+  await loader.load();
 }
 
 void main() {
@@ -94,6 +100,20 @@ void main() {
     );
   });
 
+  testWidgets('draws spines behind the glass', (tester) async {
+    await _pumpGallery(tester);
+
+    final stripes = find.descendant(
+      of: find.byKey(const Key('glass-demo')),
+      matching: find.byType(ColoredBox),
+    );
+    expect(stripes, findsNWidgets(24));
+    for (final stripe in tester.renderObjectList<RenderBox>(stripes)) {
+      expect(stripe.size.height, greaterThan(0));
+      expect(stripe.size.width, greaterThan(100));
+    }
+  });
+
   testWidgets('draws each section with its own theme', (tester) async {
     await _pumpGallery(tester);
 
@@ -108,5 +128,34 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.textContaining('ฆาตกรรมกลางกรุง'), findsNWidgets(2));
+  });
+
+  group('on a 360 dp phone with the real fonts', () {
+    setUpAll(() async {
+      await _loadFont('Fraunces', 'assets/fonts/Fraunces.ttf');
+      await _loadFont('Anuphan', 'assets/fonts/Anuphan.ttf');
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('nothing overflows at text scale $scale', (tester) async {
+        tester.view
+          ..physicalSize = const Size(1080, 2400)
+          ..devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            home: MediaQuery.withClampedTextScaling(
+              minScaleFactor: scale,
+              maxScaleFactor: scale,
+              child: const DevGalleryPage(),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }
