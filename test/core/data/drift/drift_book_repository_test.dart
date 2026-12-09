@@ -1,0 +1,345 @@
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/data_exceptions.dart';
+import 'package:book_shelved/core/data/drift/app_database.dart';
+import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
+import 'package:book_shelved/core/data/pile.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late AppDatabase database;
+  late DriftBookRepository repository;
+  late int ticks;
+  final start = DateTime.utc(2026, 1, 1, 9);
+
+  DateTime now() => start.add(Duration(minutes: ticks++));
+
+  setUp(() {
+    ticks = 0;
+    database = AppDatabase(NativeDatabase.memory());
+    repository = DriftBookRepository(database, now: now);
+  });
+
+  tearDown(() => database.close());
+
+  Future<void> insertPile(String id) => database
+      .into(database.piles)
+      .insert(
+        PilesCompanion.insert(id: id, name: id, sortOrder: 1, createdAt: start),
+      );
+
+  group('addBook', () {
+    test('adds an unread book to the default pile', () async {
+      final book = await repository.addBook(const NewBook(title: 'Dune'));
+
+      expect(book.title, 'Dune');
+      expect(book.status, BookStatus.dong);
+      expect(book.pileId, Pile.defaultId);
+      expect(book.addedAt, start);
+      expect(book.startedAt, isNull);
+      expect(book.finishedAt, isNull);
+      expect(await repository.getBook(book.id), book);
+    });
+
+    test('adds the book to the pile it is given', () async {
+      await insertPile('work');
+
+      final book = await repository.addBook(
+        const NewBook(title: 'Clean Code', pileId: 'work'),
+      );
+
+      expect(book.pileId, 'work');
+    });
+
+    test('gives every book its own id', () async {
+      final a = await repository.addBook(const NewBook(title: 'A'));
+      final b = await repository.addBook(const NewBook(title: 'B'));
+
+      expect(a.id, isNot(b.id));
+    });
+
+    test('rejects a blank title', () async {
+      expect(
+        () => repository.addBook(const NewBook(title: '   ')),
+        throwsArgumentError,
+      );
+      expect(await repository.countBooks(), 0);
+    });
+
+    test('trims the title', () async {
+      final book = await repository.addBook(const NewBook(title: '  Dune '));
+
+      expect(book.title, 'Dune');
+    });
+
+    test('stores every optional field, including Thai text', () async {
+      final purchasedAt = DateTime.utc(2025, 12, 24);
+
+      final book = await repository.addBook(
+        NewBook(
+          title: 'ข้างหลังภาพ',
+          authors: const ['ศรีบูรพา', 'Second Author'],
+          pageCount: 168,
+          coverUrl: 'https://example.com/cover.jpg',
+          coverPath: '/covers/1.jpg',
+          isbn: '9789744463103',
+          googleBooksId: 'abc123',
+          pricePaid: 245.5,
+          purchasedAt: purchasedAt,
+          spineColor: 0xFF8A3B2E,
+        ),
+      );
+
+      final stored = await repository.getBook(book.id);
+      expect(stored, book);
+      expect(stored!.title, 'ข้างหลังภาพ');
+      expect(stored.authors, ['ศรีบูรพา', 'Second Author']);
+      expect(stored.pageCount, 168);
+      expect(stored.coverUrl, 'https://example.com/cover.jpg');
+      expect(stored.coverPath, '/covers/1.jpg');
+      expect(stored.isbn, '9789744463103');
+      expect(stored.googleBooksId, 'abc123');
+      expect(stored.pricePaid, 245.5);
+      expect(stored.purchasedAt, purchasedAt);
+      expect(stored.spineColor, 0xFF8A3B2E);
+    });
+
+    test('stores a book with no authors', () async {
+      final book = await repository.addBook(const NewBook(title: 'Anon'));
+
+      expect((await repository.getBook(book.id))!.authors, isEmpty);
+    });
+  });
+
+  test('getBook returns null for an unknown id', () async {
+    expect(await repository.getBook('missing'), isNull);
+  });
+
+  test('countBooks counts every book', () async {
+    await repository.addBook(const NewBook(title: 'A'));
+    await repository.addBook(const NewBook(title: 'B'));
+
+    expect(await repository.countBooks(), 2);
+  });
+
+  group('watchPile', () {
+    test('emits the unread books of that pile, newest first', () async {
+      await insertPile('other');
+      final first = await repository.addBook(const NewBook(title: 'First'));
+      final second = await repository.addBook(const NewBook(title: 'Second'));
+      await repository.addBook(
+        const NewBook(title: 'Elsewhere', pileId: 'other'),
+      );
+      final third = await repository.addBook(const NewBook(title: 'Third'));
+
+      final pile = await repository.watchPile(Pile.defaultId).first;
+
+      expect(pile, [third, second, first]);
+    });
+
+    test('leaves out books that are not unread', () async {
+      final unread = await repository.addBook(const NewBook(title: 'Unread'));
+      final reading = await repository.addBook(const NewBook(title: 'Read'));
+      await repository.changeStatus(reading.id, BookStatus.reading);
+
+      final pile = await repository.watchPile(Pile.defaultId).first;
+
+      expect(pile, [unread]);
+    });
+
+    test('emits again when a book is added', () async {
+      final emissions = repository
+          .watchPile(Pile.defaultId)
+          .map((books) => books.map((b) => b.title).toList());
+
+      final expectation = expectLater(
+        emissions,
+        emitsInOrder([
+          isEmpty,
+          ['Dune'],
+        ]),
+      );
+
+      await pumpEventQueue();
+      await repository.addBook(const NewBook(title: 'Dune'));
+      await expectation;
+    });
+  });
+
+  group('changeStatus', () {
+    Future<Book> addReading(String title) async {
+      final book = await repository.addBook(NewBook(title: title));
+      return await repository.changeStatus(book.id, BookStatus.reading);
+    }
+
+    test('dong -> reading records when reading started', () async {
+      final book = await repository.addBook(const NewBook(title: 'A'));
+
+      final reading = await repository.changeStatus(
+        book.id,
+        BookStatus.reading,
+      );
+
+      expect(reading.status, BookStatus.reading);
+      expect(reading.startedAt, start.add(const Duration(minutes: 1)));
+      expect(reading.finishedAt, isNull);
+      expect(await repository.getBook(book.id), reading);
+    });
+
+    test('reading -> finished records when it was finished', () async {
+      final book = await addReading('A');
+
+      final finished = await repository.changeStatus(
+        book.id,
+        BookStatus.finished,
+      );
+
+      expect(finished.status, BookStatus.finished);
+      expect(finished.startedAt, book.startedAt);
+      expect(finished.finishedAt, start.add(const Duration(minutes: 2)));
+    });
+
+    test('reading -> dnf records when it was dropped', () async {
+      final book = await addReading('A');
+
+      final dropped = await repository.changeStatus(book.id, BookStatus.dnf);
+
+      expect(dropped.status, BookStatus.dnf);
+      expect(dropped.startedAt, book.startedAt);
+      expect(dropped.finishedAt, start.add(const Duration(minutes: 2)));
+    });
+
+    test('reading -> dong puts the book back on the pile', () async {
+      final book = await addReading('A');
+
+      final back = await repository.changeStatus(book.id, BookStatus.dong);
+
+      expect(back.status, BookStatus.dong);
+      expect(back.startedAt, isNull);
+      expect(back.finishedAt, isNull);
+      expect(await repository.watchPile(Pile.defaultId).first, [back]);
+    });
+
+    final disallowed = [
+      (BookStatus.dong, BookStatus.dong),
+      (BookStatus.dong, BookStatus.finished),
+      (BookStatus.dong, BookStatus.dnf),
+      (BookStatus.reading, BookStatus.reading),
+      (BookStatus.finished, BookStatus.dong),
+      (BookStatus.finished, BookStatus.reading),
+      (BookStatus.dnf, BookStatus.dong),
+      (BookStatus.dnf, BookStatus.reading),
+    ];
+
+    for (final (from, to) in disallowed) {
+      test('${from.name} -> ${to.name} throws and changes nothing', () async {
+        var book = await repository.addBook(const NewBook(title: 'A'));
+        if (from != BookStatus.dong) {
+          book = await repository.changeStatus(book.id, BookStatus.reading);
+        }
+        if (from == BookStatus.finished || from == BookStatus.dnf) {
+          book = await repository.changeStatus(book.id, from);
+        }
+
+        await expectLater(
+          repository.changeStatus(book.id, to),
+          throwsA(
+            isA<InvalidStatusTransition>()
+                .having((e) => e.from, 'from', from)
+                .having((e) => e.to, 'to', to),
+          ),
+        );
+        expect(await repository.getBook(book.id), book);
+      });
+    }
+
+    test('throws BookNotFound for an unknown id', () async {
+      await expectLater(
+        repository.changeStatus('missing', BookStatus.reading),
+        throwsA(isA<BookNotFound>()),
+      );
+    });
+
+    test('rejects a fourth book on the desk', () async {
+      for (final title in ['A', 'B', 'C']) {
+        await addReading(title);
+      }
+      final fourth = await repository.addBook(const NewBook(title: 'D'));
+
+      await expectLater(
+        repository.changeStatus(fourth.id, BookStatus.reading),
+        throwsA(isA<DeskFull>()),
+      );
+      expect((await repository.getBook(fourth.id))!.status, BookStatus.dong);
+      expect(await repository.watchDesk().first, hasLength(deskCapacity));
+    });
+
+    test('a finished book frees its desk slot', () async {
+      final a = await addReading('A');
+      await addReading('B');
+      await addReading('C');
+      await repository.changeStatus(a.id, BookStatus.finished);
+      final fourth = await repository.addBook(const NewBook(title: 'D'));
+
+      final reading = await repository.changeStatus(
+        fourth.id,
+        BookStatus.reading,
+      );
+
+      expect(reading.status, BookStatus.reading);
+    });
+
+    test('lets only three of four simultaneous starts through', () async {
+      final books = [
+        for (final title in ['A', 'B', 'C', 'D'])
+          await repository.addBook(NewBook(title: title)),
+      ];
+
+      final results = await Future.wait(
+        books.map(
+          (book) => repository
+              .changeStatus(book.id, BookStatus.reading)
+              .then<Object>((book) => book, onError: (Object e) => e),
+        ),
+      );
+
+      expect(results.whereType<Book>(), hasLength(deskCapacity));
+      expect(results.whereType<DeskFull>(), hasLength(1));
+      expect(await repository.watchDesk().first, hasLength(deskCapacity));
+    });
+  });
+
+  group('dates', () {
+    test('are stored and read back as UTC', () async {
+      final localPurchase = DateTime(2025, 6, 1, 20, 30);
+
+      final book = await repository.addBook(
+        NewBook(title: 'A', purchasedAt: localPurchase),
+      );
+      final reading = await repository.changeStatus(
+        book.id,
+        BookStatus.reading,
+      );
+      final stored = (await repository.getBook(reading.id))!;
+
+      expect(stored.addedAt.isUtc, isTrue);
+      expect(stored.startedAt!.isUtc, isTrue);
+      expect(stored.purchasedAt!.isUtc, isTrue);
+      expect(stored.purchasedAt, localPurchase.toUtc());
+    });
+  });
+
+  group('watchDesk', () {
+    test('emits the books being read, oldest start first', () async {
+      final a = await repository.addBook(const NewBook(title: 'A'));
+      final b = await repository.addBook(const NewBook(title: 'B'));
+      await repository.addBook(const NewBook(title: 'C'));
+      await repository.changeStatus(b.id, BookStatus.reading);
+      await repository.changeStatus(a.id, BookStatus.reading);
+
+      final desk = await repository.watchDesk().first;
+
+      expect(desk.map((book) => book.title), ['B', 'A']);
+    });
+  });
+}

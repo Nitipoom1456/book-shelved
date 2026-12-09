@@ -6,6 +6,7 @@ analyzer:
     - android/**
     - ios/**
     - lib/core/l10n/gen/**
+    - "**/*.g.dart"
 
 linter:
   rules:

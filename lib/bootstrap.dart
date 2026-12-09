@@ -1,7 +1,32 @@
 import 'package:book_shelved/app.dart';
+import 'package:book_shelved/core/data/book_repository.dart';
+import 'package:book_shelved/core/data/demo/demo_seeder.dart';
+import 'package:book_shelved/core/data/drift/app_database.dart';
+import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
+import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
+import 'package:book_shelved/core/data/pile_repository.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> bootstrap() async {
+const _loadDemoData = bool.fromEnvironment('LOAD_DEMO_DATA');
+
+Future<void> bootstrap({
+  AppDatabase? database,
+  bool seedDemoData = kDebugMode || _loadDemoData,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const App());
+  final db = database ?? AppDatabase(driftDatabase(name: 'book_shelved'));
+  final books = DriftBookRepository(db);
+  final piles = DriftPileRepository(db);
+  if (seedDemoData) await DemoSeeder(books).seedIfEmpty();
+  runApp(
+    App(
+      repositories: [
+        RepositoryProvider<BookRepository>.value(value: books),
+        RepositoryProvider<PileRepository>.value(value: piles),
+      ],
+    ),
+  );
 }
