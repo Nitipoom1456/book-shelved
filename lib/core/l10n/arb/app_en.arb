@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "pileTitle": "Your pile",
+  "@pileTitle": {
+    "description": "Title of the pile screen, which lists unread books."
+  }
+}

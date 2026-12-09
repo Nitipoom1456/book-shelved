@@ -1,0 +1,31 @@
+import 'package:book_shelved/core/routing/sheet_page.dart';
+import 'package:book_shelved/features/add_book/add_book_page.dart';
+import 'package:book_shelved/features/book_detail/book_detail_page.dart';
+import 'package:book_shelved/features/pile/pile_page.dart';
+import 'package:go_router/go_router.dart';
+
+GoRouter createAppRouter() {
+  return GoRouter(
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, state) => const PilePage(),
+        routes: [
+          GoRoute(
+            path: 'book/:id',
+            builder: (context, state) =>
+                BookDetailPage(bookId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'add',
+            pageBuilder: (context, state) => SheetPage<void>(
+              key: state.pageKey,
+              name: state.name,
+              child: const AddBookPage(),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+}
