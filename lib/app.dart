@@ -1,3 +1,5 @@
+import 'package:book_shelved/core/design_system/app_theme.dart';
+import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/routing/app_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,9 +7,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class App extends StatefulWidget {
-  const new({super.key, this.repositories = const []});
+  const new({
+    super.key,
+    this.repositories = const [],
+    this.glassQuality = GlassQuality.blur,
+  });
 
   final List<RepositoryProvider<Object>> repositories;
+  final GlassQuality glassQuality;
 
   @override
   State<App> createState() => _AppState();
@@ -26,6 +33,10 @@ class _AppState extends State<App> {
   Widget build(BuildContext context) {
     final app = MaterialApp.router(
       routerConfig: _router,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      builder: (context, child) =>
+          GlassQualityScope(quality: widget.glassQuality, child: child!),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
     );
