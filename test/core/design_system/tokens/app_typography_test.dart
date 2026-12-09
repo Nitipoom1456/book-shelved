@@ -79,10 +79,6 @@ void main() {
     test('$name matches the design tokens', () {
       expect(style.fontFamily, family);
       expect(style.fontWeight, weight);
-      expect(
-        style.fontVariations,
-        contains(FontVariation.weight(weight.value.toDouble())),
-      );
       expect(style.fontSize, size);
       expect(style.height, closeTo(height, 0.001));
       expect(style.letterSpacing, closeTo(spacing, 0.001));
@@ -179,6 +175,31 @@ void main() {
       const latin = 'The Midnight Library';
 
       expect(_width(latin, t.bookTitle), isNot(_width(latin, asAnuphan)));
+    });
+
+    test('bold inside body text is drawn bolder', () {
+      const sample = 'Bought at the book fair ซื้อที่งานหนังสือ';
+      final bold = t.body.merge(const TextStyle(fontWeight: FontWeight.w700));
+
+      expect(_width(sample, bold), greaterThan(_width(sample, t.body)));
+    });
+
+    test('every style is drawn at its own weight', () {
+      const sample = 'The Midnight Library ฆาตกรรม';
+      for (final style in [
+        t.heroNumber,
+        t.displayTitle,
+        t.bookTitle,
+        t.labelMedium,
+        t.labelCaps,
+      ]) {
+        final regular = style.copyWith(fontWeight: FontWeight.w400);
+        expect(
+          _width(sample, style),
+          greaterThan(_width(sample, regular)),
+          reason: '${style.fontFamily} ${style.fontWeight}',
+        );
+      }
     });
 
     testWidgets('a long Thai title wraps to two lines with an ellipsis', (

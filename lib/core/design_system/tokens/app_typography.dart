@@ -19,7 +19,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
       fontFamily: _fraunces,
       fontFamilyFallback: [_anuphan],
       fontWeight: FontWeight.w700,
-      fontVariations: [FontVariation('wght', 700), FontVariation('opsz', 64)],
+      fontVariations: [FontVariation('opsz', 64)],
       fontSize: 64,
       height: 1,
       letterSpacing: 0,
@@ -28,7 +28,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
       fontFamily: _fraunces,
       fontFamilyFallback: [_anuphan],
       fontWeight: FontWeight.w600,
-      fontVariations: [FontVariation('wght', 600), FontVariation('opsz', 32)],
+      fontVariations: [FontVariation('opsz', 32)],
       fontSize: 32,
       height: 1.1,
       letterSpacing: 0,
@@ -37,7 +37,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
       fontFamily: _fraunces,
       fontFamilyFallback: [_anuphan],
       fontWeight: FontWeight.w600,
-      fontVariations: [FontVariation('wght', 600), FontVariation('opsz', 22)],
+      fontVariations: [FontVariation('opsz', 22)],
       fontSize: 22,
       height: 1.25,
       letterSpacing: 0,
@@ -45,7 +45,6 @@ class AppTypography extends ThemeExtension<AppTypography> {
     body: TextStyle(
       fontFamily: _anuphan,
       fontWeight: FontWeight.w400,
-      fontVariations: [FontVariation('wght', 400)],
       fontSize: 16,
       height: 1.5,
       letterSpacing: 0,
@@ -53,7 +52,6 @@ class AppTypography extends ThemeExtension<AppTypography> {
     bodySecondary: TextStyle(
       fontFamily: _anuphan,
       fontWeight: FontWeight.w400,
-      fontVariations: [FontVariation('wght', 400)],
       fontSize: 14,
       height: 1.45,
       letterSpacing: 0,
@@ -61,7 +59,6 @@ class AppTypography extends ThemeExtension<AppTypography> {
     labelMedium: TextStyle(
       fontFamily: _anuphan,
       fontWeight: FontWeight.w500,
-      fontVariations: [FontVariation('wght', 500)],
       fontSize: 13,
       height: 1.3,
       letterSpacing: 0,
@@ -69,7 +66,6 @@ class AppTypography extends ThemeExtension<AppTypography> {
     labelCaps: TextStyle(
       fontFamily: _anuphan,
       fontWeight: FontWeight.w600,
-      fontVariations: [FontVariation('wght', 600)],
       fontSize: 11,
       height: 1.3,
       letterSpacing: 0.88,
