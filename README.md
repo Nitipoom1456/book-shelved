@@ -18,6 +18,12 @@ flutter run
 
 `flutter pub get` also generates the localizations from `lib/core/l10n/arb/` into `lib/core/l10n/gen/` (git-ignored).
 
+Book search uses the Google Books API. It works without a key, but the shared unauthenticated quota runs out often. To use your own key:
+
+```sh
+flutter run --dart-define=GOOGLE_BOOKS_API_KEY=<your key>
+```
+
 ## Check
 
 ```sh
@@ -25,6 +31,21 @@ dart format .
 flutter analyze
 flutter test
 ```
+
+## Make
+
+The [Makefile](Makefile) wraps the common commands. Run `make` to list every target.
+
+| Command | What it does |
+|---|---|
+| `make check` | format-check, analyze and test, same as CI |
+| `make emulator` | start the `medium_phone` Android emulator |
+| `make run` | debug build, demo data on first launch |
+| `make run-demo DEVICE=emulator-5554` | release build with demo data |
+| `make reset-app` | wipe app data to see the first launch again |
+| `make gen` | regenerate Drift code after changing tables |
+
+Override the tools when they are not on `PATH`, for example `make test FLUTTER=C:/flutter/bin/flutter.bat` or `make reset-app ADB=%LOCALAPPDATA%/Android/Sdk/platform-tools/adb.exe`. On Windows, `make` comes from `winget install ezwinports.make`.
 
 ## Structure
 

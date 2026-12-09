@@ -1,6 +1,8 @@
 import 'package:book_shelved/app.dart';
 import 'package:book_shelved/bootstrap.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
+import 'package:book_shelved/core/data/catalog/book_catalog.dart';
+import 'package:book_shelved/core/data/catalog/google_books_catalog.dart';
 import 'package:book_shelved/core/data/demo/demo_library.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
@@ -33,7 +35,7 @@ void main() {
     expect(find.byType(App), findsOneWidget);
   });
 
-  testWidgets('bootstrap provides the book and pile repositories', (
+  testWidgets('bootstrap provides the repositories and the book catalog', (
     tester,
   ) async {
     await bootstrapAndReadBooks(tester, seedDemoData: false);
@@ -41,6 +43,7 @@ void main() {
     final context = tester.element(find.byType(PilePage));
     expect(context.read<BookRepository>(), isNotNull);
     expect(context.read<PileRepository>(), isNotNull);
+    expect(context.read<BookCatalog>(), isA<GoogleBooksCatalog>());
   });
 
   testWidgets('bootstrap seeds demo data when asked', (tester) async {
