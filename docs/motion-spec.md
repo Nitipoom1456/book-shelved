@@ -1,0 +1,146 @@
+# Motion spec
+
+How every motion in Book Shelved behaves, written as numbers so code can match it. `AppMotion` in `lib/core/design_system/` mirrors the token names below one to one. Feature code uses the tokens, never raw durations, curves or springs.
+
+Physics moments use fake physics: `SpringSimulation` driven by an `AnimationController`, not a physics engine.
+
+## Principles
+
+- **The pile is physical.** Things that live in the pile (spines) move with springs. Things that are UI (labels, sheets, chips) move with curves.
+- **Fast in, calm out.** Entrances decelerate, exits accelerate and are shorter than entrances.
+- **One signature moment at a time.** When a spring moment plays, nearby UI only fades.
+- **Reduce motion is a first-class mode.** Every moment below has a calm fallback. When `MediaQuery.disableAnimations` is on, springs become `springCalm`, rotations and bounces are dropped, and movement becomes a cross-fade or a short slide.
+
+## Tokens
+
+### Durations
+
+| Token | Value | Use |
+| -- | -- | -- |
+| `instant` | 100 ms | press feedback, focus ring |
+| `quick` | 150 ms | small fades, label in/out, chip changes |
+| `standard` | 250 ms | most UI transitions, sheet close, reduce-motion fallbacks |
+| `emphasized` | 400 ms | hero, sheet open, desk exit |
+| `slow` | 600 ms | number roll on the height counter, new-book fall |
+
+### Curves
+
+Cubic bezier control points `(x1, y1, x2, y2)`.
+
+| Token | Control points | Use |
+| -- | -- | -- |
+| `standard` | 0.4, 0.0, 0.2, 1.0 | things that move from one place on screen to another |
+| `emphasized` | 0.2, 0.0, 0.0, 1.0 | hero and other signature moments, long tail |
+| `enter` | 0.05, 0.7, 0.1, 1.0 | things that appear (decelerate) |
+| `exit` | 0.3, 0.0, 0.8, 0.15 | things that leave (accelerate) |
+| `fall` | 0.55, 0.085, 0.68, 0.53 | gravity, the new book falling before it lands |
+
+### Springs
+
+Values are `SpringDescription(mass, stiffness, damping)`. Settle time and overshoot are for a unit step from rest, measured to within 2 %.
+
+| Token | Mass | Stiffness | Damping | Damping ratio | Settles in | Overshoot | Use |
+| -- | -- | -- | -- | -- | -- | -- | -- |
+| `springSoft` | 1 | 180 | 22 | 0.82 | ~540 ms | 1 % | pile collapse, neighbors settling |
+| `springBouncy` | 1 | 260 | 14 | 0.43 | ~800 ms | 22 % | drop onto desk, new book landing |
+| `springSnappy` | 1 | 600 | 46 | 0.94 | ~300 ms | 0 % | lift, focus grow, return to slot, sheet release |
+| `springWobble` | 1 | 140 | 9 | 0.38 | ~1.1 s | 27 % | pile wobble |
+| `springCalm` | 1 | 300 | 35 | 1.01 | ~470 ms | 0 % | every spring when reduce motion is on |
+
+## Moments
+
+### 1. Pile wobble on swipe
+
+| Property | Value |
+| -- | -- |
+| Trigger | scroll velocity of the pile, read every frame |
+| Rest pose | each spine has a stable rotation in −1.5°…+1.5° and x offset in −12…+12 px, seeded by book id. Never re-rolled. |
+| Impulse | `target = clamp(velocity / 4000 px/s, −1, 1) × maxRotation` |
+| Max rotation | 3° on top of the rest pose |
+| Max sway | 6 px horizontal, same sign as rotation |
+| Spring | `springWobble`, one simulation per visible spine |
+| Lag | spine *n* rows from the viewport center starts 12 ms × *n* later, capped at 96 ms, so the wave travels outward |
+| Release | when scrolling stops the target goes back to 0 and each spine springs home |
+| Reduce motion | no wobble, spines stay at their rest pose |
+
+### 2. Focus line
+
+| Property | Value |
+| -- | -- |
+| Line | horizontal, at 50 % of the pile viewport height. Never drawn. |
+| Focused spine | the spine whose vertical bounds contain the line. Hysteresis 4 px so a spine on the line does not flicker. |
+| Grow | scale 1.0 → 1.06 around the spine center, `springSnappy`. The spine that loses focus scales back with the same spring. |
+| Label in | glass label to the right of the spine: opacity 0 → 1 and x +8 → 0 px, `quick`, `enter` |
+| Label out | opacity 1 → 0, `instant`, `exit`. No slide. |
+| Label content | title (Heading/Book title, max 2 lines) + author · "ดอง N วัน" (Body/Secondary) |
+| Haptic | `Haptics.selection` each time the focused spine changes, at most once per 60 ms |
+| Reduce motion | no scale, label cross-fades with `quick` |
+
+### 3. Spine → detail (hero)
+
+| Property | Value |
+| -- | -- |
+| Duration | `emphasized` both ways |
+| Curve | `emphasized` both ways |
+| Shape | the horizontal spine rect rotates −90° and morphs into the cover rect (size and corner radius from `radius/sm` to `radius/md`) |
+| Fill | spine color holds until 30 %, cover image cross-fades in between 30 % and 70 % |
+| Background | glass background tinted from the cover fades in with `standard`, starting at 100 ms |
+| Content | title, author and the "214 days" hero number slide up 16 px and fade in, `standard`, `enter`, staggered 40 ms, starting when the hero lands |
+| Pile | stays in place under the detail page, no scale |
+| Reduce motion | no rotation or morph, the detail page cross-fades in with `standard` |
+
+### 4. Long-press → drag to desk
+
+| Property | Value |
+| -- | -- |
+| Long press | platform default long-press timeout |
+| Lift | scale 1.0 → 1.08, rotation to 0°, shadow from none to `elevation/high`, `springSnappy`. `Haptics.medium` when the lift starts. |
+| Drag | spine follows the finger 1:1. Tilt = horizontal velocity / 2000 px/s × 8°, clamped to ±8°, eased with `springSnappy`. |
+| Gap | the slot the spine left stays open while dragging |
+| Desk hover | desk border becomes `color/accent/primary`, desk scales to 1.02, `standard` |
+| Drop on desk | spine flies to the free desk slot with `springBouncy` and turns into the desk card. `Haptics.medium` on contact. |
+| Pile collapse | spines above the gap fall into it with `springSoft`, staggered 30 ms each from the gap upward. Only the 8 nearest animate, the rest jump. |
+| Desk full | desk shakes x ±8 px, 3 cycles over `standard`, then the spine returns. Message: "Your desk holds 3 books". |
+| Cancel | released outside the desk: the spine returns to its slot with `springSnappy`, shadow fades with `quick` |
+| Reduce motion | no tilt, no bounce (`springCalm`), pile collapse is a `standard` fade + slide |
+
+### 5. New book drops onto the pile
+
+| Property | Value |
+| -- | -- |
+| Start | camera scrolls to the top first if it isn't there (`emphasized`) |
+| Fall | from 120 px above the top of the viewport to the top slot, `emphasized`, `fall` curve. Rotation from ±6° (seeded) to the book's rest pose. |
+| Landing | on contact a `springBouncy` impulse on y (8 px) settles the spine. `Haptics.light` on contact. |
+| Neighbors | the 3 spines below dip and wobble: y +3 px and a `springWobble` impulse at 100 %, 60 % and 30 % |
+| Height counter | rolls to the new value, `slow`, `standard` |
+| Reduce motion | the new spine fades in and slides down 16 px, `standard`, `enter`. Neighbors don't move. |
+
+### 6. Finish book → leaves the desk
+
+A book is no longer in the pile once it's on the desk. Finishing or DNF removes it from the desk.
+
+| Property | Value |
+| -- | -- |
+| Finished | desk card lifts (scale 1.05, `quick`), then flies up and fades out: y −48 px, opacity 1 → 0, `emphasized`, `exit`. `Haptics.medium`. |
+| DNF | desk card sinks and fades: y +24 px, opacity 1 → 0, `standard`, `exit`. No haptic. |
+| Desk | remaining desk cards close the gap with `springSoft`. The empty slot fades in with `quick`. |
+| Counters | "finished" count rolls with `slow` |
+| Reduce motion | cards fade out with `standard`, the gap closes without a spring |
+
+### 7. Sheets (add book, confirm)
+
+| Property | Value |
+| -- | -- |
+| Open | slide up from the bottom, `emphasized`, `enter` |
+| Close | slide down, `standard`, `exit` |
+| Scrim | `color/scrim`, fades with the same duration as the sheet |
+| Drag to dismiss | dismiss when released below 30 % of its height or faster than 700 px/s downward. Otherwise snap back with `springSnappy`. |
+| Keyboard | sheet content follows the keyboard inset with no extra animation |
+| Platform | the route transition itself comes from `core/design_system/platform/`; these numbers apply to the custom sheets |
+| Reduce motion | cross-fade, `standard` |
+
+## Checking motion in code
+
+- Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.
+- Spring moments are tested by pumping frames and checking the end state, not intermediate frames.
+- Reduce motion is tested by wrapping the widget in `MediaQuery(data: MediaQueryData(disableAnimations: true))`.
