@@ -18,11 +18,14 @@ flutter run
 
 `flutter pub get` also generates the localizations from `lib/core/l10n/arb/` into `lib/core/l10n/gen/` (git-ignored).
 
-Book search uses the Google Books API. It works without a key, but the shared unauthenticated quota runs out often. To use your own key:
+Book search uses the Google Books API. It works without a key, but the shared unauthenticated quota runs out often. To use your own key, copy the example config and put the key in it:
 
 ```sh
-flutter run --dart-define=GOOGLE_BOOKS_API_KEY=<your key>
+cp config/dev.example.json config/dev.json
+flutter run --dart-define-from-file=config/dev.json
 ```
+
+`config/dev.json` is git-ignored, so the key never gets committed. `make run`, `make run-demo` and `make apk` pass the file automatically when it exists. In Google Cloud, restrict the key to the Books API, and add the Android package and iOS bundle id restrictions before you ship a build.
 
 ## Check
 
