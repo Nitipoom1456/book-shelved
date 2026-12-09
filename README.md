@@ -27,6 +27,14 @@ flutter run --dart-define-from-file=config/dev.json
 
 `config/dev.json` is git-ignored, so the key never gets committed. `make run`, `make run-demo` and `make apk` pass the file automatically when it exists. In Google Cloud, restrict the key to the Books API, and add the Android package and iOS bundle id restrictions before you ship a build.
 
+The design system gallery shows every token and the glass surface in light and dark. It has no link in the app; open it with:
+
+```sh
+flutter run --route=/dev/gallery
+```
+
+Token values come from `docs/design-tokens.md` and `docs/motion-spec.md`. Fonts are Fraunces and Anuphan, both under the SIL Open Font License (`assets/fonts/`).
+
 ## Check
 
 ```sh

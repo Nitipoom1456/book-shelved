@@ -1,3 +1,4 @@
+import 'package:book_shelved/core/design_system/gallery/dev_gallery_page.dart';
 import 'package:book_shelved/core/routing/sheet_page.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
@@ -25,6 +26,10 @@ GoRouter createAppRouter() {
             ),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/dev/gallery',
+        builder: (context, state) => const DevGalleryPage(),
       ),
     ],
   );
