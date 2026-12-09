@@ -18,6 +18,12 @@ flutter run
 
 `flutter pub get` also generates the localizations from `lib/core/l10n/arb/` into `lib/core/l10n/gen/` (git-ignored).
 
+Book search uses the Google Books API. It works without a key, but the shared unauthenticated quota runs out often. To use your own key:
+
+```sh
+flutter run --dart-define=GOOGLE_BOOKS_API_KEY=<your key>
+```
+
 ## Check
 
 ```sh
