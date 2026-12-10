@@ -8,6 +8,7 @@ import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
+import 'package:book_shelved/features/pile/widgets/pile_add_button.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -270,7 +271,8 @@ void main() {
     ) async {
       await pumpPile(tester);
 
-      expect(find.text('Your pile is empty'), findsOneWidget);
+      expect(find.text('Zero books waiting. Impressive.'), findsOneWidget);
+      expect(find.text("Or you just haven't added them yet."), findsOneWidget);
       expect(find.byType(PileView), findsNothing);
     });
 
@@ -424,9 +426,34 @@ void main() {
   testWidgets('the add button opens the add book sheet', (tester) async {
     await pumpPile(tester, books: _books(3));
 
-    await tester.tap(find.text('Add a book'));
+    await tester.tap(find.text('Pile it on'));
     await tester.pumpAndSettle();
 
     expect(find.text('add sheet'), findsOneWidget);
+  });
+
+  testWidgets('the add button reads plainly to screen readers', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpPile(tester, books: _books(3));
+
+    expect(
+      tester.getSemantics(
+        find.descendant(
+          of: find.byType(PileAddButton),
+          matching: find.byType(FilledButton),
+        ),
+      ),
+      matchesSemantics(label: 'Add a book', isButton: true, hasTapAction: true),
+    );
+    expect(find.bySemanticsLabel('Pile it on'), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('the add button and empty pile speak Thai', (tester) async {
+    await pumpPile(tester, locale: const Locale('th'));
+
+    expect(find.text('ดองเพิ่ม'), findsOneWidget);
+    expect(find.text('ไม่มีเล่มดองเลย เก่งมาก'), findsOneWidget);
+    expect(find.text('หรือแค่ยังไม่ได้เพิ่มเข้ามา'), findsOneWidget);
   });
 }
