@@ -48,6 +48,35 @@ void main() {
         expect(theme.extension<AppRadii>(), same(AppRadii.standard));
       });
 
+      test('sheets sit on bg/canvas with radius/xl top corners', () {
+        final sheets = theme.bottomSheetTheme;
+
+        expect(sheets.backgroundColor, colors.bgCanvas);
+        expect(sheets.modalBackgroundColor, colors.bgCanvas);
+        expect(
+          (sheets.shape! as RoundedRectangleBorder).borderRadius,
+          BorderRadius.vertical(top: Radius.circular(AppRadii.standard.xl)),
+        );
+      });
+
+      test('fills inputs with bg/surface and rounds them with radius/md', () {
+        final inputs = theme.inputDecorationTheme;
+        final border = inputs.enabledBorder! as OutlineInputBorder;
+        final focused = inputs.focusedBorder! as OutlineInputBorder;
+
+        expect(inputs.filled, isTrue);
+        expect(inputs.fillColor, colors.bgSurface);
+        expect(
+          border.borderRadius,
+          BorderRadius.circular(AppRadii.standard.md),
+        );
+        expect(focused.borderSide.color, colors.accentPrimary);
+        expect(
+          (inputs.errorBorder! as OutlineInputBorder).borderSide.color,
+          colors.stateDanger,
+        );
+      });
+
       test('uses the token colors for the screen and text', () {
         expect(theme.brightness, brightness);
         expect(theme.scaffoldBackgroundColor, colors.bgCanvas);

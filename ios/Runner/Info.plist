@@ -6,6 +6,10 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Book Shelved uses the camera to scan the barcode on a book and to take cover photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Book Shelved lets you pick a cover photo from your library.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Book Shelved</string>
 	<key>CFBundleExecutable</key>

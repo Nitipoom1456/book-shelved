@@ -1,0 +1,538 @@
+import 'dart:async';
+
+import 'package:bloc_test/bloc_test.dart';
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_repository.dart';
+import 'package:book_shelved/core/data/catalog/book_catalog.dart';
+import 'package:book_shelved/core/data/catalog/catalog_book.dart';
+import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
+import 'package:book_shelved/core/data/data_exceptions.dart';
+import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/pile_repository.dart';
+import 'package:book_shelved/core/data/spine/spine_color_service.dart';
+import 'package:book_shelved/features/add_book/add_book_cubit.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockBooks extends Mock implements BookRepository;
+
+class _MockPiles extends Mock implements PileRepository;
+
+class _MockCatalog extends Mock implements BookCatalog;
+
+class _MockCovers extends Mock implements CoverPhotoStore;
+
+class _MockSpineColors extends Mock implements SpineColorService;
+
+final _now = DateTime(2026, 12, 10, 15, 42);
+final _today = DateTime(2026, 12, 10);
+
+const _dune = CatalogBook(
+  googleBooksId: 'gb-dune',
+  title: 'Dune',
+  authors: ['Frank Herbert'],
+  pageCount: 412,
+  coverUrl: 'https://books.example/dune.jpg',
+  isbn: '9780441172719',
+);
+
+final _main = Pile(
+  id: Pile.defaultId,
+  name: 'Main',
+  sortOrder: 0,
+  createdAt: DateTime.utc(2026),
+);
+final _work = Pile(
+  id: 'work',
+  name: 'Work',
+  sortOrder: 1,
+  createdAt: DateTime.utc(2026),
+);
+
+Book _stored(NewBook book) => Book(
+  id: 'new-id',
+  title: book.title,
+  authors: book.authors,
+  status: BookStatus.dong,
+  pileId: book.pileId ?? Pile.defaultId,
+  addedAt: DateTime.utc(2026, 12, 10),
+  pageCount: book.pageCount,
+  coverUrl: book.coverUrl,
+  coverPath: book.coverPath,
+  isbn: book.isbn,
+  googleBooksId: book.googleBooksId,
+  pricePaid: book.pricePaid,
+  purchasedAt: book.purchasedAt,
+);
+
+void main() {
+  late _MockBooks books;
+  late _MockPiles piles;
+  late _MockCatalog catalog;
+  late _MockCovers covers;
+  late _MockSpineColors spineColors;
+
+  setUpAll(() {
+    registerFallbackValue(const NewBook(title: 'fallback'));
+    registerFallbackValue(_stored(const NewBook(title: 'fallback')));
+    registerFallbackValue(CoverPhotoSource.camera);
+  });
+
+  setUp(() {
+    books = _MockBooks();
+    piles = _MockPiles();
+    catalog = _MockCatalog();
+    covers = _MockCovers();
+    spineColors = _MockSpineColors();
+    when(() => piles.watchPiles()).thenAnswer((_) => const Stream.empty());
+    when(() => books.addBook(any())).thenAnswer(
+      (call) async => _stored(call.positionalArguments.single as NewBook),
+    );
+    when(() => spineColors.ensureSpineColor(any()))
+        .thenAnswer((call) async => call.positionalArguments.single as Book);
+  });
+
+  AddBookCubit build() => AddBookCubit(
+    books: books,
+    piles: piles,
+    catalog: catalog,
+    covers: covers,
+    spineColors: spineColors,
+    now: () => _now,
+  );
+
+  NewBook savedBook() =>
+      verify(() => books.addBook(captureAny())).captured.single as NewBook;
+
+  test(
+    'starts on search with today as the purchase date and the Main pile',
+    () {
+      final state = build().state;
+
+      expect(state.step, AddBookStep.search);
+      expect(state.purchasedAt, _today);
+      expect(state.pileId, Pile.defaultId);
+      expect(state.saveStatus, SaveStatus.idle);
+    },
+  );
+
+  group('piles', () {
+    blocTest<AddBookCubit, AddBookState>(
+      'lists the piles it can add to',
+      setUp: () =>
+          when(() => piles.watchPiles())
+              .thenAnswer((_) => Stream.value([_main, _work])),
+      build: build,
+      expect: () => [
+        isA<AddBookState>()
+            .having((s) => s.piles, 'piles', [_main, _work])
+            .having((s) => s.pileName, 'pileName', 'Main'),
+      ],
+    );
+
+    test('falls back to Main when the chosen pile disappears', () async {
+      final controller = StreamController<List<Pile>>();
+      when(() => piles.watchPiles()).thenAnswer((_) => controller.stream);
+      final cubit = build();
+
+      controller.add([_main, _work]);
+      await Future<void>.delayed(Duration.zero);
+      cubit.pileChanged('work');
+      expect(cubit.state.pileName, 'Work');
+
+      controller.add([_main]);
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.pileId, Pile.defaultId);
+
+      await cubit.close();
+      await controller.close();
+    });
+  });
+
+  group('search path', () {
+    blocTest<AddBookCubit, AddBookState>(
+      'choosing a result moves to confirm with the book filled in',
+      build: build,
+      act: (cubit) => cubit.chooseResult(_dune),
+      verify: (cubit) {
+        expect(cubit.state.step, AddBookStep.confirm);
+        expect(
+          cubit.state.draft,
+          const BookDraft(
+            title: 'Dune',
+            authors: ['Frank Herbert'],
+            pageCount: 412,
+            coverUrl: 'https://books.example/dune.jpg',
+            isbn: '9780441172719',
+            googleBooksId: 'gb-dune',
+          ),
+        );
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'saves the book with price, date and pile',
+      setUp: () =>
+          when(() => piles.watchPiles())
+              .thenAnswer((_) => Stream.value([_main, _work])),
+      build: build,
+      act: (cubit) async {
+        await Future<void>.delayed(Duration.zero);
+        cubit
+          ..chooseResult(_dune)
+          ..priceChanged('1,250.50')
+          ..purchaseDateChanged(DateTime(2026, 11, 3, 18, 30))
+          ..pileChanged('work');
+        await cubit.save();
+      },
+      verify: (cubit) {
+        expect(
+          savedBook(),
+          NewBook(
+            title: 'Dune',
+            authors: const ['Frank Herbert'],
+            pileId: 'work',
+            pageCount: 412,
+            coverUrl: 'https://books.example/dune.jpg',
+            isbn: '9780441172719',
+            googleBooksId: 'gb-dune',
+            pricePaid: 1250.5,
+            purchasedAt: DateTime(2026, 11, 3),
+          ),
+        );
+        expect(cubit.state.saveStatus, SaveStatus.saved);
+        expect(cubit.state.saved?.id, 'new-id');
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'goes through saving before saved',
+      build: build,
+      act: (cubit) async {
+        cubit.chooseResult(_dune);
+        await cubit.save();
+      },
+      skip: 1,
+      expect: () => [
+        isA<AddBookState>().having(
+          (s) => s.saveStatus,
+          'saveStatus',
+          SaveStatus.saving,
+        ),
+        isA<AddBookState>().having(
+          (s) => s.saveStatus,
+          'saveStatus',
+          SaveStatus.saved,
+        ),
+      ],
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'starts the spine color extraction for the new book',
+      build: build,
+      act: (cubit) async {
+        cubit.chooseResult(_dune);
+        await cubit.save();
+      },
+      verify: (_) => verify(
+        () => spineColors.ensureSpineColor(
+          any(that: isA<Book>().having((b) => b.id, 'id', 'new-id')),
+        ),
+      ).called(1),
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'still counts as saved when the spine color fails',
+      setUp: () =>
+          when(() => spineColors.ensureSpineColor(any()))
+              .thenAnswer((_) async => throw const BookNotFound('new-id')),
+      build: build,
+      act: (cubit) async {
+        cubit.chooseResult(_dune);
+        await cubit.save();
+        await Future<void>.delayed(Duration.zero);
+      },
+      verify: (cubit) => expect(cubit.state.saveStatus, SaveStatus.saved),
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'reports a failed save and lets the person try again',
+      setUp: () =>
+          when(() => books.addBook(any()))
+              .thenAnswer((_) async => throw Exception('disk full')),
+      build: build,
+      act: (cubit) async {
+        cubit.chooseResult(_dune);
+        await cubit.save();
+      },
+      verify: (cubit) {
+        expect(cubit.state.saveStatus, SaveStatus.failed);
+        verifyNever(() => spineColors.ensureSpineColor(any()));
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'an empty price means no price',
+      build: build,
+      act: (cubit) => cubit
+        ..priceChanged('99')
+        ..priceChanged(''),
+      verify: (cubit) => expect(cubit.state.pricePaid, isNull),
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'back returns to search',
+      build: build,
+      act: (cubit) => cubit
+        ..chooseResult(_dune)
+        ..backToSearch(),
+      verify: (cubit) => expect(cubit.state.step, AddBookStep.search),
+    );
+  });
+
+  group('scan path', () {
+    blocTest<AddBookCubit, AddBookState>(
+      'a found ISBN goes straight to confirm',
+      setUp: () =>
+          when(() => catalog.lookupIsbn('9780441172719'))
+              .thenAnswer((_) async => [_dune]),
+      build: build,
+      act: (cubit) async {
+        cubit.openScanner();
+        await cubit.isbnScanned('9780441172719');
+      },
+      expect: () => [
+        isA<AddBookState>().having((s) => s.step, 'step', AddBookStep.scan),
+        isA<AddBookState>()
+            .having((s) => s.lookup, 'lookup', IsbnLookup.lookingUp)
+            .having((s) => s.scannedIsbn, 'scannedIsbn', '9780441172719'),
+        isA<AddBookState>()
+            .having((s) => s.step, 'step', AddBookStep.confirm)
+            .having((s) => s.draft.title, 'title', 'Dune')
+            .having((s) => s.lookup, 'lookup', IsbnLookup.idle),
+      ],
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'keeps the scanned ISBN when the catalog has none',
+      setUp: () => when(() => catalog.lookupIsbn(any())).thenAnswer(
+        (_) async => [const CatalogBook(googleBooksId: 'x', title: 'X')],
+      ),
+      build: build,
+      act: (cubit) => cubit.isbnScanned('9780441172719'),
+      verify: (cubit) => expect(cubit.state.draft.isbn, '9780441172719'),
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'an unknown ISBN opens manual entry with the ISBN filled in',
+      setUp: () =>
+          when(() => catalog.lookupIsbn(any())).thenAnswer((_) async => []),
+      build: build,
+      act: (cubit) => cubit.isbnScanned('9786160000004'),
+      verify: (cubit) {
+        expect(cubit.state.step, AddBookStep.manual);
+        expect(cubit.state.draft.isbn, '9786160000004');
+        expect(cubit.state.notFoundIsbn, '9786160000004');
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'a failed lookup stays on the scanner and can be retried',
+      setUp: () =>
+          when(() => catalog.lookupIsbn(any()))
+              .thenAnswer((_) async => throw const CatalogException('offline')),
+      build: build,
+      act: (cubit) async {
+        cubit.openScanner();
+        await cubit.isbnScanned('9780441172719');
+        when(() => catalog.lookupIsbn(any())).thenAnswer((_) async => [_dune]);
+        await cubit.retryLookup();
+      },
+      expect: () => [
+        isA<AddBookState>().having((s) => s.step, 'step', AddBookStep.scan),
+        isA<AddBookState>().having(
+          (s) => s.lookup,
+          'lookup',
+          IsbnLookup.lookingUp,
+        ),
+        isA<AddBookState>()
+            .having((s) => s.step, 'step', AddBookStep.scan)
+            .having((s) => s.lookup, 'lookup', IsbnLookup.failed),
+        isA<AddBookState>().having(
+          (s) => s.lookup,
+          'lookup',
+          IsbnLookup.lookingUp,
+        ),
+        isA<AddBookState>().having((s) => s.step, 'step', AddBookStep.confirm),
+      ],
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'ignores more barcodes while one is being looked up',
+      setUp: () => when(() => catalog.lookupIsbn(any())).thenAnswer((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        return [_dune];
+      }),
+      build: build,
+      act: (cubit) => Future.wait([
+        cubit.isbnScanned('9780441172719'),
+        cubit.isbnScanned('9780441172719'),
+      ]),
+      verify: (_) => verify(() => catalog.lookupIsbn(any())).called(1),
+    );
+  });
+
+  group('manual path', () {
+    blocTest<AddBookCubit, AddBookState>(
+      'starts with the title the person searched for',
+      build: build,
+      act: (cubit) => cubit.enterManually(title: '  ฆาตกรรมกลางกรุง '),
+      verify: (cubit) {
+        expect(cubit.state.step, AddBookStep.manual);
+        expect(cubit.state.draft.title, 'ฆาตกรรมกลางกรุง');
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'needs only a title',
+      build: build,
+      act: (cubit) async {
+        cubit
+          ..enterManually()
+          ..titleChanged('A Thai novel');
+        await cubit.save();
+      },
+      verify: (cubit) {
+        final book = savedBook();
+        expect(book.title, 'A Thai novel');
+        expect(book.authors, isEmpty);
+        expect(book.pageCount, isNull);
+        expect(book.isbn, isNull);
+        expect(book.pileId, Pile.defaultId);
+        expect(book.purchasedAt, _today);
+        expect(cubit.state.saveStatus, SaveStatus.saved);
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'refuses a blank title and shows the error until one is typed',
+      build: build,
+      act: (cubit) async {
+        cubit
+          ..enterManually()
+          ..titleChanged('   ');
+        await cubit.save();
+        expect(cubit.state.showTitleError, isTrue);
+        cubit.titleChanged('Dune');
+      },
+      verify: (cubit) {
+        verifyNever(() => books.addBook(any()));
+        expect(cubit.state.showTitleError, isFalse);
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'reads authors, page count and ISBN from the form',
+      build: build,
+      act: (cubit) async {
+        cubit
+          ..enterManually()
+          ..titleChanged('Good Omens')
+          ..authorsChanged('Terry Pratchett,  Neil Gaiman , ')
+          ..pageCountChanged(' 412 ')
+          ..isbnChanged('978-0-441-17271-9');
+        await cubit.save();
+      },
+      verify: (_) {
+        final book = savedBook();
+        expect(book.authors, ['Terry Pratchett', 'Neil Gaiman']);
+        expect(book.pageCount, 412);
+        expect(book.isbn, '9780441172719');
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'ignores a page count that is not a positive number',
+      build: build,
+      act: (cubit) => cubit
+        ..enterManually()
+        ..pageCountChanged('300')
+        ..pageCountChanged('0'),
+      verify: (cubit) => expect(cubit.state.draft.pageCount, isNull),
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'adds the cover photo the person picks',
+      setUp: () =>
+          when(() => covers.pick(CoverPhotoSource.camera))
+              .thenAnswer((_) async => '/docs/covers/a.jpg'),
+      build: build,
+      act: (cubit) async {
+        cubit
+          ..enterManually()
+          ..titleChanged('Zine');
+        await cubit.pickCover(CoverPhotoSource.camera);
+        await cubit.save();
+      },
+      verify: (_) => expect(savedBook().coverPath, '/docs/covers/a.jpg'),
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'keeps the old cover when the person cancels the picker',
+      setUp: () {
+        var calls = 0;
+        when(
+          () => covers.pick(any()),
+        ).thenAnswer((_) async => calls++ == 0 ? '/docs/covers/a.jpg' : null);
+      },
+      build: build,
+      act: (cubit) async {
+        cubit.enterManually();
+        await cubit.pickCover(CoverPhotoSource.gallery);
+        await cubit.pickCover(CoverPhotoSource.gallery);
+      },
+      verify: (cubit) =>
+          expect(cubit.state.draft.coverPath, '/docs/covers/a.jpg'),
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'removes the cover photo',
+      setUp: () =>
+          when(() => covers.pick(any()))
+              .thenAnswer((_) async => '/docs/covers/a.jpg'),
+      build: build,
+      act: (cubit) async {
+        cubit.enterManually();
+        await cubit.pickCover(CoverPhotoSource.gallery);
+        cubit.removeCover();
+      },
+      verify: (cubit) => expect(cubit.state.draft.coverPath, isNull),
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'tells the page when camera access is denied',
+      setUp: () => when(() => covers.pick(CoverPhotoSource.camera)).thenAnswer(
+        (_) async =>
+            throw const CoverPhotoAccessDenied(CoverPhotoSource.camera),
+      ),
+      build: build,
+      act: (cubit) async {
+        cubit.enterManually();
+        await cubit.pickCover(CoverPhotoSource.camera);
+      },
+      verify: (cubit) {
+        expect(cubit.state.coverAccessDenied, CoverPhotoSource.camera);
+        expect(cubit.state.draft.coverPath, isNull);
+      },
+    );
+  });
+
+  test('stops listening to piles when closed', () async {
+    final controller = StreamController<List<Pile>>();
+    when(() => piles.watchPiles()).thenAnswer((_) => controller.stream);
+
+    await build().close();
+
+    expect(controller.hasListener, isFalse);
+  });
+}
