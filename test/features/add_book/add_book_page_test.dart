@@ -417,4 +417,26 @@ void main() {
     expect(find.text('เพิ่มหนังสือ'), findsOneWidget);
     expect(find.text('สแกน ISBN'), findsOneWidget);
   });
+
+  testWidgets('the save button says it goes onto the pile', (tester) async {
+    await openSheet(tester);
+    await tester.tap(find.text('Add manually'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byKey(SaveButton.buttonKey),
+        matching: find.text('Onto the pile'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the save button speaks Thai too', (tester) async {
+    await openSheet(tester, locale: const Locale('th'));
+    await tester.tap(find.text('กรอกเอง'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ลงกอง'), findsOneWidget);
+  });
 }

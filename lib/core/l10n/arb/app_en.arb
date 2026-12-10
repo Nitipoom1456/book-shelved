@@ -95,9 +95,9 @@
   "@addBookPile": {
     "description": "Label of the pile the book goes to."
   },
-  "addBookSave": "Add to pile",
+  "addBookSave": "Onto the pile",
   "@addBookSave": {
-    "description": "Saves the book."
+    "description": "Playful tone. Saves the book onto the pile."
   },
   "addBookSaveFailed": "Couldn't save the book. Try again.",
   "@addBookSaveFailed": {
@@ -243,17 +243,21 @@
   "@pileDeskEmpty": {
     "description": "Shown on the desk when nothing is being read."
   },
-  "pileEmptyTitle": "Your pile is empty",
+  "pileEmptyTitle": "Zero books waiting. Impressive.",
   "@pileEmptyTitle": {
-    "description": "Heading when the pile has no unread books."
+    "description": "Playful tone. Heading when the pile has no unread books."
   },
-  "pileEmptyBody": "Add the books you bought but haven't read yet.",
+  "pileEmptyBody": "Or you just haven't added them yet.",
   "@pileEmptyBody": {
-    "description": "Body text when the pile has no unread books."
+    "description": "Playful tone. Body text when the pile has no unread books, teasing that the books may just not be added yet."
   },
-  "pileAddBook": "Add a book",
+  "pileAddBook": "Pile it on",
   "@pileAddBook": {
-    "description": "Button on the pile screen that opens the add book sheet."
+    "description": "Playful tone. Visible text of the button on the pile screen that opens the add book sheet. Screen readers hear pileAddBookLabel instead."
+  },
+  "pileAddBookLabel": "Add a book",
+  "@pileAddBookLabel": {
+    "description": "Plain screen reader label of the add button on the pile screen."
   },
   "pileLoadFailed": "Couldn't load your pile.",
   "@pileLoadFailed": {

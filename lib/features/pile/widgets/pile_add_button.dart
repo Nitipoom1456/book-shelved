@@ -8,15 +8,22 @@ class PileAddButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return DecoratedBox(
       decoration: ShapeDecoration(
         shape: const StadiumBorder(),
         shadows: AppElevation.of(context).mid,
       ),
-      child: FilledButton.icon(
-        onPressed: () => context.push('/add'),
-        icon: const Icon(Icons.add),
-        label: Text(context.l10n.pileAddBook),
+      child: Semantics(
+        label: l10n.pileAddBookLabel,
+        button: true,
+        excludeSemantics: true,
+        onTap: () => context.push('/add'),
+        child: FilledButton.icon(
+          onPressed: () => context.push('/add'),
+          icon: const Icon(Icons.add),
+          label: Text(l10n.pileAddBook),
+        ),
       ),
     );
   }
