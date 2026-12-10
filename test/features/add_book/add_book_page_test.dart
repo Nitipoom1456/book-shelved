@@ -16,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../helpers/add_book_dependencies.dart';
+import '../../helpers/app_dependencies.dart';
 
 const _dune = CatalogBook(
   googleBooksId: 'gb-dune',
@@ -47,11 +47,11 @@ Widget _deniedScanner(ValueChanged<String> onIsbn, VoidCallback typeInstead) =>
     ScannerProblem(permissionDenied: true, onTypeInstead: typeInstead);
 
 void main() {
-  late AddBookDependencies deps;
+  late AppDependencies deps;
   late List<Object?> sheetResults;
 
   setUp(() {
-    deps = AddBookDependencies();
+    deps = AppDependencies();
     sheetResults = [];
   });
 

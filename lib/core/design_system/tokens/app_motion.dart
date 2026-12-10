@@ -13,6 +13,10 @@ abstract final class AppMotion {
   static const exitCurve = Cubic(0.3, 0, 0.8, 0.15);
   static const fallCurve = Cubic(0.55, 0.085, 0.68, 0.53);
 
+  static const restMaxRotationDegrees = 1.5;
+  static const restMaxOffset = 12.0;
+  static const Duration counterRoll = slow;
+
   static const springSoft = SpringDescription(
     mass: 1,
     stiffness: 180,

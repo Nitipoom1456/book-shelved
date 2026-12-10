@@ -40,5 +40,15 @@
   "addBookScanLookupFailed": "ค้นหา {isbn} ไม่สำเร็จ",
   "addBookScanCameraDenied": "ยังไม่ได้อนุญาตให้ใช้กล้อง อนุญาตได้ในการตั้งค่า หรือจะกรอกเองก็ได้",
   "addBookScanUnavailable": "ใช้กล้องไม่ได้ในตอนนี้",
-  "addBookTypeInstead": "กรอกเองแทน"
+  "addBookTypeInstead": "กรอกเองแทน",
+  "pileHeightCentimeters": "สูง {height} ซม.",
+  "pileHeightMeters": "สูง {height} ม.",
+  "pileBookCount": "{count, plural, =0{ยังไม่มีเล่มที่ดอง} other{ดองอยู่ {count} เล่ม}}",
+  "pileDeskTitle": "บนโต๊ะ",
+  "pileDeskCount": "{count}/{capacity}",
+  "pileDeskEmpty": "เล่มที่กำลังอ่านจะวางอยู่ตรงนี้ ได้ทีละไม่เกิน 3 เล่ม",
+  "pileEmptyTitle": "กองยังว่างอยู่",
+  "pileEmptyBody": "เพิ่มหนังสือที่ซื้อมาแต่ยังไม่ได้อ่าน",
+  "pileAddBook": "เพิ่มหนังสือ",
+  "pileLoadFailed": "โหลดกองหนังสือไม่สำเร็จ"
 }

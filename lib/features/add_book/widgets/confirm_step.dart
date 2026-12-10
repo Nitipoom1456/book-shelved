@@ -1,10 +1,10 @@
+import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/add_book/add_book_cubit.dart';
-import 'package:book_shelved/features/add_book/widgets/cover_thumbnail.dart';
 import 'package:book_shelved/features/add_book/widgets/purchase_fields.dart';
 import 'package:book_shelved/features/add_book/widgets/save_button.dart';
 import 'package:book_shelved/features/add_book/widgets/step_header.dart';

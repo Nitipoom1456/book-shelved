@@ -3,11 +3,13 @@ import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/app_dependencies.dart';
+
 class _FakeRepository;
 
 void main() {
   testWidgets('App shows the pile at /', (tester) async {
-    await tester.pumpWidget(const App());
+    await tester.pumpWidget(App(repositories: AppDependencies().providers));
     await tester.pumpAndSettle();
 
     expect(find.byType(PilePage), findsOneWidget);
@@ -21,6 +23,7 @@ void main() {
     await tester.pumpWidget(
       App(
         repositories: [
+          ...AppDependencies().providers,
           RepositoryProvider<_FakeRepository>.value(value: repository),
         ],
       ),

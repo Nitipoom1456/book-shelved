@@ -5,4 +5,8 @@ abstract final class AppSizes {
   static const inlineSpinnerStroke = 2.0;
   static const cameraPreview = 280.0;
   static const sheetHeightFactor = 0.92;
+  static const deskCover = 56.0;
+  static const dashLength = 6.0;
+  static const dashGap = 4.0;
+  static const hairline = 1.0;
 }
