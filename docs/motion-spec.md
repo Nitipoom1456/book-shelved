@@ -128,12 +128,14 @@ In code: `AppMotion.press*`, `jiggle*`, `liftScale`, `dragMaxTiltDegrees`, `drag
 
 | Property | Value |
 | -- | -- |
-| Start | the new book's slot comes from its dong age: the top slot for a book bought today, a lower one for a back-dated purchase. The camera scrolls to that slot first if it isn't on screen (`emphasized`). |
-| Fall | from 120 px above the top of the viewport to the book's slot, `emphasized`, `fall` curve. Rotation from ±6° (seeded) to the book's rest pose. Spines above the slot move up to make room with `springSoft`. |
-| Landing | on contact a `springBouncy` impulse on y (8 px) settles the spine. `Haptics.light` on contact. |
+| Start | the new book's slot comes from the pile order. In `default` order that is its dong age: the top slot for a book bought today, a lower one for a back-dated purchase. In `custom` order the new book goes on top. If the slot isn't on screen, the camera first scrolls until the slot sits on the focus line (`emphasized`). A scattered pile (after Smash) is not built yet; its drop comes with YEY-7. |
+| Fall | from 120 px above the top of the viewport to the book's slot, `emphasized`, `fall` curve. Rotation from ±6° (seeded) to the book's rest pose. Spines above the slot move up to make room with `springSoft`. Spines below the slot stay where they are: the scroll position follows the opening gap, so only the spines above move. |
+| Landing | on contact a `springBouncy` impulse on y (8 px) settles the spine. `Haptics.medium` on contact. The whole pile sways a little from the slot: a `springWobble` impulse on the wobble spring, toward the side the spine tilted from. |
 | Neighbors | the 3 spines below the slot dip and wobble: y +3 px and a `springWobble` impulse at 100 %, 60 % and 30 % |
 | Height counter | rolls to the new value, `slow`, `standard` |
-| Reduce motion | the new spine fades in and slides down 16 px, `standard`, `enter`. Neighbors don't move. |
+| Reduce motion | the new spine fades in and slides down 16 px, `standard`, `enter`. Neighbors don't move. The camera jumps instead of scrolling. The haptic still plays. |
+
+In code: `AppMotion.landing*` and `AppMotion.impulseForPeak`, `Landing` (`lib/features/pile/landing.dart`), `PileSway.nudge`. The drop starts from `PileCubit.justAdded`, a one-shot signal, so reloading the pile never replays it.
 
 ### 6. Finish book → leaves the desk
 

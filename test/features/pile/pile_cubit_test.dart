@@ -252,6 +252,49 @@ void main() {
     );
   });
 
+  group('landing', () {
+    blocTest<PileCubit, PileState>(
+      'justAdded marks the book that should drop onto the pile',
+      build: build,
+      act: (cubit) => cubit.justAdded('new'),
+      expect: () => [const PileState(landing: 'new')],
+    );
+
+    blocTest<PileCubit, PileState>(
+      'landingStarted clears it so the drop plays once',
+      build: build,
+      act: (cubit) => cubit
+        ..justAdded('new')
+        ..landingStarted(),
+      expect: () => [const PileState(landing: 'new'), const PileState()],
+    );
+
+    blocTest<PileCubit, PileState>(
+      'landingStarted does nothing when no book is landing',
+      build: build,
+      act: (cubit) => cubit.landingStarted(),
+      expect: () => <PileState>[],
+    );
+
+    blocTest<PileCubit, PileState>(
+      'keeps the landing book while the pile updates',
+      build: build,
+      act: (cubit) {
+        cubit.justAdded('new');
+        pile.add([_book('new')]);
+      },
+      expect: () => [
+        const PileState(landing: 'new'),
+        PileState(
+          status: PileStatus.ready,
+          asOf: _now,
+          pile: [_book('new')],
+          landing: 'new',
+        ),
+      ],
+    );
+  });
+
   group('desk moves', () {
     void changesTo(BookStatus status) =>
         when(() => books.changeStatus(any(), status)).thenAnswer(

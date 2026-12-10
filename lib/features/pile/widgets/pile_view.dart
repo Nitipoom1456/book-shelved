@@ -3,15 +3,18 @@ import 'dart:math' as math;
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/platform/haptics.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
+import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
+import 'package:book_shelved/features/pile/landing.dart';
 import 'package:book_shelved/features/pile/pile_layout.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
 import 'package:book_shelved/features/pile/widgets/focus_label.dart';
 import 'package:book_shelved/features/pile/widgets/pile_spine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +26,8 @@ class PileView extends StatefulWidget {
     super.key,
     this.ageOf = _clean,
     this.daysOf = _fresh,
+    this.landing,
+    this.onLandingStarted,
   });
 
   static double _clean(Book book) => 0;
@@ -36,6 +41,8 @@ class PileView extends StatefulWidget {
   final double bottomInset;
   final double Function(Book book) ageOf;
   final int Function(Book book) daysOf;
+  final String? landing;
+  final VoidCallback? onLandingStarted;
 
   @override
   State<PileView> createState() => _PileViewState();
@@ -56,8 +63,17 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
   final _focused = ValueNotifier<Book?>(null);
   ScrollController? _scroll;
   Duration? _lastTick;
+  Landing? _landing;
   final _gaps = <String, _Gap>{};
   late List<_Row> _rows = _rowsOf(widget.books);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(_prepareLanding);
+    });
+  }
 
   @override
   void didUpdateWidget(PileView oldWidget) {
@@ -73,6 +89,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
       }
     }
     _rows = _rowsOf(widget.books);
+    _prepareLanding();
   }
 
   void _collapse(Book book, int index) {
@@ -115,12 +132,15 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     _ => ValueKey('gap/${row.book.id}'),
   };
 
-  static double _extentOf(_Row row) {
+  double _extentOf(_Row row) {
     final thickness = SpineMetrics.thickness(row.book.pageCount);
-    return switch (row.gap) {
-      null => thickness,
-      final gap => thickness * (1 - gap.controller.value).clamp(0.0, 1.0),
-    };
+    if (row.gap case final gap?) {
+      return thickness * (1 - gap.controller.value).clamp(0.0, 1.0);
+    }
+    if (_landing case final landing? when landing.bookId == row.book.id) {
+      return math.max(precisionErrorTolerance, thickness * landing.open.value);
+    }
+    return thickness;
   }
 
   PileLayout _layoutFor(double viewport) => PileLayout(
@@ -141,7 +161,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     final row = _layoutFor(position.viewportDimension).focusedRow(
       offset: position.pixels,
       current: current < 0 ? null : current,
-      focusable: (row) => rows[row].gap == null,
+      focusable: (row) => rows[row].gap == null && !_inFlight(rows[row].book),
     );
     final book = row == null ? null : rows[row].book;
     final previous = _focused.value;
@@ -155,6 +175,142 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     if (last != null && now - last < AppMotion.focusHapticInterval) return;
     _lastTick = now;
     Haptics.of(context).selection().ignore();
+  }
+
+  bool _inFlight(Book book) {
+    final landing = _landing;
+    return landing != null && !landing.landed && landing.bookId == book.id;
+  }
+
+  int _rowOf(Landing landing) => _rows.indexWhere(
+    (row) => row.gap == null && row.book.id == landing.bookId,
+  );
+
+  void _prepareLanding() {
+    final current = _landing;
+    if (current != null && !widget.books.any((b) => b.id == current.bookId)) {
+      _landing = null;
+      current.dispose();
+    }
+    final id = widget.landing;
+    if (id == null || _landing?.bookId == id) return;
+    if (!widget.books.any((book) => book.id == id)) return;
+    _landing?.dispose();
+    final landing = Landing(
+      bookId: id,
+      vsync: this,
+      reduced: AppMotion.reduceMotion(context),
+    );
+    _landing = landing;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _land(landing));
+  }
+
+  bool _current(Landing landing) => mounted && _landing == landing;
+
+  static Future<bool> _run(TickerFuture future) async {
+    try {
+      await future.orCancel;
+      return true;
+    } on TickerCanceled {
+      return false;
+    }
+  }
+
+  Future<void> _land(Landing landing) async {
+    if (!_current(landing)) return;
+    widget.onLandingStarted?.call();
+    await _bringIntoView(landing);
+    if (!_current(landing)) return;
+    final position = _scroll!.position;
+    final layout = _layoutFor(position.viewportDimension);
+    final row = _rowOf(landing);
+    if (row < 0) return;
+    final thickness = SpineMetrics.thickness(_rows[row].book.pageCount);
+    landing
+      ..top = layout.top
+      ..extent = layout.extents[row]
+      ..fallFrom =
+          -(layout.rowTop(row) -
+              position.pixels +
+              AppMotion.landingFallHeight +
+              thickness / 2);
+    setState(() => landing.falling = true);
+    if (!landing.reduced) {
+      landing.open.addListener(() => _opened(landing));
+      landing.startOpening().ignore();
+    }
+    if (!await _run(landing.startFalling())) return;
+    if (_current(landing)) _contact(landing);
+  }
+
+  Future<void> _bringIntoView(Landing landing) async {
+    final scroll = _scroll;
+    final row = _rowOf(landing);
+    if (scroll == null || !scroll.hasClients || row < 0) return;
+    final position = scroll.position;
+    final layout = _layoutFor(position.viewportDimension);
+    final thickness = SpineMetrics.thickness(_rows[row].book.pageCount);
+    final bottom = layout.rowTop(row) + layout.extents[row];
+    final visibleBottom =
+        position.pixels + position.viewportDimension - widget.bottomInset;
+    if (bottom - thickness >= position.pixels && bottom <= visibleBottom) {
+      return;
+    }
+    final target = (bottom - thickness / 2 - layout.line).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (landing.reduced) {
+      position.jumpTo(target);
+      return;
+    }
+    await position.animateTo(
+      target,
+      duration: AppMotion.landingCamera,
+      curve: AppMotion.landingCameraCurve,
+    );
+  }
+
+  void _opened(Landing landing) {
+    final scroll = _scroll;
+    if (!_current(landing) || scroll == null || !scroll.hasClients) return;
+    final position = scroll.position;
+    final layout = _layoutFor(position.viewportDimension);
+    final row = _rowOf(landing);
+    final extent = row < 0 ? 0.0 : layout.extents[row];
+    final shift = (layout.top - landing.top) + (extent - landing.extent);
+    landing
+      ..top = layout.top
+      ..extent = extent;
+    if (shift != 0) position.correctPixels(position.pixels + shift);
+    setState(() {});
+  }
+
+  void _contact(Landing landing) {
+    setState(() => landing.landed = true);
+    _lastTick = SchedulerBinding.instance.currentSystemFrameTimeStamp;
+    Haptics.of(context).medium().ignore();
+    _refocus();
+    if (landing.reduced) {
+      _finish(landing);
+      return;
+    }
+    final row = _rowOf(landing);
+    if (row >= 0) {
+      _sway.nudge(
+        row: row,
+        impulse: landing.side * AppMotion.landingWobbleImpulse,
+      );
+    }
+    Future.wait(landing.settle().map(_run)).then((settled) {
+      if (settled.every((done) => done)) _finish(landing);
+    }).ignore();
+  }
+
+  void _finish(Landing landing) {
+    if (!_current(landing)) return;
+    setState(() => _landing = null);
+    landing.dispose();
   }
 
   void _grab(DragStartDetails details) {
@@ -178,6 +334,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     _sway.dispose();
     _scroll?.dispose();
     _focused.dispose();
+    _landing?.dispose();
     super.dispose();
   }
 
@@ -234,6 +391,8 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     final baseLength = SpineMetrics.baseLengthFor(
       MediaQuery.sizeOf(context).width,
     );
+    final landing = _landing;
+    final landingRow = landing == null ? -1 : _rowOf(landing);
     final indexByKey = {
       for (final (i, row) in rows.indexed) _keyOf(row).value: i,
     };
@@ -249,15 +408,20 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
           findChildIndexCallback: (key) =>
               key is ValueKey<String> ? indexByKey[key.value] : null,
           itemBuilder: (context, index) => switch (rows[index]) {
-            (:final book, gap: null) => PileSpine(
+            (:final book, gap: null) => _Landed(
               key: _keyOf(rows[index]),
-              book: book,
-              baseLength: baseLength,
-              age: widget.ageOf(book),
-              sway: sway,
-              row: index,
-              count: rows.length,
-              focus: focus,
+              landing: landing,
+              below: landing == null ? -1 : index - landingRow,
+              restRotation: SpineRestPose.of(book.id).rotation,
+              child: PileSpine(
+                book: book,
+                baseLength: baseLength,
+                age: widget.ageOf(book),
+                sway: sway,
+                row: index,
+                count: rows.length,
+                focus: focus,
+              ),
             ),
             _ => SizedBox.shrink(key: _keyOf(rows[index])),
           },
@@ -274,6 +438,48 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
         ),
         SliverToBoxAdapter(child: SizedBox(height: layout.bottom)),
       ],
+    );
+  }
+}
+
+class _Landed extends StatelessWidget {
+  const new({
+    required this.landing,
+    required this.below,
+    required this.restRotation,
+    required this.child,
+    super.key,
+  });
+
+  static const _resting = AlwaysStoppedAnimation<double>(0);
+
+  final Landing? landing;
+  final int below;
+  final double restRotation;
+  final Widget child;
+
+  LandingPose get _pose =>
+      landing?.poseFor(below, restRotation: restRotation) ?? still;
+
+  @override
+  Widget build(BuildContext context) {
+    final landing = this.landing;
+    return ListenableBuilder(
+      listenable: landing?.motion ?? _resting,
+      builder: (context, child) {
+        final pose = _pose;
+        return IgnorePointer(
+          ignoring: below == 0 && landing != null && !landing.landed,
+          child: Opacity(
+            opacity: pose.opacity,
+            child: Transform.translate(
+              offset: Offset(0, pose.dy),
+              child: Transform.rotate(angle: pose.angle, child: child),
+            ),
+          ),
+        );
+      },
+      child: OverflowBox(maxHeight: double.infinity, child: child),
     );
   }
 }

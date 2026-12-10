@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppMotion {
@@ -64,6 +67,19 @@ abstract final class AppMotion {
   static const Duration focusLabelReduced = quick;
   static const focusHapticInterval = Duration(milliseconds: 60);
 
+  static const Duration landingCamera = emphasized;
+  static const Curve landingCameraCurve = emphasizedCurve;
+  static const Duration landingFall = emphasized;
+  static const Curve landingFallCurve = fallCurve;
+  static const landingFallHeight = 120.0;
+  static const landingFallRotationDegrees = 6.0;
+  static const landingBounce = 8.0;
+  static const landingNeighborDip = 3.0;
+  static const landingNeighborWeights = [1.0, 0.6, 0.3];
+  static const landingWobbleImpulse = 6.0;
+  static const Duration landingReduced = standard;
+  static const landingReducedShift = 16.0;
+
   static const springSoft = SpringDescription(
     mass: 1,
     stiffness: 180,
@@ -92,6 +108,17 @@ abstract final class AppMotion {
 
   static bool reduceMotion(BuildContext context) =>
       MediaQuery.disableAnimationsOf(context);
+
+  static double impulseForPeak(SpringDescription spring, double peak) {
+    final unit = SpringSimulation(spring, 0, 0, 1);
+    var highest = 0.0;
+    for (var ms = 1; ms <= _impulseHorizonMs; ms++) {
+      highest = math.max(highest, unit.x(ms / 1000));
+    }
+    return peak / highest;
+  }
+
+  static const _impulseHorizonMs = 2000;
 
   static SpringDescription spring(
     BuildContext context,

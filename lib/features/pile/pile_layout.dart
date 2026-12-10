@@ -36,6 +36,9 @@ class PileLayout {
 
   double get contentExtent => top + pileExtent + AppSizes.hairline + bottom;
 
+  double rowTop(int row) =>
+      top + extents.take(row).fold(0.0, (total, extent) => total + extent);
+
   int rowAt(double contentY) {
     var end = top;
     for (final (row, extent) in extents.indexed) {
@@ -54,7 +57,7 @@ class PileLayout {
     final canFocus = focusable ?? (_) => true;
     final at = offset + line;
     if (current != null && current < extents.length && canFocus(current)) {
-      final start = top + extents.take(current).fold(0.0, (a, b) => a + b);
+      final start = rowTop(current);
       const slack = AppMotion.focusHysteresis;
       if (at >= start - slack && at < start + extents[current] + slack) {
         return current;

@@ -116,6 +116,8 @@ class _PileBody extends StatelessWidget {
         bottomInset: bottomInset,
         ageOf: state.ageOf,
         daysOf: state.daysOf,
+        landing: state.landing,
+        onLandingStarted: context.read<PileCubit>().landingStarted,
       ),
     };
   }
