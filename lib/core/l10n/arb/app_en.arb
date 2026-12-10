@@ -243,6 +243,23 @@
   "@pileDeskEmpty": {
     "description": "Shown on the desk when nothing is being read."
   },
+  "pileDeskFull": "Your desk holds {capacity} books",
+  "@pileDeskFull": {
+    "description": "Shown on the desk when a book is dragged onto a full desk.",
+    "placeholders": {
+      "capacity": {
+        "type": "int"
+      }
+    }
+  },
+  "pileStartReading": "Start reading",
+  "@pileStartReading": {
+    "description": "Screen reader action on a pile spine that moves the book to the desk."
+  },
+  "pilePutBack": "Put back on the pile",
+  "@pilePutBack": {
+    "description": "Screen reader action on a desk book that moves it back to the pile."
+  },
   "pileEmptyTitle": "Zero books waiting. Impressive.",
   "@pileEmptyTitle": {
     "description": "Playful tone. Heading when the pile has no unread books."

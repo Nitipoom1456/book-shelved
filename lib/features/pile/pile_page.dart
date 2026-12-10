@@ -2,6 +2,8 @@ import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/features/pile/drag/desk_drag.dart';
+import 'package:book_shelved/features/pile/drag/drag_layer.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/pile_add_button.dart';
@@ -23,14 +25,53 @@ class PilePage extends StatelessWidget {
   }
 }
 
-class _PileScreen extends StatelessWidget {
+class _PileScreen extends StatefulWidget {
   const new();
+
+  @override
+  State<_PileScreen> createState() => _PileScreenState();
+}
+
+class _PileScreenState extends State<_PileScreen>
+    with TickerProviderStateMixin {
+  late final _drag = DeskDrag(vsync: this, pile: context.read());
+  OverlayEntry? _layer;
+
+  @override
+  void initState() {
+    super.initState();
+    _drag.hidden.addListener(_toggleLayer);
+  }
+
+  void _toggleLayer() {
+    if (_drag.hidden.value == null) {
+      _removeLayer();
+    } else if (_layer == null) {
+      final layer = OverlayEntry(builder: (_) => DragLayer(drag: _drag));
+      Overlay.of(context).insert(layer);
+      _layer = layer;
+    }
+  }
+
+  void _removeLayer() {
+    _layer
+      ?..remove()
+      ..dispose();
+    _layer = null;
+  }
+
+  @override
+  void dispose() {
+    _removeLayer();
+    _drag.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final spacing = AppSpacing.of(context);
     final margin = EdgeInsets.symmetric(horizontal: spacing.screenMargin);
-    return Scaffold(
+    final screen = Scaffold(
       floatingActionButton: const PileAddButton(),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       body: SafeArea(
@@ -43,11 +84,14 @@ class _PileScreen extends StatelessWidget {
               child: const PileHeader(),
             ),
             Padding(padding: margin, child: const Desk()),
-            const Expanded(child: _PileBody()),
+            Expanded(
+              child: KeyedSubtree(key: _drag.pileKey, child: const _PileBody()),
+            ),
           ],
         ),
       ),
     );
+    return DeskDragScope(drag: _drag, child: screen);
   }
 }
 

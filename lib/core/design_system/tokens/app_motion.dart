@@ -37,6 +37,25 @@ abstract final class AppMotion {
   static const Duration heroContentFade = standard;
   static const Duration heroReduced = standard;
 
+  static const pressJiggleDelay = Duration(milliseconds: 150);
+  static const pressLiftDelay = Duration(milliseconds: 450);
+  static const Duration jiggle = standard;
+  static const jiggleMaxRotationDegrees = 2.0;
+  static const jiggleCycles = 2;
+  static const liftScale = 1.08;
+  static const dragMaxTiltDegrees = 8.0;
+  static const dragFullTiltVelocity = 2000.0;
+  static const deskHoverScale = 1.02;
+  static const Duration deskHover = standard;
+  static const Duration deskShake = standard;
+  static const deskShakeOffset = 8.0;
+  static const deskShakeCycles = 3;
+  static const deskLandCoverFadeStart = 0.3;
+  static const deskLandCoverFadeEnd = 0.7;
+  static const Duration deskSink = standard;
+  static const deskSinkOffset = 24.0;
+  static const Duration pileCollapseReduced = standard;
+
   static const springSoft = SpringDescription(
     mass: 1,
     stiffness: 180,

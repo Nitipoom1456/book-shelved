@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
+import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/features/pile/pile_state.dart';
@@ -9,15 +10,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 export 'package:book_shelved/features/pile/pile_state.dart';
 
+enum DeskMove { moved, deskFull, failed }
+
 class PileCubit extends Cubit<PileState> {
   new({
-    required BookRepository books,
+    required this._books,
     required this._spineColors,
     String pileId = Pile.defaultId,
     this._now = DateTime.now,
   }) : super(const PileState()) {
     _subscriptions = [
-      books
+      _books
           .watchPile(pileId)
           .listen(
             (pile) => emit(
@@ -29,13 +32,14 @@ class PileCubit extends Cubit<PileState> {
             ),
             onError: _failed,
           ),
-      books.watchDesk().listen(
+      _books.watchDesk().listen(
         (desk) => emit(state.copyWith(desk: desk)),
         onError: _failed,
       ),
     ];
   }
 
+  final BookRepository _books;
   final SpineColorService _spineColors;
   final DateTime Function() _now;
   late final List<StreamSubscription<List<Book>>> _subscriptions;
@@ -46,6 +50,24 @@ class PileCubit extends Cubit<PileState> {
     if (book.coverUrl == null && book.coverPath == null) return;
     if (!_colorRequested.add(book.id)) return;
     _spineColors.ensureSpineColor(book).ignore();
+  }
+
+  Future<DeskMove> startReading(String bookId) async {
+    if (state.deskFull) return DeskMove.deskFull;
+    return await _move(bookId, BookStatus.reading);
+  }
+
+  Future<DeskMove> putBack(String bookId) => _move(bookId, BookStatus.dong);
+
+  Future<DeskMove> _move(String bookId, BookStatus status) async {
+    try {
+      await _books.changeStatus(bookId, status);
+      return DeskMove.moved;
+    } on DeskFull {
+      return DeskMove.deskFull;
+    } on Exception {
+      return DeskMove.failed;
+    }
   }
 
   void _failed(Object error) {

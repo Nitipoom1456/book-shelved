@@ -1,6 +1,10 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
+import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
+import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/features/pile/drag/desk_drag.dart';
+import 'package:book_shelved/features/pile/drag/grip.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -46,6 +50,15 @@ class _PileSpineState extends State<PileSpine> {
     }
   }
 
+  Future<void> _startReading() async {
+    final drag = DeskDragScope.of(context);
+    final reduceMotion = AppMotion.reduceMotion(context);
+    final result = await context.read<PileCubit>().startReading(widget.book.id);
+    if (result == DeskMove.deskFull) {
+      drag.rejectDesk(reduceMotion: reduceMotion);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final book = widget.book;
@@ -54,8 +67,15 @@ class _PileSpineState extends State<PileSpine> {
       child: MergeSemantics(
         child: Semantics(
           button: true,
-          child: GestureDetector(
+          child: Grip(
+            book: book,
+            source: DragSource.pile,
+            rotation: rest.rotation,
             onTap: () => context.push('/book/${book.id}', extra: book),
+            action: GripAction(
+              label: context.l10n.pileStartReading,
+              onInvoke: _startReading,
+            ),
             child: BookSpine(
               book: book,
               baseLength: widget.baseLength,

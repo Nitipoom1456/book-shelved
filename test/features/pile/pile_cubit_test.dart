@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
+import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
@@ -41,7 +42,10 @@ void main() {
   late StreamController<List<Book>> pile;
   late StreamController<List<Book>> desk;
 
-  setUpAll(() => registerFallbackValue(_book('fallback')));
+  setUpAll(() {
+    registerFallbackValue(_book('fallback'));
+    registerFallbackValue(BookStatus.dong);
+  });
 
   setUp(() {
     books = _MockBookRepository();
@@ -233,6 +237,80 @@ void main() {
         expect(cubit.state.ageOf(fresh), 0);
         expect(cubit.state.ageOf(old), 1);
       },
+    );
+  });
+
+  group('desk moves', () {
+    void changesTo(BookStatus status) =>
+        when(() => books.changeStatus(any(), status)).thenAnswer(
+          (call) async =>
+              _book(call.positionalArguments.first as String, status: status),
+        );
+
+    blocTest<PileCubit, PileState>(
+      'startReading moves the book to the desk through the repository',
+      setUp: () => changesTo(BookStatus.reading),
+      build: build,
+      act: (cubit) async =>
+          expect(await cubit.startReading('a'), DeskMove.moved),
+      verify: (_) =>
+          verify(() => books.changeStatus('a', BookStatus.reading)).called(1),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'startReading on a full desk is refused without asking the repository',
+      build: build,
+      act: (cubit) async {
+        desk.add([
+          for (final id in ['r1', 'r2', 'r3'])
+            _book(id, status: BookStatus.reading),
+        ]);
+        await Future<void>.delayed(Duration.zero);
+        expect(await cubit.startReading('a'), DeskMove.deskFull);
+      },
+      verify: (_) => verifyNever(() => books.changeStatus(any(), any())),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'startReading reports a desk that filled up in the meantime',
+      setUp: () =>
+          when(() => books.changeStatus(any(), any()))
+              .thenAnswer((_) async => throw const DeskFull()),
+      build: build,
+      act: (cubit) async =>
+          expect(await cubit.startReading('a'), DeskMove.deskFull),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'startReading reports any other refusal as failed',
+      setUp: () => when(() => books.changeStatus(any(), any())).thenAnswer(
+        (_) async => throw const InvalidStatusTransition(
+          BookStatus.finished,
+          BookStatus.reading,
+        ),
+      ),
+      build: build,
+      act: (cubit) async =>
+          expect(await cubit.startReading('a'), DeskMove.failed),
+      errors: () => <Object>[],
+    );
+
+    blocTest<PileCubit, PileState>(
+      'putBack returns a desk book to the pile',
+      setUp: () => changesTo(BookStatus.dong),
+      build: build,
+      act: (cubit) async => expect(await cubit.putBack('r1'), DeskMove.moved),
+      verify: (_) =>
+          verify(() => books.changeStatus('r1', BookStatus.dong)).called(1),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'putBack reports a missing book as failed',
+      setUp: () =>
+          when(() => books.changeStatus(any(), any()))
+              .thenAnswer((_) async => throw const BookNotFound('r1')),
+      build: build,
+      act: (cubit) async => expect(await cubit.putBack('r1'), DeskMove.failed),
     );
   });
 }

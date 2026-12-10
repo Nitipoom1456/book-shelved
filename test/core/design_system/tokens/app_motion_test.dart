@@ -64,6 +64,27 @@ void main() {
     expect(AppMotion.counterRoll, AppMotion.slow);
   });
 
+  test('drag to desk matches the motion spec', () {
+    expect(AppMotion.pressJiggleDelay, const Duration(milliseconds: 150));
+    expect(AppMotion.pressLiftDelay, const Duration(milliseconds: 450));
+    expect(AppMotion.jiggle, AppMotion.standard);
+    expect(AppMotion.jiggleMaxRotationDegrees, 2);
+    expect(AppMotion.jiggleCycles, 2);
+    expect(AppMotion.liftScale, 1.08);
+    expect(AppMotion.dragMaxTiltDegrees, 8);
+    expect(AppMotion.dragFullTiltVelocity, 2000);
+    expect(AppMotion.deskHoverScale, 1.02);
+    expect(AppMotion.deskHover, AppMotion.standard);
+    expect(AppMotion.deskShake, AppMotion.standard);
+    expect(AppMotion.deskShakeOffset, 8);
+    expect(AppMotion.deskShakeCycles, 3);
+    expect(AppMotion.deskLandCoverFadeStart, 0.3);
+    expect(AppMotion.deskLandCoverFadeEnd, 0.7);
+    expect(AppMotion.deskSink, AppMotion.standard);
+    expect(AppMotion.deskSinkOffset, 24);
+    expect(AppMotion.pileCollapseReduced, AppMotion.standard);
+  });
+
   test('springCalm never overshoots', () {
     final simulation = SpringSimulation(AppMotion.springCalm, 0, 1, 0);
     var t = 0.0;

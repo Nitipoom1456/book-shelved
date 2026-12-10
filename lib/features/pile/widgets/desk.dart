@@ -4,11 +4,14 @@ import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
+import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/features/pile/drag/desk_drag.dart';
+import 'package:book_shelved/features/pile/drag/grip.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -25,23 +28,50 @@ class Desk extends StatelessWidget {
     final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
     final typography = AppTypography.of(context);
+    final drag = DeskDragScope.of(context);
+    final reduceMotion = AppMotion.reduceMotion(context);
     final books = context
         .select<PileCubit, List<Book>>((cubit) => cubit.state.desk)
         .take(deskCapacity)
         .toList();
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.bgSurface,
-        borderRadius: BorderRadius.circular(AppRadii.of(context).lg),
-        boxShadow: AppElevation.of(context).mid,
-      ),
+    return ListenableBuilder(
+      listenable: Listenable.merge([drag.hover, drag.shake]),
+      builder: (context, child) {
+        final open = drag.hover.value == DeskHover.open;
+        return Transform.translate(
+          offset: Offset(drag.deskShakeOffset, 0),
+          child: AnimatedScale(
+            scale: open ? AppMotion.deskHoverScale : 1,
+            duration: reduceMotion ? Duration.zero : AppMotion.deskHover,
+            curve: AppMotion.standardCurve,
+            child: AnimatedContainer(
+              key: drag.deskKey,
+              duration: AppMotion.deskHover,
+              curve: AppMotion.standardCurve,
+              decoration: BoxDecoration(
+                color: colors.bgSurface,
+                borderRadius: BorderRadius.circular(AppRadii.of(context).lg),
+                boxShadow: AppElevation.of(context).mid,
+                border: Border.all(
+                  color: open
+                      ? colors.accentPrimary
+                      : colors.accentPrimary.withValues(alpha: 0),
+                  width: AppSizes.dropTargetBorder,
+                ),
+              ),
+              child: child,
+            ),
+          ),
+        );
+      },
       child: Padding(
-        padding: EdgeInsets.all(spacing.lg),
+        padding: EdgeInsets.all(spacing.lg - AppSizes.dropTargetBorder),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: spacing.md,
           children: [
             Row(
+              spacing: spacing.sm,
               children: [
                 Expanded(
                   child: Semantics(
@@ -54,13 +84,7 @@ class Desk extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (books.isNotEmpty)
-                  Text(
-                    l10n.pileDeskCount(books.length, deskCapacity),
-                    style: typography.labelMedium.copyWith(
-                      color: colors.textTertiary,
-                    ),
-                  ),
+                _DeskStatus(drag: drag, count: books.length),
               ],
             ),
             Row(
@@ -69,9 +93,12 @@ class Desk extends StatelessWidget {
               children: [
                 for (var slot = 0; slot < deskCapacity; slot++)
                   Expanded(
-                    child: slot < books.length
-                        ? _DeskBook(book: books[slot])
-                        : const _EmptySlot(key: emptySlotKey),
+                    child: KeyedSubtree(
+                      key: drag.deskSlotKeys[slot],
+                      child: slot < books.length
+                          ? _DeskBook(book: books[slot])
+                          : const _EmptySlot(key: emptySlotKey),
+                    ),
                   ),
               ],
             ),
@@ -90,10 +117,52 @@ class Desk extends StatelessWidget {
   }
 }
 
+class _DeskStatus extends StatelessWidget {
+  const new({required this.drag, required this.count});
+
+  final DeskDrag drag;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = AppColors.of(context);
+    final typography = AppTypography.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([drag.hover, drag.shake]),
+      builder: (context, _) {
+        if (drag.showsDeskFull) {
+          return Flexible(
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                l10n.pileDeskFull(deskCapacity),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: typography.labelMedium.copyWith(
+                  color: colors.stateDanger,
+                ),
+              ),
+            ),
+          );
+        }
+        if (count == 0) return const SizedBox.shrink();
+        return Text(
+          l10n.pileDeskCount(count, deskCapacity),
+          style: typography.labelMedium.copyWith(color: colors.textTertiary),
+        );
+      },
+    );
+  }
+}
+
 class _DeskBook extends StatelessWidget {
   const new({required this.book});
 
   final Book book;
+
+  void _open(BuildContext context) =>
+      context.push('/book/${book.id}', extra: book);
 
   @override
   Widget build(BuildContext context) {
@@ -103,15 +172,25 @@ class _DeskBook extends StatelessWidget {
         label: BookSpine.semanticLabel(book),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => context.push('/book/${book.id}', extra: book),
+          onTap: () => _open(context),
           child: Column(
             spacing: AppSpacing.of(context).xs,
             children: [
-              CoverThumbnail(
-                seed: book.id,
-                width: AppSizes.deskCover,
-                coverUrl: book.coverUrl,
-                coverPath: book.coverPath,
+              Grip(
+                book: book,
+                source: DragSource.desk,
+                onTap: () => _open(context),
+                action: GripAction(
+                  label: context.l10n.pilePutBack,
+                  onInvoke: () =>
+                      context.read<PileCubit>().putBack(book.id).ignore(),
+                ),
+                child: CoverThumbnail(
+                  seed: book.id,
+                  width: AppSizes.deskCover,
+                  coverUrl: book.coverUrl,
+                  coverPath: book.coverPath,
+                ),
               ),
               ExcludeSemantics(
                 child: Text(

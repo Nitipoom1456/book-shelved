@@ -20,27 +20,42 @@ class CoverThumbnail extends StatelessWidget {
 
   static const double aspectRatio = 2 / 3;
 
+  static Future<void> precache(
+    BuildContext context, {
+    required double width,
+    String? coverUrl,
+    String? coverPath,
+  }) async {
+    final provider = _provider(context, width, coverUrl, coverPath);
+    if (provider == null) return;
+    await precacheImage(provider, context, onError: (_, _) {});
+  }
+
+  static ImageProvider? _provider(
+    BuildContext context,
+    double width,
+    String? coverUrl,
+    String? coverPath,
+  ) {
+    final cacheWidth = (width * MediaQuery.devicePixelRatioOf(context)).ceil();
+    ImageProvider resized(ImageProvider source) =>
+        ResizeImage.resizeIfNeeded(cacheWidth, null, source);
+    return switch ((coverPath, coverUrl)) {
+      (final path?, _) => resized(FileImage(File(path))),
+      (_, final url?) => resized(NetworkImage(url)),
+      _ => null,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final placeholder = ColoredBox(color: SpineColors.coverlessFor(seed));
     Widget failed(BuildContext context, Object error, StackTrace? stack) =>
         placeholder;
-    final cacheWidth = (width * MediaQuery.devicePixelRatioOf(context)).ceil();
-    final image = switch ((coverPath, coverUrl)) {
-      (final path?, _) => Image.file(
-        File(path),
-        fit: BoxFit.cover,
-        cacheWidth: cacheWidth,
-        errorBuilder: failed,
-      ),
-      (_, final url?) => Image.network(
-        url,
-        fit: BoxFit.cover,
-        cacheWidth: cacheWidth,
-        errorBuilder: failed,
-      ),
-      _ => placeholder,
-    };
+    final provider = _provider(context, width, coverUrl, coverPath);
+    final image = provider == null
+        ? placeholder
+        : Image(image: provider, fit: BoxFit.cover, errorBuilder: failed);
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.of(context).sm),
       child: SizedBox(
