@@ -50,6 +50,7 @@
   "pileDeskFull": "โต๊ะวางได้แค่ {capacity} เล่ม",
   "pileStartReading": "เริ่มอ่าน",
   "pilePutBack": "วางคืนกอง",
+  "pileFocusDays": "{count, plural, =0{เพิ่งมาดอง} other{ดอง {count} วัน}}",
   "pileEmptyTitle": "ไม่มีเล่มดองเลย เก่งมาก",
   "pileEmptyBody": "หรือแค่ยังไม่ได้เพิ่มเข้ามา",
   "pileAddBook": "ดองเพิ่ม",

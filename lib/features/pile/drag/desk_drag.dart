@@ -408,10 +408,13 @@ class DeskDragScope extends InheritedWidget {
   final DeskDrag drag;
 
   static DeskDrag of(BuildContext context) {
-    final scope = context.getInheritedWidgetOfExactType<DeskDragScope>();
-    assert(scope != null, 'No DeskDragScope above this widget');
-    return scope!.drag;
+    final drag = maybeOf(context);
+    assert(drag != null, 'No DeskDragScope above this widget');
+    return drag!;
   }
+
+  static DeskDrag? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<DeskDragScope>()?.drag;
 
   @override
   bool updateShouldNotify(DeskDragScope oldWidget) => drag != oldWidget.drag;

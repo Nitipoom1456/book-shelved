@@ -72,13 +72,19 @@ In code: `PileSway` (`lib/features/pile/pile_sway.dart`) and `AppMotion.wobble*`
 | Property | Value |
 | -- | -- |
 | Line | horizontal, at 50 % of the pile viewport height. Never drawn. |
-| Focused spine | the spine whose vertical bounds contain the line. Hysteresis 4 px so a spine on the line does not flicker. |
+| Focused spine | the spine whose vertical bounds contain the line. Hysteresis 4 px so a spine on the line does not flicker. When the line is above or below the pile (a short pile), the nearest spine is focused, so even one book gets a label. A gap closing behind a book that left is never focused. |
+| Reach | the scroll view has room above and below the pile so every spine, the top and the bottom one included, can be scrolled onto the line. The screen still opens with the top of the pile just under the desk (`spacing/xl` below the viewport top); scrolling up brings the top spine down to the line. A short pile still rests on the floor and can be lifted until its bottom spine reaches the line. |
 | Grow | scale 1.0 → 1.06 around the spine center, `springSnappy`. The spine that loses focus scales back with the same spring. |
-| Label in | glass label to the right of the spine: opacity 0 → 1 and x +8 → 0 px, `quick`, `enter` |
+| Label place | one glass label for the whole pile, vertically centered on the line, right-aligned to the screen margin, at most `size/focus-label-max-width` wide. Spines take most of the screen width, so the label floats over the right end of the spine rather than beside it. It ignores touches, so the spine under it still takes taps and drags. |
+| Label in | opacity 0 → 1 and x +8 → 0 px, `quick`, `enter` |
 | Label out | opacity 1 → 0, `instant`, `exit`. No slide. |
-| Label content | title (Heading/Book title, max 2 lines) + author · "ดอง N วัน" (Body/Secondary) |
+| Label content | title (Heading/Book title, max 2 lines, then ellipsis) + "ดอง N วัน" · author (Body/Secondary, 1 line, then ellipsis). The days come first so a long author name never cuts them off. |
+| While dragging | the label fades out while a spine is lifted and comes back when it lands or returns |
+| Screen readers | the label is hidden from them; each spine is already a button named after its book |
 | Haptic | `Haptics.selection` each time the focused spine changes, at most once per 60 ms |
 | Reduce motion | no scale, label cross-fades with `quick` |
+
+In code: `AppMotion.focus*`, `PileLayout` (geometry and `focusedRow`), `FocusLabel`.
 
 ### 3. Spine → detail (hero)
 

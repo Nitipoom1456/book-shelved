@@ -11,4 +11,5 @@ abstract final class AppSizes {
   static const hairline = 1.0;
   static const dropTargetBorder = 2.0;
   static const coverDetail = 200.0;
+  static const focusLabelMaxWidth = 220.0;
 }

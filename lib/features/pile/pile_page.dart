@@ -115,6 +115,7 @@ class _PileBody extends StatelessWidget {
         books: state.pile,
         bottomInset: bottomInset,
         ageOf: state.ageOf,
+        daysOf: state.daysOf,
       ),
     };
   }

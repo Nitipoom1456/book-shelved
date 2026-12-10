@@ -238,6 +238,18 @@ void main() {
         expect(cubit.state.ageOf(old), 1);
       },
     );
+
+    blocTest<PileCubit, PileState>(
+      'counts the days each book has waited, 0 before the pile loads',
+      build: build,
+      act: (_) =>
+          pile.add([bought('fresh', _now.subtract(const Duration(days: 10)))]),
+      verify: (cubit) {
+        final [fresh] = cubit.state.pile;
+        expect(cubit.state.daysOf(fresh), 10);
+        expect(const PileState().daysOf(fresh), 0);
+      },
+    );
   });
 
   group('desk moves', () {

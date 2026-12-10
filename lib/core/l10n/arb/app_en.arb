@@ -260,6 +260,15 @@
   "@pilePutBack": {
     "description": "Screen reader action on a desk book that moves it back to the pile."
   },
+  "pileFocusDays": "{count, plural, =0{New to the pile} =1{1 day in the pile} other{{count} days in the pile}}",
+  "@pileFocusDays": {
+    "description": "In the floating label beside the spine at the center of the pile, after the author.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pileEmptyTitle": "Zero books waiting. Impressive.",
   "@pileEmptyTitle": {
     "description": "Playful tone. Heading when the pile has no unread books."

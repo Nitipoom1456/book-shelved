@@ -1,14 +1,19 @@
 import 'dart:math' as math;
 
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/design_system/platform/haptics.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
+import 'package:book_shelved/features/pile/drag/desk_drag.dart';
+import 'package:book_shelved/features/pile/pile_layout.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
+import 'package:book_shelved/features/pile/widgets/focus_label.dart';
 import 'package:book_shelved/features/pile/widgets/pile_spine.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PileView extends StatefulWidget {
@@ -17,9 +22,12 @@ class PileView extends StatefulWidget {
     required this.bottomInset,
     super.key,
     this.ageOf = _clean,
+    this.daysOf = _fresh,
   });
 
   static double _clean(Book book) => 0;
+
+  static int _fresh(Book book) => 0;
 
   static const scrollKey = Key('pile-scroll');
   static const floorKey = Key('pile-floor');
@@ -27,20 +35,7 @@ class PileView extends StatefulWidget {
   final List<Book> books;
   final double bottomInset;
   final double Function(Book book) ageOf;
-
-  static double extentOf(List<Book> books) => books.fold(
-    0,
-    (total, book) => total + SpineMetrics.thickness(book.pageCount),
-  );
-
-  static int rowAt(List<Book> books, double offset) {
-    var bottom = 0.0;
-    for (final (row, book) in books.indexed) {
-      bottom += SpineMetrics.thickness(book.pageCount);
-      if (offset < bottom) return row;
-    }
-    return math.max(0, books.length - 1);
-  }
+  final int Function(Book book) daysOf;
 
   @override
   State<PileView> createState() => _PileViewState();
@@ -58,7 +53,9 @@ class _Gap {
 
 class _PileViewState extends State<PileView> with TickerProviderStateMixin {
   late final _sway = PileSway(vsync: this);
-  final _scroll = ScrollController();
+  final _focused = ValueNotifier<Book?>(null);
+  ScrollController? _scroll;
+  Duration? _lastTick;
   final _gaps = <String, _Gap>{};
   late List<_Row> _rows = _rowsOf(widget.books);
 
@@ -126,19 +123,44 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     };
   }
 
-  double _floorGap(double viewport) => math.max(
-    AppSpacing.of(context).xl,
-    viewport -
-        _rows.fold(0.0, (total, row) => total + _extentOf(row)) -
-        AppSizes.hairline -
-        widget.bottomInset,
+  PileLayout _layoutFor(double viewport) => PileLayout(
+    extents: [for (final row in _rows) _extentOf(row)],
+    viewport: viewport,
+    bottomInset: widget.bottomInset,
+    restingGap: AppSpacing.of(context).xl,
   );
 
+  void _refocus() {
+    final scroll = _scroll;
+    if (!mounted || scroll == null || !scroll.hasClients) return;
+    final position = scroll.position;
+    final rows = _rows;
+    final current = rows.indexWhere(
+      (row) => row.gap == null && row.book.id == _focused.value?.id,
+    );
+    final row = _layoutFor(position.viewportDimension).focusedRow(
+      offset: position.pixels,
+      current: current < 0 ? null : current,
+      focusable: (row) => rows[row].gap == null,
+    );
+    final book = row == null ? null : rows[row].book;
+    final previous = _focused.value;
+    if (previous != null && book != null && previous.id != book.id) _tick();
+    _focused.value = book;
+  }
+
+  void _tick() {
+    final now = SchedulerBinding.instance.currentSystemFrameTimeStamp;
+    final last = _lastTick;
+    if (last != null && now - last < AppMotion.focusHapticInterval) return;
+    _lastTick = now;
+    Haptics.of(context).selection().ignore();
+  }
+
   void _grab(DragStartDetails details) {
-    final viewport = context.size!.height;
-    final offset =
-        details.localPosition.dy + _scroll.offset - _floorGap(viewport);
-    _sway.grab(row: PileView.rowAt(widget.books, offset));
+    final scroll = _scroll!;
+    final layout = _layoutFor(scroll.position.viewportDimension);
+    _sway.grab(row: layout.rowAt(details.localPosition.dy + scroll.offset));
   }
 
   void _drag(DragUpdateDetails details) => _sway.drag(details.primaryDelta!);
@@ -154,36 +176,76 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
       gap.controller.dispose();
     }
     _sway.dispose();
-    _scroll.dispose();
+    _scroll?.dispose();
+    _focused.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refocus());
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final layout = _layoutFor(constraints.maxHeight);
+        final scroll = _scroll ??= ScrollController(
+          initialScrollOffset: layout.restingOffset,
+        )..addListener(_refocus);
+        final reduceMotion = AppMotion.reduceMotion(context);
+        final sway = reduceMotion ? null : _sway;
+        final pile = _pile(
+          layout,
+          scroll,
+          sway: sway,
+          focus: reduceMotion ? null : _focused,
+        );
+        return Stack(
+          children: [
+            if (sway == null)
+              pile
+            else
+              GestureDetector(
+                onHorizontalDragStart: _grab,
+                onHorizontalDragUpdate: _drag,
+                onHorizontalDragEnd: _release,
+                onHorizontalDragCancel: _cancel,
+                child: pile,
+              ),
+            Positioned.fill(
+              child: FocusLabel(
+                focus: _focused,
+                daysOf: widget.daysOf,
+                lifted: DeskDragScope.maybeOf(context)?.hidden,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _pile(
+    PileLayout layout,
+    ScrollController scroll, {
+    required PileSway? sway,
+    required ValueNotifier<Book?>? focus,
+  }) {
     final rows = _rows;
     final spacing = AppSpacing.of(context);
     final baseLength = SpineMetrics.baseLengthFor(
       MediaQuery.sizeOf(context).width,
     );
-    final sway = AppMotion.reduceMotion(context) ? null : _sway;
     final indexByKey = {
       for (final (i, row) in rows.indexed) _keyOf(row).value: i,
     };
-    final pile = CustomScrollView(
+    return CustomScrollView(
       key: PileView.scrollKey,
-      controller: _scroll,
+      controller: scroll,
       slivers: [
-        SliverLayoutBuilder(
-          builder: (context, constraints) => SliverToBoxAdapter(
-            child: SizedBox(
-              height: _floorGap(constraints.viewportMainAxisExtent),
-            ),
-          ),
-        ),
+        SliverToBoxAdapter(child: SizedBox(height: layout.top)),
         SliverVariedExtentList.builder(
           itemCount: rows.length,
           itemExtentBuilder: (index, _) =>
-              index < rows.length ? _extentOf(rows[index]) : null,
+              index < rows.length ? layout.extents[index] : null,
           findChildIndexCallback: (key) =>
               key is ValueKey<String> ? indexByKey[key.value] : null,
           itemBuilder: (context, index) => switch (rows[index]) {
@@ -195,6 +257,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
               sway: sway,
               row: index,
               count: rows.length,
+              focus: focus,
             ),
             _ => SizedBox.shrink(key: _keyOf(rows[index])),
           },
@@ -209,16 +272,8 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
             ),
           ),
         ),
-        SliverToBoxAdapter(child: SizedBox(height: widget.bottomInset)),
+        SliverToBoxAdapter(child: SizedBox(height: layout.bottom)),
       ],
-    );
-    if (sway == null) return pile;
-    return GestureDetector(
-      onHorizontalDragStart: _grab,
-      onHorizontalDragUpdate: _drag,
-      onHorizontalDragEnd: _release,
-      onHorizontalDragCancel: _cancel,
-      child: pile,
     );
   }
 }

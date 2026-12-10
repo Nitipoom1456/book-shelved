@@ -149,6 +149,7 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/hairline` | 1 | dashed outlines, the floor line under the pile |
 | `size/cover-detail` **new** | 200 | cover on the book detail page (2:3, so 300 tall) |
 | `size/drop-target-border` **new** | 2 | desk border while a dragged spine hovers over it |
+| `size/focus-label-max-width` **new** | 220 | widest the focus line label gets; the title wraps to 2 lines, then ellipsis |
 
 ## Radii
 

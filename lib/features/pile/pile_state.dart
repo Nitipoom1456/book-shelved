@@ -28,6 +28,11 @@ class PileState extends Equatable {
     null => 0,
   };
 
+  int daysOf(Book book) => switch (asOf) {
+    final now? => book.daysInPile(now),
+    null => 0,
+  };
+
   PileState copyWith({
     PileStatus? status,
     List<Book>? pile,

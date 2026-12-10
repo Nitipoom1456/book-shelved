@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
+import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
@@ -10,6 +11,7 @@ import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/pile/drag/drag_layer.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
+import 'package:book_shelved/features/pile/widgets/focus_label.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -240,6 +242,26 @@ void main() {
       expect(find.text('detail b0'), findsNothing);
       expect(_feedback, findsNothing);
       verifyNever(() => deps.books.changeStatus(any(), any()));
+    });
+
+    testWidgets('the focus label steps aside while a spine is lifted', (
+      tester,
+    ) async {
+      await pumpPile(tester, pile: [_book('b0'), _book('b1')]);
+      final label = find.descendant(
+        of: find.byType(FocusLabel),
+        matching: find.byType(GlassSurface),
+      );
+      expect(label, findsOneWidget);
+
+      final gesture = await lift(tester, _pileSpine('b1'));
+      await tester.pump(AppMotion.focusLabelOut);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(label, findsNothing);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(label, findsOneWidget);
     });
 
     testWidgets('the lifted spine grows and the gap stays open', (
