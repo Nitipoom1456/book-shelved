@@ -442,4 +442,89 @@ void main() {
       );
     });
   });
+
+  group('watchBook', () {
+    test('emits the book and every change to it', () async {
+      final book = await repository.addBook(const NewBook(title: 'Dune'));
+      final updates = repository.watchBook(book.id);
+
+      final seen = expectLater(
+        updates.map((b) => b?.status),
+        emitsInOrder([BookStatus.dong, BookStatus.reading]),
+      );
+      await pumpEventQueue();
+      await repository.changeStatus(book.id, BookStatus.reading);
+
+      await seen;
+    });
+
+    test('emits null for an unknown id', () async {
+      expect(await repository.watchBook('missing').first, isNull);
+    });
+  });
+
+  group('rate', () {
+    late Book book;
+
+    setUp(() async {
+      book = await repository.addBook(const NewBook(title: 'Dune'));
+    });
+
+    test('stores a rating from 1 to 5', () async {
+      for (final rating in [minRating, 3, maxRating]) {
+        expect((await repository.rate(book.id, rating)).rating, rating);
+      }
+      expect((await repository.getBook(book.id))!.rating, maxRating);
+    });
+
+    test('clears the rating with null', () async {
+      await repository.rate(book.id, 4);
+
+      expect((await repository.rate(book.id, null)).rating, isNull);
+    });
+
+    test('rejects a rating outside 1 to 5 and keeps the old one', () async {
+      await repository.rate(book.id, 2);
+
+      expect(() => repository.rate(book.id, 0), throwsRangeError);
+      expect(() => repository.rate(book.id, 6), throwsRangeError);
+      expect((await repository.getBook(book.id))!.rating, 2);
+    });
+
+    test('rejects a book that does not exist', () async {
+      await expectLater(
+        repository.rate('missing', 3),
+        throwsA(isA<BookNotFound>()),
+      );
+    });
+  });
+
+  group('saveNotes', () {
+    late Book book;
+
+    setUp(() async {
+      book = await repository.addBook(const NewBook(title: 'Dune'));
+    });
+
+    test('stores trimmed notes, including Thai text', () async {
+      final saved = await repository.saveNotes(book.id, '  อ่านสนุกมาก  ');
+
+      expect(saved.notes, 'อ่านสนุกมาก');
+      expect((await repository.getBook(book.id))!.notes, 'อ่านสนุกมาก');
+    });
+
+    test('blank notes are cleared', () async {
+      await repository.saveNotes(book.id, 'Good');
+
+      expect((await repository.saveNotes(book.id, '   ')).notes, isNull);
+      expect((await repository.saveNotes(book.id, null)).notes, isNull);
+    });
+
+    test('rejects a book that does not exist', () async {
+      await expectLater(
+        repository.saveNotes('missing', 'x'),
+        throwsA(isA<BookNotFound>()),
+      );
+    });
+  });
 }

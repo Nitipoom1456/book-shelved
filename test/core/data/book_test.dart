@@ -2,16 +2,24 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Book _book(String id, {required DateTime addedAt, DateTime? purchasedAt}) =>
-    Book(
-      id: id,
-      title: id,
-      authors: const [],
-      status: BookStatus.dong,
-      pileId: Pile.defaultId,
-      addedAt: addedAt,
-      purchasedAt: purchasedAt,
-    );
+Book _book(
+  String id, {
+  required DateTime addedAt,
+  DateTime? purchasedAt,
+  BookStatus status = BookStatus.dong,
+  DateTime? startedAt,
+  DateTime? finishedAt,
+}) => Book(
+  id: id,
+  title: id,
+  authors: const [],
+  status: status,
+  pileId: Pile.defaultId,
+  addedAt: addedAt,
+  purchasedAt: purchasedAt,
+  startedAt: startedAt,
+  finishedAt: finishedAt,
+);
 
 void main() {
   final added = DateTime.utc(2026, 12, 10, 9);
@@ -62,6 +70,49 @@ void main() {
 
       expect(Book.byDongAgeNewestFirst(a, b), lessThan(0));
       expect(Book.byDongAgeNewestFirst(b, a), greaterThan(0));
+    });
+  });
+
+  group('daysInPile', () {
+    final now = DateTime(2026, 12, 10, 8);
+
+    test('counts calendar days since the book started waiting', () {
+      final book = _book(
+        'a',
+        addedAt: DateTime(2026, 12, 10),
+        purchasedAt: DateTime(2026, 5, 9, 23),
+      );
+
+      expect(book.daysInPile(now), 215);
+    });
+
+    test('is zero for a book bought today', () {
+      final book = _book('a', addedAt: DateTime(2026, 12, 10, 7));
+
+      expect(book.daysInPile(now), 0);
+    });
+
+    test('stops counting when reading started', () {
+      final book = _book(
+        'a',
+        addedAt: DateTime(2026, 12),
+        purchasedAt: DateTime(2026, 11),
+        status: BookStatus.finished,
+        startedAt: DateTime(2026, 11, 21, 18),
+        finishedAt: DateTime(2026, 12, 5),
+      );
+
+      expect(book.daysInPile(now), 20);
+    });
+
+    test('never goes below zero for a purchase date in the future', () {
+      final book = _book(
+        'a',
+        addedAt: DateTime(2026, 12, 10),
+        purchasedAt: DateTime(2026, 12, 24),
+      );
+
+      expect(book.daysInPile(now), 0);
     });
   });
 }

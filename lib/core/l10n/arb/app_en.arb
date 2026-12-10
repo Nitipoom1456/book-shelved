@@ -258,5 +258,134 @@
   "pileLoadFailed": "Couldn't load your pile.",
   "@pileLoadFailed": {
     "description": "Shown when the pile can't be read from the database."
+  },
+  "detailDaysInPile": "{count, plural, =1{day in the pile} other{days in the pile}}",
+  "@detailDaysInPile": {
+    "description": "Under the big number on the book page, for a book still in the pile.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailDaysInPileLabel": "{count, plural, =1{In the pile for 1 day} other{In the pile for {count} days}}",
+  "@detailDaysInPileLabel": {
+    "description": "Screen reader label of the big number, for a book still in the pile.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailDaysWaited": "{count, plural, =1{day it waited} other{days it waited}}",
+  "@detailDaysWaited": {
+    "description": "Under the big number on the book page, for a book that left the pile: how long it waited before it was read.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailDaysWaitedLabel": "{count, plural, =1{Waited 1 day before you started it} other{Waited {count} days before you started it}}",
+  "@detailDaysWaitedLabel": {
+    "description": "Screen reader label of the big number, for a book that left the pile.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailPricePaid": "Paid",
+  "@detailPricePaid": {
+    "description": "Label of the price paid for the book."
+  },
+  "detailBoughtOn": "Bought",
+  "@detailBoughtOn": {
+    "description": "Label of the purchase date."
+  },
+  "detailAddedOn": "Added",
+  "@detailAddedOn": {
+    "description": "Label of the date the book was added, when there is no purchase date."
+  },
+  "detailStartReading": "Start reading",
+  "@detailStartReading": {
+    "description": "Moves the book from the pile to the desk."
+  },
+  "detailDeskFull": "Your desk holds {capacity} books. Finish one or put it back first.",
+  "@detailDeskFull": {
+    "description": "Why Start reading is disabled.",
+    "placeholders": {
+      "capacity": {
+        "type": "int"
+      }
+    }
+  },
+  "detailFinish": "Finished it",
+  "@detailFinish": {
+    "description": "Marks a book being read as finished."
+  },
+  "detailGiveUp": "Give up (DNF)",
+  "@detailGiveUp": {
+    "description": "Marks a book being read as did not finish."
+  },
+  "detailReadingSince": "On your desk since {date}",
+  "@detailReadingSince": {
+    "description": "Status line of a book being read. The date is already formatted.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "detailFinishedOn": "Finished {date}",
+  "@detailFinishedOn": {
+    "description": "Status line of a finished book. The date is already formatted.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "detailGaveUpOn": "Gave up {date}",
+  "@detailGaveUpOn": {
+    "description": "Status line of a book given up on. The date is already formatted.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "detailRating": "Your rating",
+  "@detailRating": {
+    "description": "Label above the star rating of a finished book."
+  },
+  "detailRatingStars": "{count, plural, =1{1 star} other{{count} stars}}",
+  "@detailRatingStars": {
+    "description": "Screen reader label of one star button.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailNotes": "Notes",
+  "@detailNotes": {
+    "description": "Label of the notes field of a finished book."
+  },
+  "detailNotesHint": "What stayed with you?",
+  "@detailNotesHint": {
+    "description": "Placeholder of the notes field."
+  },
+  "detailSaveFailed": "Couldn't save that. Try again.",
+  "@detailSaveFailed": {
+    "description": "A change to the book failed to save."
+  },
+  "detailNotFound": "This book isn't here anymore.",
+  "@detailNotFound": {
+    "description": "The book page was opened for a book that does not exist."
+  },
+  "detailLoadFailed": "Couldn't load this book.",
+  "@detailLoadFailed": {
+    "description": "The book could not be read from the database."
   }
 }

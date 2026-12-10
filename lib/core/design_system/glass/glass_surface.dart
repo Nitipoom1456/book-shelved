@@ -11,28 +11,41 @@ class GlassSurface extends StatelessWidget {
     required this.child,
     this.borderRadius,
     this.noise = true,
+    this.tint,
+    this.edge = true,
     super.key,
   });
 
   static const blurSigma = 12.0;
   static const noiseOpacity = 0.04;
   static const noiseAsset = 'assets/textures/noise.png';
+  static const tintOpacity = 0.24;
 
   final Widget child;
   final BorderRadius? borderRadius;
   final bool noise;
+  final Color? tint;
+  final bool edge;
+
+  Color _tinted(Color glass) => switch (tint) {
+    final tint? => Color.alphaBlend(
+      tint.withValues(alpha: tint.a * tintOpacity),
+      glass,
+    ),
+    null => glass,
+  };
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final radius =
         borderRadius ?? BorderRadius.circular(AppRadii.of(context).md);
-    final border = Border.all(color: colors.borderGlass);
+    final border = edge ? Border.all(color: colors.borderGlass) : null;
 
     return switch (GlassQualityScope.of(context)) {
       GlassQuality.solid => DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.bgGlassSolid,
+          color: _tinted(colors.bgGlassSolid),
           borderRadius: radius,
           border: border,
           boxShadow: AppElevation.of(context).low,
@@ -45,7 +58,7 @@ class GlassSurface extends StatelessWidget {
           filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: colors.bgGlass,
+              color: _tinted(colors.bgGlass),
               borderRadius: radius,
               border: border,
               image: noise

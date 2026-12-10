@@ -52,7 +52,7 @@ class _PileSpineState extends State<PileSpine> {
             child: Semantics(
               button: true,
               child: GestureDetector(
-                onTap: () => context.push('/book/${book.id}'),
+                onTap: () => context.push('/book/${book.id}', extra: book),
                 child: BookSpine(
                   book: book,
                   baseLength: widget.baseLength,

@@ -147,6 +147,7 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/cover-desk` | 56 | cover in a desk slot (2:3, so 84 tall) |
 | `size/dash` | 6 long, 4 gap | dashed outline of an empty desk slot |
 | `size/hairline` | 1 | dashed outlines, the floor line under the pile |
+| `size/cover-detail` **new** | 200 | cover on the book detail page (2:3, so 300 tall) |
 
 ## Radii
 
@@ -179,7 +180,8 @@ Blur values are Figma blur. In Flutter, `BoxShadow.blurRadius` takes the same nu
 | -- | -- | -- |
 | Background | backdrop blur, Figma 24 = `ImageFilter.blur` sigma 12 | none |
 | Tint | `color/bg/glass` | `color/bg/glass-solid` |
-| Border | 1 px `color/border/glass` | 1 px `color/border/glass` |
+| Color tint **new** | optional: a color (the book's spine color on the detail page) blended at 24 % over the tint | same |
+| Border | 1 px `color/border/glass`, can be left out for full-screen glass | same |
 | Noise | monochrome grain at 4 % opacity, 128 px tile | none |
 | Shadow | none | `elevation/low` |
 | Radius | from the caller, default `radius/md` | same |

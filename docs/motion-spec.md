@@ -82,12 +82,16 @@ Values are `SpringDescription(mass, stiffness, damping)`. Settle time and oversh
 | -- | -- |
 | Duration | `emphasized` both ways |
 | Curve | `emphasized` both ways |
-| Shape | the horizontal spine rect rotates −90° and morphs into the cover rect (size and corner radius from `radius/sm` to `radius/md`) |
-| Fill | spine color holds until 30 %, cover image cross-fades in between 30 % and 70 % |
+| Shape | the horizontal spine rect rotates −90° and morphs into the cover rect (size and corner radius from `radius/xs`, the spine's own ends, to `radius/md`) |
+| Fill | spine color holds until 30 %, cover image cross-fades in between 30 % and 70 %. A book with no cover cross-fades to its title card (spine color + title). |
+| Aging | the spine's dust, fade and yellowed pages wipe off between 0 % and 70 %, so the cover lands clean |
 | Background | glass background tinted from the cover fades in with `standard`, starting at 100 ms |
 | Content | title, author and the "214 days" hero number slide up 16 px and fade in, `standard`, `enter`, staggered 40 ms, starting when the hero lands |
-| Pile | stays in place under the detail page, no scale |
+| Pile | stays in place under the detail page, no scale. The detail route is not opaque: the glass blurs the pile behind it. |
+| Back gesture | iOS: a swipe from the left edge (20 px, or the safe area if wider) drives the transition backwards and the hero follows the finger. Android: system back pops the page with the same reverse flight (no predictive-back preview on this route yet). |
 | Reduce motion | no rotation or morph, the detail page cross-fades in with `standard` |
+
+In code: `AppMotion.hero`, `heroCurve`, `heroCoverFadeStart`, `heroCoverFadeEnd`, `heroBackgroundDelay`, `heroBackgroundFade`, `heroContentRise`, `heroContentStagger`, `heroContentFade`, `heroReduced`. The shuttle is `SpineCoverShuttle`.
 
 ### 4. Long-press → drag to desk
 

@@ -1,0 +1,338 @@
+import 'dart:async';
+
+import 'package:bloc_test/bloc_test.dart';
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_repository.dart';
+import 'package:book_shelved/core/data/data_exceptions.dart';
+import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/features/book_detail/book_detail_cubit.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockBookRepository extends Mock implements BookRepository;
+
+final _now = DateTime(2026, 12, 10, 12);
+
+Book _book({
+  BookStatus status = BookStatus.dong,
+  DateTime? purchasedAt,
+  int? rating,
+  String? notes,
+}) => Book(
+  id: 'dune',
+  title: 'Dune',
+  authors: const ['Frank Herbert'],
+  status: status,
+  pileId: Pile.defaultId,
+  addedAt: DateTime(2026, 12, 10),
+  purchasedAt: purchasedAt,
+  rating: rating,
+  notes: notes,
+);
+
+void main() {
+  late _MockBookRepository books;
+  late StreamController<Book?> book;
+  late StreamController<List<Book>> desk;
+
+  setUpAll(() => registerFallbackValue(BookStatus.dong));
+
+  setUp(() {
+    books = _MockBookRepository();
+    book = StreamController<Book?>.broadcast();
+    desk = StreamController<List<Book>>.broadcast();
+    when(() => books.watchBook('dune')).thenAnswer((_) => book.stream);
+    when(books.watchDesk).thenAnswer((_) => desk.stream);
+  });
+
+  tearDown(() async {
+    await book.close();
+    await desk.close();
+  });
+
+  BookDetailCubit build({Book? initial}) => BookDetailCubit(
+    books: books,
+    bookId: 'dune',
+    initial: initial,
+    now: () => _now,
+  );
+
+  void answerStatus(BookStatus status) {
+    when(() => books.changeStatus('dune', status))
+        .thenAnswer((_) async => _book(status: status));
+  }
+
+  group('loading', () {
+    test('starts ready when the book is handed over', () async {
+      final cubit = build(initial: _book());
+
+      expect(cubit.state.status, BookDetailStatus.ready);
+      expect(cubit.state.book, _book());
+      await cubit.close();
+    });
+
+    test('starts loading without a book', () async {
+      final cubit = build();
+
+      expect(cubit.state.status, BookDetailStatus.loading);
+      expect(cubit.state.book, isNull);
+      await cubit.close();
+    });
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'shows the book from the repository and follows its changes',
+      build: build,
+      act: (_) async {
+        book.add(_book());
+        await pumpEventQueue();
+        book.add(_book(status: BookStatus.reading));
+      },
+      expect: () => [
+        BookDetailState(
+          asOf: _now,
+          status: BookDetailStatus.ready,
+          book: _book(),
+        ),
+        BookDetailState(
+          asOf: _now,
+          status: BookDetailStatus.ready,
+          book: _book(status: BookStatus.reading),
+        ),
+      ],
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'says not found when the book does not exist',
+      build: build,
+      act: (_) => book.add(null),
+      expect: () => [
+        BookDetailState(asOf: _now, status: BookDetailStatus.notFound),
+      ],
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'fails when the book cannot be read',
+      build: build,
+      act: (_) => book.addError(Exception('disk')),
+      expect: () => [
+        BookDetailState(asOf: _now, status: BookDetailStatus.failure),
+      ],
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'keeps showing a book it already has when the stream fails',
+      build: () => build(initial: _book()),
+      act: (_) => book.addError(Exception('disk')),
+      expect: () => <BookDetailState>[],
+    );
+  });
+
+  group('desk', () {
+    blocTest<BookDetailCubit, BookDetailState>(
+      'is full with three books being read',
+      build: () => build(initial: _book()),
+      act: (_) => desk.add(List.filled(3, _book(status: BookStatus.reading))),
+      verify: (cubit) {
+        expect(cubit.state.deskCount, 3);
+        expect(cubit.state.deskFull, isTrue);
+      },
+    );
+
+    test('has room with fewer than three', () async {
+      final cubit = build(initial: _book());
+      desk.add([_book(status: BookStatus.reading)]);
+      await pumpEventQueue();
+
+      expect(cubit.state.deskFull, isFalse);
+      await cubit.close();
+    });
+  });
+
+  group('status actions', () {
+    blocTest<BookDetailCubit, BookDetailState>(
+      'start reading moves the book to the desk',
+      setUp: () => answerStatus(BookStatus.reading),
+      build: () => build(initial: _book()),
+      act: (cubit) => cubit.startReading(),
+      expect: () => [
+        BookDetailState(
+          asOf: _now,
+          status: BookDetailStatus.ready,
+          book: _book(),
+          busy: true,
+        ),
+        BookDetailState(
+          asOf: _now,
+          status: BookDetailStatus.ready,
+          book: _book(status: BookStatus.reading),
+        ),
+      ],
+      verify: (_) =>
+          verify(() => books.changeStatus('dune', BookStatus.reading))
+              .called(1),
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'finish marks a reading book finished',
+      setUp: () => answerStatus(BookStatus.finished),
+      build: () => build(initial: _book(status: BookStatus.reading)),
+      act: (cubit) => cubit.finish(),
+      verify: (cubit) {
+        verify(() => books.changeStatus('dune', BookStatus.finished)).called(1);
+        expect(cubit.state.book!.status, BookStatus.finished);
+      },
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'give up marks a reading book DNF',
+      setUp: () => answerStatus(BookStatus.dnf),
+      build: () => build(initial: _book(status: BookStatus.reading)),
+      act: (cubit) => cubit.giveUp(),
+      verify: (cubit) {
+        verify(() => books.changeStatus('dune', BookStatus.dnf)).called(1);
+        expect(cubit.state.book!.status, BookStatus.dnf);
+      },
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'reports a full desk',
+      setUp: () =>
+          when(() => books.changeStatus('dune', BookStatus.reading))
+              .thenThrow(const DeskFull()),
+      build: () => build(initial: _book()),
+      act: (cubit) => cubit.startReading(),
+      skip: 1,
+      expect: () => [
+        BookDetailState(
+          asOf: _now,
+          status: BookDetailStatus.ready,
+          book: _book(),
+          problem: BookDetailProblem.deskFull,
+        ),
+      ],
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'reports any other failure as a failed save',
+      setUp: () =>
+          when(() => books.changeStatus('dune', BookStatus.reading))
+              .thenThrow(Exception('disk')),
+      build: () => build(initial: _book()),
+      act: (cubit) => cubit.startReading(),
+      verify: (cubit) {
+        expect(cubit.state.problem, BookDetailProblem.saveFailed);
+        expect(cubit.state.busy, isFalse);
+      },
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'ignores a second tap while the first is saving',
+      setUp: () => answerStatus(BookStatus.reading),
+      build: () => build(initial: _book()),
+      act: (cubit) => Future.wait([cubit.startReading(), cubit.startReading()]),
+      verify: (_) =>
+          verify(() => books.changeStatus('dune', BookStatus.reading))
+              .called(1),
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'does nothing before the book has loaded',
+      build: build,
+      act: (cubit) => cubit.startReading(),
+      expect: () => <BookDetailState>[],
+      verify: (_) => verifyNever(() => books.changeStatus(any(), any())),
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'clears the problem once it was shown',
+      seed: () => BookDetailState(
+        asOf: _now,
+        status: BookDetailStatus.ready,
+        book: _book(),
+        problem: BookDetailProblem.deskFull,
+      ),
+      build: () => build(initial: _book()),
+      act: (cubit) => cubit.problemShown(),
+      expect: () => [
+        BookDetailState(
+          asOf: _now,
+          status: BookDetailStatus.ready,
+          book: _book(),
+        ),
+      ],
+    );
+  });
+
+  group('review', () {
+    blocTest<BookDetailCubit, BookDetailState>(
+      'rates a finished book',
+      setUp: () => when(
+        () => books.rate('dune', 4),
+      ).thenAnswer((_) async => _book(status: BookStatus.finished, rating: 4)),
+      build: () => build(initial: _book(status: BookStatus.finished)),
+      act: (cubit) => cubit.rate(4),
+      verify: (cubit) => expect(cubit.state.book!.rating, 4),
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'tapping the current rating again clears it',
+      setUp: () =>
+          when(() => books.rate('dune', null))
+              .thenAnswer((_) async => _book(status: BookStatus.finished)),
+      build: () =>
+          build(initial: _book(status: BookStatus.finished, rating: 4)),
+      act: (cubit) => cubit.rate(4),
+      verify: (cubit) {
+        verify(() => books.rate('dune', null)).called(1);
+        expect(cubit.state.book!.rating, isNull);
+      },
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'saves changed notes',
+      setUp: () => when(() => books.saveNotes('dune', 'ชอบมาก')).thenAnswer(
+        (_) async => _book(status: BookStatus.finished, notes: 'ชอบมาก'),
+      ),
+      build: () => build(initial: _book(status: BookStatus.finished)),
+      act: (cubit) => cubit.saveNotes('ชอบมาก'),
+      verify: (cubit) => expect(cubit.state.book!.notes, 'ชอบมาก'),
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'skips notes that did not change',
+      build: () => build(
+        initial: _book(status: BookStatus.finished, notes: 'Good'),
+      ),
+      act: (cubit) => cubit.saveNotes(' Good '),
+      verify: (_) => verifyNever(() => books.saveNotes(any(), any())),
+    );
+  });
+
+  group('derived values', () {
+    test('counts days in the pile up to now', () async {
+      final cubit = build(initial: _book(purchasedAt: DateTime(2026, 5, 9)));
+
+      expect(cubit.state.daysInPile, 215);
+      await cubit.close();
+    });
+
+    test('a dong book carries its spine age into the hero', () async {
+      final cubit = build(initial: _book(purchasedAt: DateTime(2024, 12, 10)));
+
+      expect(cubit.state.spineAge, 1);
+      await cubit.close();
+    });
+
+    test('a book off the pile has a clean spine', () async {
+      final cubit = build(
+        initial: _book(
+          status: BookStatus.reading,
+          purchasedAt: DateTime(2024, 12, 10),
+        ),
+      );
+
+      expect(cubit.state.spineAge, 0);
+      await cubit.close();
+    });
+  });
+}

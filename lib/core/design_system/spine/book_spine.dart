@@ -15,7 +15,7 @@ class BookSpine extends StatelessWidget {
     this.age = 0,
   });
 
-  static const _dustSalt = 0xd057;
+  static const dustSalt = 0xd057;
 
   final Book book;
   final double baseLength;
@@ -36,6 +36,7 @@ class BookSpine extends StatelessWidget {
       label: semanticLabel(book),
       child: Hero(
         tag: heroTag(book.id),
+        transitionOnUserGestures: true,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(radius),
@@ -50,7 +51,7 @@ class BookSpine extends StatelessWidget {
               age: age,
               pageAged: colors.spinePageAged,
               dust: colors.spineDust,
-              dustSeed: StableSeed.hash(book.id, salt: _dustSalt),
+              dustSeed: StableSeed.hash(book.id, salt: dustSalt),
             ),
           ),
         ),

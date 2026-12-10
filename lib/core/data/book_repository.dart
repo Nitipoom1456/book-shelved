@@ -5,11 +5,17 @@ abstract interface class BookRepository {
 
   Stream<List<Book>> watchDesk();
 
+  Stream<Book?> watchBook(String id);
+
   Future<Book?> getBook(String id);
 
   Future<Book> addBook(NewBook book);
 
   Future<Book> changeStatus(String bookId, BookStatus status);
+
+  Future<Book> rate(String bookId, int? rating);
+
+  Future<Book> saveNotes(String bookId, String? notes);
 
   Future<int> countBooks();
 
