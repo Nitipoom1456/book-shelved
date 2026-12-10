@@ -54,3 +54,6 @@ lib/core/l10n/gen/
 **/failures/
 
 config/dev.json
+
+# Flutter DevTools settings, per machine
+devtools_options.yaml
