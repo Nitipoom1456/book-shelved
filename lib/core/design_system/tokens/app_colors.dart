@@ -81,6 +81,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.accentPrimary,
     required this.accentPickle,
     required this.stateDanger,
+    required this.spinePageBlock,
   });
 
   static const light = AppColors(
@@ -98,6 +99,7 @@ class AppColors extends ThemeExtension<AppColors> {
     accentPrimary: _tangerine500,
     accentPickle: _pickle500,
     stateDanger: _brick500,
+    spinePageBlock: _paper100,
   );
 
   static const dark = AppColors(
@@ -115,6 +117,7 @@ class AppColors extends ThemeExtension<AppColors> {
     accentPrimary: _tangerine300,
     accentPickle: _pickle300,
     stateDanger: _brick300,
+    spinePageBlock: _paper100,
   );
 
   static AppColors of(BuildContext context) =>
@@ -134,6 +137,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color accentPrimary;
   final Color accentPickle;
   final Color stateDanger;
+  final Color spinePageBlock;
 
   @override
   AppColors copyWith({
@@ -151,6 +155,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? accentPrimary,
     Color? accentPickle,
     Color? stateDanger,
+    Color? spinePageBlock,
   }) => AppColors(
     bgCanvas: bgCanvas ?? this.bgCanvas,
     bgSurface: bgSurface ?? this.bgSurface,
@@ -166,6 +171,7 @@ class AppColors extends ThemeExtension<AppColors> {
     accentPrimary: accentPrimary ?? this.accentPrimary,
     accentPickle: accentPickle ?? this.accentPickle,
     stateDanger: stateDanger ?? this.stateDanger,
+    spinePageBlock: spinePageBlock ?? this.spinePageBlock,
   );
 
   @override
@@ -187,6 +193,7 @@ class AppColors extends ThemeExtension<AppColors> {
       accentPrimary: mix(accentPrimary, other.accentPrimary),
       accentPickle: mix(accentPickle, other.accentPickle),
       stateDanger: mix(stateDanger, other.stateDanger),
+      spinePageBlock: mix(spinePageBlock, other.spinePageBlock),
     );
   }
 }

@@ -1,0 +1,230 @@
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/design_system/app_theme.dart';
+import 'package:book_shelved/core/design_system/spine/book_spine.dart';
+import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
+import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
+import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _longThaiTitle =
+    'ฆาตกรรมกลางกรุง ฉบับพิมพ์ครั้งที่สอง '
+    'พร้อมบทส่งท้ายที่ยาวมากจนต้องตัดบรรทัด';
+
+Book _book({
+  String id = 'book-1',
+  String title = 'Dune',
+  List<String> authors = const ['Frank Herbert'],
+  int? pageCount = 412,
+  int? spineColor,
+}) => Book(
+  id: id,
+  title: title,
+  authors: authors,
+  status: BookStatus.dong,
+  pileId: 'main',
+  addedAt: DateTime.utc(2026),
+  pageCount: pageCount,
+  spineColor: spineColor,
+);
+
+Future<void> _pump(
+  WidgetTester tester,
+  Book book, {
+  double baseLength = SpineMetrics.baseLength,
+  ThemeData? theme,
+}) => tester.pumpWidget(
+  MaterialApp(
+    theme: theme ?? AppTheme.light(),
+    home: Scaffold(
+      body: Center(
+        child: BookSpine(book: book, baseLength: baseLength),
+      ),
+    ),
+  ),
+);
+
+BoundSpinePainter _painter(WidgetTester tester) =>
+    tester
+            .widget<CustomPaint>(
+              find.descendant(
+                of: find.byType(BookSpine),
+                matching: find.byType(CustomPaint),
+              ),
+            )
+            .painter!
+        as BoundSpinePainter;
+
+void main() {
+  testWidgets('is as thick as the page count says and as long as the book '
+      'id says', (tester) async {
+    final book = _book(pageCount: 300);
+    await _pump(tester, book);
+
+    expect(
+      tester.getSize(find.byType(BookSpine)),
+      Size(280 * SpineMetrics.lengthFactor(book.id), 32.5),
+    );
+  });
+
+  testWidgets('uses the base length it is given', (tester) async {
+    final book = _book();
+    await _pump(tester, book, baseLength: 200);
+
+    expect(
+      tester.getSize(find.byType(BookSpine)).width,
+      200 * SpineMetrics.lengthFactor(book.id),
+    );
+  });
+
+  testWidgets('a book with no page count gets the default thickness', (
+    tester,
+  ) async {
+    await _pump(tester, _book(pageCount: null));
+
+    expect(tester.getSize(find.byType(BookSpine)).height, 28);
+  });
+
+  testWidgets('is a hero tagged by the book id', (tester) async {
+    await _pump(tester, _book(id: 'abc'));
+
+    final hero = tester.widget<Hero>(find.byType(Hero));
+    expect(hero.tag, BookSpine.heroTag('abc'));
+    expect(BookSpine.heroTag('abc'), BookSpine.heroTag('abc'));
+    expect(BookSpine.heroTag('abc'), isNot(BookSpine.heroTag('abd')));
+  });
+
+  testWidgets('never shows the title', (tester) async {
+    await _pump(tester, _book(title: _longThaiTitle));
+
+    expect(find.byType(Text), findsNothing);
+    expect(find.text(_longThaiTitle), findsNothing);
+  });
+
+  testWidgets('tells screen readers the title and the author', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester, _book());
+
+    expect(
+      tester.getSemantics(find.byType(BookSpine)),
+      matchesSemantics(label: 'Dune, Frank Herbert', isImage: true),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('reads a long Thai title in full to screen readers', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(
+      tester,
+      _book(title: _longThaiTitle, authors: const ['วินทร์ เลียววาริณ']),
+    );
+
+    expect(
+      tester.getSemantics(find.byType(BookSpine)),
+      matchesSemantics(
+        label: '$_longThaiTitle, วินทร์ เลียววาริณ',
+        isImage: true,
+      ),
+    );
+    semantics.dispose();
+  });
+
+  test('the label lists every author and skips a missing one', () {
+    expect(
+      BookSpine.semanticLabel(_book(authors: const ['A. Author', 'B. Author'])),
+      'Dune, A. Author, B. Author',
+    );
+    expect(BookSpine.semanticLabel(_book(authors: const [])), 'Dune');
+  });
+
+  testWidgets('paints the cached spine color', (tester) async {
+    await _pump(tester, _book(spineColor: 0xFF123456));
+
+    expect(_painter(tester).cover, const Color(0xFF123456));
+  });
+
+  testWidgets('paints a cover-less palette color without a cached one', (
+    tester,
+  ) async {
+    final book = _book();
+    await _pump(tester, book);
+
+    expect(_painter(tester).cover, SpineColors.coverlessFor(book.id));
+  });
+
+  testWidgets('takes the page block color and end radius from tokens', (
+    tester,
+  ) async {
+    await _pump(tester, _book(), theme: AppTheme.dark());
+
+    final painter = _painter(tester);
+    expect(painter.pageBlock, AppColors.dark.spinePageBlock);
+    expect(painter.radius, AppRadii.standard.xs);
+  });
+
+  group('BoundSpinePainter', () {
+    const cover = Color(0xFF3F4A6B);
+    const painter = BoundSpinePainter(
+      cover: cover,
+      pageBlock: Color(0xFFF3EDE3),
+      radius: 4,
+    );
+
+    double lightness(Color c) => HSLColor.fromColor(c).lightness;
+
+    test('the headband is 6 % lighter', () {
+      expect(
+        lightness(painter.headband),
+        closeTo(lightness(cover) + 0.06, 0.005),
+      );
+    });
+
+    test('the bottom edge is 3 % darker', () {
+      expect(
+        lightness(painter.bottomEdge),
+        closeTo(lightness(cover) - 0.03, 0.005),
+      );
+    });
+
+    test('shading stays in range on white and black covers', () {
+      const white = BoundSpinePainter(
+        cover: Color(0xFFFFFFFF),
+        pageBlock: Color(0xFFF3EDE3),
+        radius: 4,
+      );
+      const black = BoundSpinePainter(
+        cover: Color(0xFF000000),
+        pageBlock: Color(0xFFF3EDE3),
+        radius: 4,
+      );
+
+      expect(white.headband, const Color(0xFFFFFFFF));
+      expect(black.bottomEdge, const Color(0xFF000000));
+    });
+
+    test('repaints only when something it draws changes', () {
+      expect(
+        painter.shouldRepaint(
+          const BoundSpinePainter(
+            cover: cover,
+            pageBlock: Color(0xFFF3EDE3),
+            radius: 4,
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        painter.shouldRepaint(
+          const BoundSpinePainter(
+            cover: Color(0xFF000000),
+            pageBlock: Color(0xFFF3EDE3),
+            radius: 4,
+          ),
+        ),
+        isTrue,
+      );
+    });
+  });
+}

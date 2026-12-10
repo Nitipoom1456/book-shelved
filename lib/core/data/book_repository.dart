@@ -12,4 +12,6 @@ abstract interface class BookRepository {
   Future<Book> changeStatus(String bookId, BookStatus status);
 
   Future<int> countBooks();
+
+  Future<Book> setSpineColor(String bookId, int argb);
 }
