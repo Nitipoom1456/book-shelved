@@ -14,6 +14,13 @@ Work moves between machines, so the handoff lives in GitHub and Linear, never in
 
 The user often writes in Thai: reply in Thai. Code, commits, PRs and Linear comments stay in English.
 
+### Moving between machines
+The owner switches between a Mac and a Windows PC, often mid-ticket. Push before switching; the other machine picks up from the branch and the PR.
+- Fresh checkout: `make setup` (also generates l10n). Copy `config/dev.example.json` to `config/dev.json` and add the Google Books key; it is gitignored, so every machine needs its own.
+- `make check` runs the same checks as CI on both systems. `.gitattributes` keeps text files LF.
+- iOS builds need the Mac (Xcode). The Android emulator works on both (`make emulator`, `make apk`).
+- Windows: run shell commands in Git Bash, and put Flutter's `bin` on its `PATH` if `flutter` is missing. There is no Python, so script with perl, sed or Dart. Pass commit messages through a heredoc (`git commit -F -`); PowerShell here-strings break them.
+
 ### Picking a ticket
 1. Use the Linear MCP: list issues in project `Book Shelved` with label **`Agent-ready`**, status `Todo` or `Backlog`.
 2. Pick the highest-priority issue whose **blockers are all Done**. Never start a blocked ticket.
