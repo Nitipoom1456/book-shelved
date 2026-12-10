@@ -1,4 +1,5 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/pile.dart';
 
 class InvalidStatusTransition implements Exception {
   const new(this.from, this.to);
@@ -35,4 +36,24 @@ class PileNotFound implements Exception {
 
   @override
   String toString() => 'PileNotFound: $id';
+}
+
+class NotAWish implements Exception {
+  const new(this.id, this.status);
+
+  final String id;
+  final BookStatus status;
+
+  @override
+  String toString() => 'NotAWish: $id is ${status.name}';
+}
+
+class WrongPileKind implements Exception {
+  const new(this.pileId, this.expected);
+
+  final String pileId;
+  final PileKind expected;
+
+  @override
+  String toString() => 'WrongPileKind: $pileId is not a ${expected.name} pile';
 }

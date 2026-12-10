@@ -13,6 +13,15 @@ abstract interface class BookRepository {
 
   Future<Book> changeStatus(String bookId, BookStatus status);
 
+  Future<Book> markBought(
+    String bookId, {
+    double? price,
+    DateTime? purchasedAt,
+    String? targetPileId,
+  });
+
+  Future<void> deleteWish(String bookId);
+
   Future<Book> rate(String bookId, int? rating);
 
   Future<Book> saveNotes(String bookId, String? notes);

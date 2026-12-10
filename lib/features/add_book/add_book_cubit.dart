@@ -36,7 +36,11 @@ class AddBookCubit extends Cubit<AddBookState> {
   static DateTime _dateOnly(DateTime time) =>
       DateTime(time.year, time.month, time.day);
 
-  void _pilesChanged(List<Pile> piles) {
+  void _pilesChanged(List<Pile> allPiles) {
+    final piles = [
+      for (final pile in allPiles)
+        if (pile.kind == PileKind.dong) pile,
+    ];
     final pileId = piles.any((p) => p.id == state.pileId)
         ? state.pileId
         : Pile.defaultId;

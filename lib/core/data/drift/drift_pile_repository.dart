@@ -1,12 +1,17 @@
+import 'dart:math';
+
+import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
+import 'package:book_shelved/core/data/drift/pile_queries.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:drift/drift.dart';
 
 class DriftPileRepository implements PileRepository {
-  new(this._database);
+  new(this._database, {Random? random}) : _random = random ?? Random();
 
   final AppDatabase _database;
+  final Random _random;
 
   @override
   Stream<List<Pile>> watchPiles() {
@@ -16,16 +21,130 @@ class DriftPileRepository implements PileRepository {
   }
 
   @override
-  Future<Pile> getDefaultPile() async {
+  Future<Pile> getDefaultPile([PileKind kind = PileKind.dong]) async {
     final query = _database.select(_database.piles)
-      ..where((p) => p.id.equals(Pile.defaultId));
+      ..where((p) => p.id.equals(kind.defaultPileId));
     return _toPile(await query.getSingle());
   }
+
+  @override
+  Future<void> shuffle(String pileId) {
+    return _database.transaction(() async {
+      await _requirePile(pileId);
+      final ids = (await _database.stackedBookIds(pileId))
+        ..sort()
+        ..shuffle(_random);
+      await _writeOrder(pileId, ids);
+      await _database.deleteScatterOfPile(pileId);
+    });
+  }
+
+  @override
+  Future<void> resetOrder(String pileId) {
+    return _database.transaction(() async {
+      await _requirePile(pileId);
+      await _setOrderMode(pileId, PileOrderMode.defaultOrder);
+      await (_database.update(_database.books)
+            ..where((b) => b.pileId.equals(pileId)))
+          .write(const BooksCompanion(sortOrder: Value(null)));
+      await _database.deleteScatterOfPile(pileId);
+    });
+  }
+
+  @override
+  Future<void> reorder(String pileId, List<String> bookIdsTopFirst) {
+    return _database.transaction(() async {
+      await _requirePile(pileId);
+      final stacked = (await _database.stackedBookIds(pileId)).toSet();
+      if (!_isExactly(bookIdsTopFirst, stacked)) {
+        throw ArgumentError.value(
+          bookIdsTopFirst,
+          'bookIdsTopFirst',
+          'must list every book stacked in $pileId exactly once',
+        );
+      }
+      await _writeOrder(pileId, bookIdsTopFirst);
+    });
+  }
+
+  @override
+  Stream<List<ScatterPosition>> watchScatter(String pileId) {
+    final query = _database.select(_database.pileScatter)
+      ..where((s) => s.pileId.equals(pileId))
+      ..orderBy([(s) => OrderingTerm.asc(s.bookId)]);
+    return query.watch().map(
+      (rows) => [
+        for (final row in rows)
+          ScatterPosition(
+            bookId: row.bookId,
+            x: row.x,
+            y: row.y,
+            angle: row.angle,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<void> saveScatter(String pileId, List<ScatterPosition> positions) {
+    return _database.transaction(() async {
+      await _requirePile(pileId);
+      final stacked = (await _database.stackedBookIds(pileId)).toSet();
+      final ids = [for (final position in positions) position.bookId];
+      if (ids.toSet().length != ids.length || !stacked.containsAll(ids)) {
+        throw ArgumentError.value(
+          positions,
+          'positions',
+          'must hold at most one position per book stacked in $pileId',
+        );
+      }
+      await _database.deleteScatterOfPile(pileId);
+      await _database.batch(
+        (batch) => batch.insertAll(_database.pileScatter, [
+          for (final position in positions)
+            PileScatterCompanion.insert(
+              pileId: pileId,
+              bookId: position.bookId,
+              x: position.x,
+              y: position.y,
+              angle: position.angle,
+            ),
+        ]),
+      );
+    });
+  }
+
+  @override
+  Future<void> clearScatter(String pileId) =>
+      _database.deleteScatterOfPile(pileId);
+
+  Future<void> _requirePile(String pileId) async {
+    if (await _database.findPile(pileId) == null) throw PileNotFound(pileId);
+  }
+
+  bool _isExactly(List<String> ids, Set<String> expected) =>
+      ids.length == expected.length && ids.toSet().containsAll(expected);
+
+  Future<void> _writeOrder(String pileId, List<String> bookIdsTopFirst) async {
+    final top = bookIdsTopFirst.length - 1;
+    for (final (index, bookId) in bookIdsTopFirst.indexed) {
+      await (_database.update(_database.books)
+            ..where((b) => b.id.equals(bookId)))
+          .write(BooksCompanion(sortOrder: Value(top - index)));
+    }
+    await _setOrderMode(pileId, PileOrderMode.custom);
+  }
+
+  Future<void> _setOrderMode(String pileId, PileOrderMode mode) =>
+      (_database.update(_database.piles)..where((p) => p.id.equals(pileId)))
+          .write(PilesCompanion(orderMode: Value(mode)));
 
   Pile _toPile(PileRow row) => Pile(
     id: row.id,
     name: row.name,
     sortOrder: row.sortOrder,
     createdAt: row.createdAt,
+    kind: row.kind,
+    orderMode: row.orderMode,
   );
 }

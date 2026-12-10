@@ -49,7 +49,34 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, name, sortOrder, createdAt];
+  late final GeneratedColumnWithTypeConverter<PileKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(PileKind.dong.name),
+      ).withConverter<PileKind>($PilesTable.$converterkind);
+  @override
+  late final GeneratedColumnWithTypeConverter<PileOrderMode, String> orderMode =
+      GeneratedColumn<String>(
+        'order_mode',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(PileOrderMode.defaultOrder.name),
+      ).withConverter<PileOrderMode>($PilesTable.$converterorderMode);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    sortOrder,
+    createdAt,
+    kind,
+    orderMode,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -116,6 +143,18 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      kind: $PilesTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      orderMode: $PilesTable.$converterorderMode.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}order_mode'],
+        )!,
+      ),
     );
   }
 
@@ -123,6 +162,11 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
   $PilesTable createAlias(String alias) {
     return $PilesTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<PileKind, String, String> $converterkind =
+      const EnumNameConverter<PileKind>(PileKind.values);
+  static JsonTypeConverter2<PileOrderMode, String, String> $converterorderMode =
+      const EnumNameConverter<PileOrderMode>(PileOrderMode.values);
 }
 
 class PileRow extends DataClass implements Insertable<PileRow> {
@@ -130,11 +174,15 @@ class PileRow extends DataClass implements Insertable<PileRow> {
   final String name;
   final int sortOrder;
   final DateTime createdAt;
+  final PileKind kind;
+  final PileOrderMode orderMode;
   const PileRow({
     required this.id,
     required this.name,
     required this.sortOrder,
     required this.createdAt,
+    required this.kind,
+    required this.orderMode,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -143,6 +191,14 @@ class PileRow extends DataClass implements Insertable<PileRow> {
     map['name'] = Variable<String>(name);
     map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<DateTime>(createdAt);
+    {
+      map['kind'] = Variable<String>($PilesTable.$converterkind.toSql(kind));
+    }
+    {
+      map['order_mode'] = Variable<String>(
+        $PilesTable.$converterorderMode.toSql(orderMode),
+      );
+    }
     return map;
   }
 
@@ -152,6 +208,8 @@ class PileRow extends DataClass implements Insertable<PileRow> {
       name: Value(name),
       sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
+      kind: Value(kind),
+      orderMode: Value(orderMode),
     );
   }
 
@@ -165,6 +223,12 @@ class PileRow extends DataClass implements Insertable<PileRow> {
       name: serializer.fromJson<String>(json['name']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      kind: $PilesTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      orderMode: $PilesTable.$converterorderMode.fromJson(
+        serializer.fromJson<String>(json['orderMode']),
+      ),
     );
   }
   @override
@@ -175,6 +239,12 @@ class PileRow extends DataClass implements Insertable<PileRow> {
       'name': serializer.toJson<String>(name),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'kind': serializer.toJson<String>(
+        $PilesTable.$converterkind.toJson(kind),
+      ),
+      'orderMode': serializer.toJson<String>(
+        $PilesTable.$converterorderMode.toJson(orderMode),
+      ),
     };
   }
 
@@ -183,11 +253,15 @@ class PileRow extends DataClass implements Insertable<PileRow> {
     String? name,
     int? sortOrder,
     DateTime? createdAt,
+    PileKind? kind,
+    PileOrderMode? orderMode,
   }) => PileRow(
     id: id ?? this.id,
     name: name ?? this.name,
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
+    kind: kind ?? this.kind,
+    orderMode: orderMode ?? this.orderMode,
   );
   PileRow copyWithCompanion(PilesCompanion data) {
     return PileRow(
@@ -195,6 +269,8 @@ class PileRow extends DataClass implements Insertable<PileRow> {
       name: data.name.present ? data.name.value : this.name,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      orderMode: data.orderMode.present ? data.orderMode.value : this.orderMode,
     );
   }
 
@@ -204,13 +280,16 @@ class PileRow extends DataClass implements Insertable<PileRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('kind: $kind, ')
+          ..write('orderMode: $orderMode')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, sortOrder, createdAt);
+  int get hashCode =>
+      Object.hash(id, name, sortOrder, createdAt, kind, orderMode);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -218,7 +297,9 @@ class PileRow extends DataClass implements Insertable<PileRow> {
           other.id == this.id &&
           other.name == this.name &&
           other.sortOrder == this.sortOrder &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.kind == this.kind &&
+          other.orderMode == this.orderMode);
 }
 
 class PilesCompanion extends UpdateCompanion<PileRow> {
@@ -226,12 +307,16 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
   final Value<String> name;
   final Value<int> sortOrder;
   final Value<DateTime> createdAt;
+  final Value<PileKind> kind;
+  final Value<PileOrderMode> orderMode;
   final Value<int> rowid;
   const PilesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.orderMode = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PilesCompanion.insert({
@@ -239,6 +324,8 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     required String name,
     required int sortOrder,
     required DateTime createdAt,
+    this.kind = const Value.absent(),
+    this.orderMode = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -249,6 +336,8 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     Expression<String>? name,
     Expression<int>? sortOrder,
     Expression<DateTime>? createdAt,
+    Expression<String>? kind,
+    Expression<String>? orderMode,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -256,6 +345,8 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
       if (name != null) 'name': name,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
+      if (kind != null) 'kind': kind,
+      if (orderMode != null) 'order_mode': orderMode,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -265,6 +356,8 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     Value<String>? name,
     Value<int>? sortOrder,
     Value<DateTime>? createdAt,
+    Value<PileKind>? kind,
+    Value<PileOrderMode>? orderMode,
     Value<int>? rowid,
   }) {
     return PilesCompanion(
@@ -272,6 +365,8 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
       name: name ?? this.name,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
+      kind: kind ?? this.kind,
+      orderMode: orderMode ?? this.orderMode,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -291,6 +386,16 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $PilesTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (orderMode.present) {
+      map['order_mode'] = Variable<String>(
+        $PilesTable.$converterorderMode.toSql(orderMode.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -304,6 +409,8 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
           ..write('name: $name, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
+          ..write('kind: $kind, ')
+          ..write('orderMode: $orderMode, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -500,6 +607,17 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -520,6 +638,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     rating,
     notes,
     spineColor,
+    sortOrder,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -640,6 +759,12 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
         spineColor.isAcceptableOrUnknown(data['spine_color']!, _spineColorMeta),
       );
     }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
     return context;
   }
 
@@ -725,6 +850,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
         DriftSqlType.int,
         data['${effectivePrefix}spine_color'],
       ),
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      ),
     );
   }
 
@@ -758,6 +887,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
   final int? rating;
   final String? notes;
   final int? spineColor;
+  final int? sortOrder;
   const BookRow({
     required this.id,
     required this.title,
@@ -777,6 +907,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     this.rating,
     this.notes,
     this.spineColor,
+    this.sortOrder,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -831,6 +962,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     if (!nullToAbsent || spineColor != null) {
       map['spine_color'] = Variable<int>(spineColor);
     }
+    if (!nullToAbsent || sortOrder != null) {
+      map['sort_order'] = Variable<int>(sortOrder);
+    }
     return map;
   }
 
@@ -876,6 +1010,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       spineColor: spineColor == null && nullToAbsent
           ? const Value.absent()
           : Value(spineColor),
+      sortOrder: sortOrder == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sortOrder),
     );
   }
 
@@ -905,6 +1042,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       rating: serializer.fromJson<int?>(json['rating']),
       notes: serializer.fromJson<String?>(json['notes']),
       spineColor: serializer.fromJson<int?>(json['spineColor']),
+      sortOrder: serializer.fromJson<int?>(json['sortOrder']),
     );
   }
   @override
@@ -931,6 +1069,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       'rating': serializer.toJson<int?>(rating),
       'notes': serializer.toJson<String?>(notes),
       'spineColor': serializer.toJson<int?>(spineColor),
+      'sortOrder': serializer.toJson<int?>(sortOrder),
     };
   }
 
@@ -953,6 +1092,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     Value<int?> rating = const Value.absent(),
     Value<String?> notes = const Value.absent(),
     Value<int?> spineColor = const Value.absent(),
+    Value<int?> sortOrder = const Value.absent(),
   }) => BookRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -974,6 +1114,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     rating: rating.present ? rating.value : this.rating,
     notes: notes.present ? notes.value : this.notes,
     spineColor: spineColor.present ? spineColor.value : this.spineColor,
+    sortOrder: sortOrder.present ? sortOrder.value : this.sortOrder,
   );
   BookRow copyWithCompanion(BooksCompanion data) {
     return BookRow(
@@ -1003,6 +1144,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       spineColor: data.spineColor.present
           ? data.spineColor.value
           : this.spineColor,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
     );
   }
 
@@ -1026,7 +1168,8 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ..write('finishedAt: $finishedAt, ')
           ..write('rating: $rating, ')
           ..write('notes: $notes, ')
-          ..write('spineColor: $spineColor')
+          ..write('spineColor: $spineColor, ')
+          ..write('sortOrder: $sortOrder')
           ..write(')'))
         .toString();
   }
@@ -1051,6 +1194,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     rating,
     notes,
     spineColor,
+    sortOrder,
   );
   @override
   bool operator ==(Object other) =>
@@ -1073,7 +1217,8 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           other.finishedAt == this.finishedAt &&
           other.rating == this.rating &&
           other.notes == this.notes &&
-          other.spineColor == this.spineColor);
+          other.spineColor == this.spineColor &&
+          other.sortOrder == this.sortOrder);
 }
 
 class BooksCompanion extends UpdateCompanion<BookRow> {
@@ -1095,6 +1240,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
   final Value<int?> rating;
   final Value<String?> notes;
   final Value<int?> spineColor;
+  final Value<int?> sortOrder;
   final Value<int> rowid;
   const BooksCompanion({
     this.id = const Value.absent(),
@@ -1115,6 +1261,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.rating = const Value.absent(),
     this.notes = const Value.absent(),
     this.spineColor = const Value.absent(),
+    this.sortOrder = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BooksCompanion.insert({
@@ -1136,6 +1283,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.rating = const Value.absent(),
     this.notes = const Value.absent(),
     this.spineColor = const Value.absent(),
+    this.sortOrder = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -1162,6 +1310,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Expression<int>? rating,
     Expression<String>? notes,
     Expression<int>? spineColor,
+    Expression<int>? sortOrder,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1183,6 +1332,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       if (rating != null) 'rating': rating,
       if (notes != null) 'notes': notes,
       if (spineColor != null) 'spine_color': spineColor,
+      if (sortOrder != null) 'sort_order': sortOrder,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1206,6 +1356,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Value<int?>? rating,
     Value<String?>? notes,
     Value<int?>? spineColor,
+    Value<int?>? sortOrder,
     Value<int>? rowid,
   }) {
     return BooksCompanion(
@@ -1227,6 +1378,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       rating: rating ?? this.rating,
       notes: notes ?? this.notes,
       spineColor: spineColor ?? this.spineColor,
+      sortOrder: sortOrder ?? this.sortOrder,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1292,6 +1444,9 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     if (spineColor.present) {
       map['spine_color'] = Variable<int>(spineColor.value);
     }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1319,6 +1474,358 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
           ..write('rating: $rating, ')
           ..write('notes: $notes, ')
           ..write('spineColor: $spineColor, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PileScatterTable extends PileScatter
+    with TableInfo<$PileScatterTable, ScatterRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PileScatterTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _pileIdMeta = const VerificationMeta('pileId');
+  @override
+  late final GeneratedColumn<String> pileId = GeneratedColumn<String>(
+    'pile_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES piles (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES books (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _xMeta = const VerificationMeta('x');
+  @override
+  late final GeneratedColumn<double> x = GeneratedColumn<double>(
+    'x',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _yMeta = const VerificationMeta('y');
+  @override
+  late final GeneratedColumn<double> y = GeneratedColumn<double>(
+    'y',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _angleMeta = const VerificationMeta('angle');
+  @override
+  late final GeneratedColumn<double> angle = GeneratedColumn<double>(
+    'angle',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [pileId, bookId, x, y, angle];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pile_scatter';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ScatterRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('pile_id')) {
+      context.handle(
+        _pileIdMeta,
+        pileId.isAcceptableOrUnknown(data['pile_id']!, _pileIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pileIdMeta);
+    }
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('x')) {
+      context.handle(_xMeta, x.isAcceptableOrUnknown(data['x']!, _xMeta));
+    } else if (isInserting) {
+      context.missing(_xMeta);
+    }
+    if (data.containsKey('y')) {
+      context.handle(_yMeta, y.isAcceptableOrUnknown(data['y']!, _yMeta));
+    } else if (isInserting) {
+      context.missing(_yMeta);
+    }
+    if (data.containsKey('angle')) {
+      context.handle(
+        _angleMeta,
+        angle.isAcceptableOrUnknown(data['angle']!, _angleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_angleMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {pileId, bookId};
+  @override
+  ScatterRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ScatterRow(
+      pileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pile_id'],
+      )!,
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      x: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}x'],
+      )!,
+      y: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}y'],
+      )!,
+      angle: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}angle'],
+      )!,
+    );
+  }
+
+  @override
+  $PileScatterTable createAlias(String alias) {
+    return $PileScatterTable(attachedDatabase, alias);
+  }
+}
+
+class ScatterRow extends DataClass implements Insertable<ScatterRow> {
+  final String pileId;
+  final String bookId;
+  final double x;
+  final double y;
+  final double angle;
+  const ScatterRow({
+    required this.pileId,
+    required this.bookId,
+    required this.x,
+    required this.y,
+    required this.angle,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['pile_id'] = Variable<String>(pileId);
+    map['book_id'] = Variable<String>(bookId);
+    map['x'] = Variable<double>(x);
+    map['y'] = Variable<double>(y);
+    map['angle'] = Variable<double>(angle);
+    return map;
+  }
+
+  PileScatterCompanion toCompanion(bool nullToAbsent) {
+    return PileScatterCompanion(
+      pileId: Value(pileId),
+      bookId: Value(bookId),
+      x: Value(x),
+      y: Value(y),
+      angle: Value(angle),
+    );
+  }
+
+  factory ScatterRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ScatterRow(
+      pileId: serializer.fromJson<String>(json['pileId']),
+      bookId: serializer.fromJson<String>(json['bookId']),
+      x: serializer.fromJson<double>(json['x']),
+      y: serializer.fromJson<double>(json['y']),
+      angle: serializer.fromJson<double>(json['angle']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'pileId': serializer.toJson<String>(pileId),
+      'bookId': serializer.toJson<String>(bookId),
+      'x': serializer.toJson<double>(x),
+      'y': serializer.toJson<double>(y),
+      'angle': serializer.toJson<double>(angle),
+    };
+  }
+
+  ScatterRow copyWith({
+    String? pileId,
+    String? bookId,
+    double? x,
+    double? y,
+    double? angle,
+  }) => ScatterRow(
+    pileId: pileId ?? this.pileId,
+    bookId: bookId ?? this.bookId,
+    x: x ?? this.x,
+    y: y ?? this.y,
+    angle: angle ?? this.angle,
+  );
+  ScatterRow copyWithCompanion(PileScatterCompanion data) {
+    return ScatterRow(
+      pileId: data.pileId.present ? data.pileId.value : this.pileId,
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      x: data.x.present ? data.x.value : this.x,
+      y: data.y.present ? data.y.value : this.y,
+      angle: data.angle.present ? data.angle.value : this.angle,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScatterRow(')
+          ..write('pileId: $pileId, ')
+          ..write('bookId: $bookId, ')
+          ..write('x: $x, ')
+          ..write('y: $y, ')
+          ..write('angle: $angle')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(pileId, bookId, x, y, angle);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ScatterRow &&
+          other.pileId == this.pileId &&
+          other.bookId == this.bookId &&
+          other.x == this.x &&
+          other.y == this.y &&
+          other.angle == this.angle);
+}
+
+class PileScatterCompanion extends UpdateCompanion<ScatterRow> {
+  final Value<String> pileId;
+  final Value<String> bookId;
+  final Value<double> x;
+  final Value<double> y;
+  final Value<double> angle;
+  final Value<int> rowid;
+  const PileScatterCompanion({
+    this.pileId = const Value.absent(),
+    this.bookId = const Value.absent(),
+    this.x = const Value.absent(),
+    this.y = const Value.absent(),
+    this.angle = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PileScatterCompanion.insert({
+    required String pileId,
+    required String bookId,
+    required double x,
+    required double y,
+    required double angle,
+    this.rowid = const Value.absent(),
+  }) : pileId = Value(pileId),
+       bookId = Value(bookId),
+       x = Value(x),
+       y = Value(y),
+       angle = Value(angle);
+  static Insertable<ScatterRow> custom({
+    Expression<String>? pileId,
+    Expression<String>? bookId,
+    Expression<double>? x,
+    Expression<double>? y,
+    Expression<double>? angle,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (pileId != null) 'pile_id': pileId,
+      if (bookId != null) 'book_id': bookId,
+      if (x != null) 'x': x,
+      if (y != null) 'y': y,
+      if (angle != null) 'angle': angle,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PileScatterCompanion copyWith({
+    Value<String>? pileId,
+    Value<String>? bookId,
+    Value<double>? x,
+    Value<double>? y,
+    Value<double>? angle,
+    Value<int>? rowid,
+  }) {
+    return PileScatterCompanion(
+      pileId: pileId ?? this.pileId,
+      bookId: bookId ?? this.bookId,
+      x: x ?? this.x,
+      y: y ?? this.y,
+      angle: angle ?? this.angle,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (pileId.present) {
+      map['pile_id'] = Variable<String>(pileId.value);
+    }
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (x.present) {
+      map['x'] = Variable<double>(x.value);
+    }
+    if (y.present) {
+      map['y'] = Variable<double>(y.value);
+    }
+    if (angle.present) {
+      map['angle'] = Variable<double>(angle.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PileScatterCompanion(')
+          ..write('pileId: $pileId, ')
+          ..write('bookId: $bookId, ')
+          ..write('x: $x, ')
+          ..write('y: $y, ')
+          ..write('angle: $angle, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1330,6 +1837,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $PilesTable piles = $PilesTable(this);
   late final $BooksTable books = $BooksTable(this);
+  late final $PileScatterTable pileScatter = $PileScatterTable(this);
   late final Index booksPileStatusAddedAt = Index(
     'books_pile_status_added_at',
     'CREATE INDEX books_pile_status_added_at ON books (pile_id, status, added_at)',
@@ -1341,8 +1849,26 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     piles,
     books,
+    pileScatter,
     booksPileStatusAddedAt,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'piles',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('pile_scatter', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'books',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('pile_scatter', kind: UpdateKind.delete)],
+    ),
+  ]);
   @override
   DriftDatabaseOptions get options =>
       const DriftDatabaseOptions(storeDateTimeAsText: true);
@@ -1353,6 +1879,8 @@ typedef $$PilesTableCreateCompanionBuilder = PilesCompanion Function({
   required String name,
   required int sortOrder,
   required DateTime createdAt,
+  Value<PileKind> kind,
+  Value<PileOrderMode> orderMode,
   Value<int> rowid,
 });
 typedef $$PilesTableUpdateCompanionBuilder = PilesCompanion Function({
@@ -1360,6 +1888,8 @@ typedef $$PilesTableUpdateCompanionBuilder = PilesCompanion Function({
   Value<String> name,
   Value<int> sortOrder,
   Value<DateTime> createdAt,
+  Value<PileKind> kind,
+  Value<PileOrderMode> orderMode,
   Value<int> rowid,
 });
 
@@ -1381,6 +1911,24 @@ final class $$PilesTableReferences
     ).filter((f) => f.pileId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_booksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PileScatterTable, List<ScatterRow>>
+  _pileScatterRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pileScatter,
+    aliasName: 'piles__id__pile_scatter__pile_id',
+  );
+
+  $$PileScatterTableProcessedTableManager get pileScatterRefs {
+    final manager = $$PileScatterTableTableManager(
+      $_db,
+      $_db.pileScatter,
+    ).filter((f) => f.pileId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_pileScatterRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1415,6 +1963,18 @@ class $$PilesTableFilterComposer extends Composer<_$AppDatabase, $PilesTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<PileKind, PileKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<PileOrderMode, PileOrderMode, String>
+  get orderMode => $composableBuilder(
+    column: $table.orderMode,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
   Expression<bool> booksRefs(
     Expression<bool> Function($$BooksTableFilterComposer f) f,
   ) {
@@ -1431,6 +1991,31 @@ class $$PilesTableFilterComposer extends Composer<_$AppDatabase, $PilesTable> {
           }) => $$BooksTableFilterComposer(
             $db: $db,
             $table: $db.books,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> pileScatterRefs(
+    Expression<bool> Function($$PileScatterTableFilterComposer f) f,
+  ) {
+    final $$PileScatterTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pileScatter,
+      getReferencedColumn: (t) => t.pileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PileScatterTableFilterComposer(
+            $db: $db,
+            $table: $db.pileScatter,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1469,6 +2054,16 @@ class $$PilesTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get orderMode => $composableBuilder(
+    column: $table.orderMode,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PilesTableAnnotationComposer
@@ -1491,6 +2086,12 @@ class $$PilesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PileKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PileOrderMode, String> get orderMode =>
+      $composableBuilder(column: $table.orderMode, builder: (column) => column);
 
   Expression<T> booksRefs<T extends Object>(
     Expression<T> Function($$BooksTableAnnotationComposer a) f,
@@ -1516,6 +2117,31 @@ class $$PilesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> pileScatterRefs<T extends Object>(
+    Expression<T> Function($$PileScatterTableAnnotationComposer a) f,
+  ) {
+    final $$PileScatterTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pileScatter,
+      getReferencedColumn: (t) => t.pileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PileScatterTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pileScatter,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PilesTableTableManager
@@ -1531,7 +2157,7 @@ class $$PilesTableTableManager
           $$PilesTableUpdateCompanionBuilder,
           (PileRow, $$PilesTableReferences),
           PileRow,
-          PrefetchHooks Function({bool booksRefs})
+          PrefetchHooks Function({bool booksRefs, bool pileScatterRefs})
         > {
   $$PilesTableTableManager(_$AppDatabase db, $PilesTable table)
     : super(
@@ -1550,12 +2176,16 @@ class $$PilesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<PileKind> kind = const Value.absent(),
+                Value<PileOrderMode> orderMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PilesCompanion(
                 id: id,
                 name: name,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
+                kind: kind,
+                orderMode: orderMode,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1564,12 +2194,16 @@ class $$PilesTableTableManager
                 required String name,
                 required int sortOrder,
                 required DateTime createdAt,
+                Value<PileKind> kind = const Value.absent(),
+                Value<PileOrderMode> orderMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PilesCompanion.insert(
                 id: id,
                 name: name,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
+                kind: kind,
+                orderMode: orderMode,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -1580,34 +2214,57 @@ class $$PilesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({booksRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (booksRefs) db.books],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (booksRefs)
-                    await $_getPrefetchedDataByColumns<
-                      PileRow,
-                      $PilesTable,
-                      BookRow,
-                      $BooksTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$PilesTableReferences._booksRefsTable(
-                        db,
-                      ),
-                      managerFromTypedResult: (p0) =>
-                          $$PilesTableReferences(db, table, p0).booksRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'pile_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({booksRefs = false, pileScatterRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (booksRefs) db.books,
+                    if (pileScatterRefs) db.pileScatter,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (booksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PileRow,
+                          $PilesTable,
+                          BookRow,
+                          $BooksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PilesTableReferences
+                              ._booksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PilesTableReferences(db, table, p0).booksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'pile_id',
+                          typedResults: items,
+                        ),
+                      if (pileScatterRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PileRow,
+                          $PilesTable,
+                          ScatterRow,
+                          $PileScatterTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PilesTableReferences
+                              ._pileScatterRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PilesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pileScatterRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'pile_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -1624,7 +2281,7 @@ typedef $$PilesTableProcessedTableManager =
       $$PilesTableUpdateCompanionBuilder,
       (PileRow, $$PilesTableReferences),
       PileRow,
-      PrefetchHooks Function({bool booksRefs})
+      PrefetchHooks Function({bool booksRefs, bool pileScatterRefs})
     >;
 typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   required String id,
@@ -1645,6 +2302,7 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<int?> rating,
   Value<String?> notes,
   Value<int?> spineColor,
+  Value<int?> sortOrder,
   Value<int> rowid,
 });
 typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
@@ -1666,6 +2324,7 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<int?> rating,
   Value<String?> notes,
   Value<int?> spineColor,
+  Value<int?> sortOrder,
   Value<int> rowid,
 });
 
@@ -1687,6 +2346,24 @@ final class $$BooksTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$PileScatterTable, List<ScatterRow>>
+  _pileScatterRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pileScatter,
+    aliasName: 'books__id__pile_scatter__book_id',
+  );
+
+  $$PileScatterTableProcessedTableManager get pileScatterRefs {
+    final manager = $$PileScatterTableTableManager(
+      $_db,
+      $_db.pileScatter,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_pileScatterRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
@@ -1786,6 +2463,11 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$PilesTableFilterComposer get pileId {
     final $$PilesTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -1807,6 +2489,31 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
           ),
     );
     return composer;
+  }
+
+  Expression<bool> pileScatterRefs(
+    Expression<bool> Function($$PileScatterTableFilterComposer f) f,
+  ) {
+    final $$PileScatterTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pileScatter,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PileScatterTableFilterComposer(
+            $db: $db,
+            $table: $db.pileScatter,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -1904,6 +2611,11 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PilesTableOrderingComposer get pileId {
     final $$PilesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -1996,6 +2708,9 @@ class $$BooksTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
   $$PilesTableAnnotationComposer get pileId {
     final $$PilesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -2018,6 +2733,31 @@ class $$BooksTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> pileScatterRefs<T extends Object>(
+    Expression<T> Function($$PileScatterTableAnnotationComposer a) f,
+  ) {
+    final $$PileScatterTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pileScatter,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PileScatterTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pileScatter,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$BooksTableTableManager
@@ -2033,7 +2773,7 @@ class $$BooksTableTableManager
           $$BooksTableUpdateCompanionBuilder,
           (BookRow, $$BooksTableReferences),
           BookRow,
-          PrefetchHooks Function({bool pileId})
+          PrefetchHooks Function({bool pileId, bool pileScatterRefs})
         > {
   $$BooksTableTableManager(_$AppDatabase db, $BooksTable table)
     : super(
@@ -2066,6 +2806,7 @@ class $$BooksTableTableManager
                 Value<int?> rating = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<int?> spineColor = const Value.absent(),
+                Value<int?> sortOrder = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion(
                 id: id,
@@ -2086,6 +2827,7 @@ class $$BooksTableTableManager
                 rating: rating,
                 notes: notes,
                 spineColor: spineColor,
+                sortOrder: sortOrder,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2108,6 +2850,7 @@ class $$BooksTableTableManager
                 Value<int?> rating = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<int?> spineColor = const Value.absent(),
+                Value<int?> sortOrder = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion.insert(
                 id: id,
@@ -2128,6 +2871,7 @@ class $$BooksTableTableManager
                 rating: rating,
                 notes: notes,
                 spineColor: spineColor,
+                sortOrder: sortOrder,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -2138,10 +2882,10 @@ class $$BooksTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({pileId = false}) {
+          prefetchHooksCallback: ({pileId = false, pileScatterRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [],
+              explicitlyWatchedTables: [if (pileScatterRefs) db.pileScatter],
               addJoins:
                   <
                     T extends TableManagerState<
@@ -2174,7 +2918,24 @@ class $$BooksTableTableManager
                     return state;
                   },
               getPrefetchedDataCallback: (items) async {
-                return [];
+                return [
+                  if (pileScatterRefs)
+                    await $_getPrefetchedDataByColumns<
+                      BookRow,
+                      $BooksTable,
+                      ScatterRow,
+                      $PileScatterTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$BooksTableReferences
+                          ._pileScatterRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$BooksTableReferences(db, table, p0).pileScatterRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'book_id',
+                      typedResults: items,
+                    ),
+                ];
               },
             );
           },
@@ -2194,7 +2955,406 @@ typedef $$BooksTableProcessedTableManager =
       $$BooksTableUpdateCompanionBuilder,
       (BookRow, $$BooksTableReferences),
       BookRow,
-      PrefetchHooks Function({bool pileId})
+      PrefetchHooks Function({bool pileId, bool pileScatterRefs})
+    >;
+typedef $$PileScatterTableCreateCompanionBuilder =
+    PileScatterCompanion Function({
+      required String pileId,
+      required String bookId,
+      required double x,
+      required double y,
+      required double angle,
+      Value<int> rowid,
+    });
+typedef $$PileScatterTableUpdateCompanionBuilder =
+    PileScatterCompanion Function({
+      Value<String> pileId,
+      Value<String> bookId,
+      Value<double> x,
+      Value<double> y,
+      Value<double> angle,
+      Value<int> rowid,
+    });
+
+final class $$PileScatterTableReferences
+    extends BaseReferences<_$AppDatabase, $PileScatterTable, ScatterRow> {
+  $$PileScatterTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $PilesTable _pileIdTable(_$AppDatabase db) =>
+      db.piles.createAlias('pile_scatter__pile_id__piles__id');
+
+  $$PilesTableProcessedTableManager get pileId {
+    final $_column = $_itemColumn<String>('pile_id')!;
+
+    final manager = $$PilesTableTableManager(
+      $_db,
+      $_db.piles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pileIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $BooksTable _bookIdTable(_$AppDatabase db) =>
+      db.books.createAlias('pile_scatter__book_id__books__id');
+
+  $$BooksTableProcessedTableManager get bookId {
+    final $_column = $_itemColumn<String>('book_id')!;
+
+    final manager = $$BooksTableTableManager(
+      $_db,
+      $_db.books,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PileScatterTableFilterComposer
+    extends Composer<_$AppDatabase, $PileScatterTable> {
+  $$PileScatterTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<double> get x => $composableBuilder(
+    column: $table.x,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get y => $composableBuilder(
+    column: $table.y,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get angle => $composableBuilder(
+    column: $table.angle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PilesTableFilterComposer get pileId {
+    final $$PilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pileId,
+      referencedTable: $db.piles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PilesTableFilterComposer(
+            $db: $db,
+            $table: $db.piles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BooksTableFilterComposer get bookId {
+    final $$BooksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.books,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BooksTableFilterComposer(
+            $db: $db,
+            $table: $db.books,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PileScatterTableOrderingComposer
+    extends Composer<_$AppDatabase, $PileScatterTable> {
+  $$PileScatterTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<double> get x => $composableBuilder(
+    column: $table.x,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get y => $composableBuilder(
+    column: $table.y,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get angle => $composableBuilder(
+    column: $table.angle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PilesTableOrderingComposer get pileId {
+    final $$PilesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pileId,
+      referencedTable: $db.piles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PilesTableOrderingComposer(
+            $db: $db,
+            $table: $db.piles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BooksTableOrderingComposer get bookId {
+    final $$BooksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.books,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BooksTableOrderingComposer(
+            $db: $db,
+            $table: $db.books,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PileScatterTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PileScatterTable> {
+  $$PileScatterTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<double> get x =>
+      $composableBuilder(column: $table.x, builder: (column) => column);
+
+  GeneratedColumn<double> get y =>
+      $composableBuilder(column: $table.y, builder: (column) => column);
+
+  GeneratedColumn<double> get angle =>
+      $composableBuilder(column: $table.angle, builder: (column) => column);
+
+  $$PilesTableAnnotationComposer get pileId {
+    final $$PilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pileId,
+      referencedTable: $db.piles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.piles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BooksTableAnnotationComposer get bookId {
+    final $$BooksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.books,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BooksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.books,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PileScatterTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PileScatterTable,
+          ScatterRow,
+          $$PileScatterTableFilterComposer,
+          $$PileScatterTableOrderingComposer,
+          $$PileScatterTableAnnotationComposer,
+          $$PileScatterTableCreateCompanionBuilder,
+          $$PileScatterTableUpdateCompanionBuilder,
+          (ScatterRow, $$PileScatterTableReferences),
+          ScatterRow,
+          PrefetchHooks Function({bool pileId, bool bookId})
+        > {
+  $$PileScatterTableTableManager(_$AppDatabase db, $PileScatterTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PileScatterTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PileScatterTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PileScatterTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> pileId = const Value.absent(),
+                Value<String> bookId = const Value.absent(),
+                Value<double> x = const Value.absent(),
+                Value<double> y = const Value.absent(),
+                Value<double> angle = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PileScatterCompanion(
+                pileId: pileId,
+                bookId: bookId,
+                x: x,
+                y: y,
+                angle: angle,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String pileId,
+                required String bookId,
+                required double x,
+                required double y,
+                required double angle,
+                Value<int> rowid = const Value.absent(),
+              }) => PileScatterCompanion.insert(
+                pileId: pileId,
+                bookId: bookId,
+                x: x,
+                y: y,
+                angle: angle,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PileScatterTable, ScatterRow>(table),
+                  $$PileScatterTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({pileId = false, bookId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (pileId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.pileId,
+                        referencedTable: $$PileScatterTableReferences
+                            ._pileIdTable(db),
+                        referencedColumn: $$PileScatterTableReferences
+                            ._pileIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$PileScatterTableReferences
+                            ._bookIdTable(db),
+                        referencedColumn: $$PileScatterTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PileScatterTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PileScatterTable,
+      ScatterRow,
+      $$PileScatterTableFilterComposer,
+      $$PileScatterTableOrderingComposer,
+      $$PileScatterTableAnnotationComposer,
+      $$PileScatterTableCreateCompanionBuilder,
+      $$PileScatterTableUpdateCompanionBuilder,
+      (ScatterRow, $$PileScatterTableReferences),
+      ScatterRow,
+      PrefetchHooks Function({bool pileId, bool bookId})
     >;
 
 class $AppDatabaseManager {
@@ -2204,4 +3364,6 @@ class $AppDatabaseManager {
       $$PilesTableTableManager(_db, _db.piles);
   $$BooksTableTableManager get books =>
       $$BooksTableTableManager(_db, _db.books);
+  $$PileScatterTableTableManager get pileScatter =>
+      $$PileScatterTableTableManager(_db, _db.pileScatter);
 }

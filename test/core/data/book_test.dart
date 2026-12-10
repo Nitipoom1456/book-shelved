@@ -9,6 +9,7 @@ Book _book(
   BookStatus status = BookStatus.dong,
   DateTime? startedAt,
   DateTime? finishedAt,
+  int? sortOrder,
 }) => Book(
   id: id,
   title: id,
@@ -19,6 +20,7 @@ Book _book(
   purchasedAt: purchasedAt,
   startedAt: startedAt,
   finishedAt: finishedAt,
+  sortOrder: sortOrder,
 );
 
 void main() {
@@ -70,6 +72,50 @@ void main() {
 
       expect(Book.byDongAgeNewestFirst(a, b), lessThan(0));
       expect(Book.byDongAgeNewestFirst(b, a), greaterThan(0));
+    });
+  });
+
+  group('byCustomOrderTopFirst', () {
+    test('puts the highest sortOrder on top', () {
+      final low = _book('low', addedAt: added, sortOrder: 0);
+      final high = _book('high', addedAt: added, sortOrder: 5);
+      final middle = _book('middle', addedAt: added, sortOrder: 2);
+
+      final pile = [low, high, middle]..sort(Book.byCustomOrderTopFirst);
+
+      expect(pile.map((b) => b.id), ['high', 'middle', 'low']);
+    });
+
+    test('ignores dong age when the order is set', () {
+      final old = _book(
+        'old',
+        addedAt: added,
+        purchasedAt: DateTime.utc(2020),
+        sortOrder: 1,
+      );
+      final fresh = _book('fresh', addedAt: added, sortOrder: 0);
+
+      final pile = [fresh, old]..sort(Book.byCustomOrderTopFirst);
+
+      expect(pile.map((b) => b.id), ['old', 'fresh']);
+    });
+
+    test('puts a book with no order on top', () {
+      final placed = _book('placed', addedAt: added, sortOrder: 9);
+      final unplaced = _book('unplaced', addedAt: added);
+
+      final pile = [placed, unplaced]..sort(Book.byCustomOrderTopFirst);
+
+      expect(pile.map((b) => b.id), ['unplaced', 'placed']);
+    });
+
+    test('falls back to dong age on a tie', () {
+      final old = _book('old', addedAt: added, purchasedAt: DateTime.utc(2023));
+      final fresh = _book('fresh', addedAt: added);
+
+      final pile = [old, fresh]..sort(Book.byCustomOrderTopFirst);
+
+      expect(pile.map((b) => b.id), ['fresh', 'old']);
     });
   });
 

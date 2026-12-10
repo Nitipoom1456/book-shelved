@@ -1,0 +1,158 @@
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/drift/app_database.dart';
+import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
+import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
+import 'package:book_shelved/core/data/pile.dart';
+import 'package:drift/drift.dart';
+import 'package:drift_dev/api/migrations_native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'generated/schema.dart';
+import 'generated/schema_v1.dart' as v1;
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  late SchemaVerifier verifier;
+
+  setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
+
+  group('schema', () {
+    const versions = GeneratedHelper.versions;
+    for (final (i, from) in versions.indexed) {
+      for (final to in versions.skip(i + 1)) {
+        test('migrates from v$from to v$to', () async {
+          final schema = await verifier.schemaAt(from);
+          final database = AppDatabase(schema.newConnection());
+          await verifier.migrateAndValidate(database, to);
+          await database.close();
+        });
+      }
+    }
+  });
+
+  group('v1 to v2 keeps the data', () {
+    final created = DateTime.utc(2026, 1, 2, 3, 4, 5);
+    final added = DateTime.utc(2026, 2, 3);
+    final bought = DateTime.utc(2025, 12, 24);
+    final started = DateTime.utc(2026, 3, 4);
+    late AppDatabase database;
+
+    setUp(() async {
+      final schema = await verifier.schemaAt(1);
+      final old = v1.DatabaseAtV1(schema.newConnection());
+      await old.batch(
+        (batch) => batch
+          ..insertAll(old.piles, [
+            v1.PilesCompanion.insert(
+              id: Pile.defaultId,
+              name: AppDatabase.mainPileName,
+              sortOrder: 0,
+              createdAt: created.toIso8601String(),
+            ),
+            v1.PilesCompanion.insert(
+              id: 'comics',
+              name: 'Comics',
+              sortOrder: 1,
+              createdAt: created.toIso8601String(),
+            ),
+          ])
+          ..insertAll(old.books, [
+            v1.BooksCompanion.insert(
+              id: 'old',
+              title: 'นิยายเก่า',
+              authors: 'A\u001fB',
+              status: 'dong',
+              pileId: Pile.defaultId,
+              addedAt: added.toIso8601String(),
+              purchasedAt: Value(bought.toIso8601String()),
+              pricePaid: const Value(325.5),
+              pageCount: const Value(412),
+              spineColor: const Value(0xFF336699),
+            ),
+            v1.BooksCompanion.insert(
+              id: 'new',
+              title: 'New',
+              authors: '',
+              status: 'dong',
+              pileId: Pile.defaultId,
+              addedAt: added.toIso8601String(),
+            ),
+            v1.BooksCompanion.insert(
+              id: 'desk',
+              title: 'Desk',
+              authors: '',
+              status: 'reading',
+              pileId: 'comics',
+              addedAt: added.toIso8601String(),
+              startedAt: Value(started.toIso8601String()),
+            ),
+          ]),
+      );
+      await old.close();
+      database = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(database, 2);
+    });
+
+    tearDown(() => database.close());
+
+    test('existing piles become dong piles in default order', () async {
+      final piles = await DriftPileRepository(database).watchPiles().first;
+
+      expect(piles.where((p) => p.kind == PileKind.dong).map((p) => p.id), [
+        Pile.defaultId,
+        'comics',
+      ]);
+      expect(
+        piles.map((p) => p.orderMode),
+        everyElement(PileOrderMode.defaultOrder),
+      );
+    });
+
+    test('adds the default wish pile after the existing piles', () async {
+      final wish = await DriftPileRepository(database)
+          .getDefaultPile(PileKind.wish);
+
+      expect(wish.id, Pile.defaultWishId);
+      expect(wish.name, AppDatabase.wishPileName);
+      expect(wish.kind, PileKind.wish);
+      expect(wish.sortOrder, 2);
+    });
+
+    test('books keep every field and have no custom order', () async {
+      final books = DriftBookRepository(database);
+
+      expect(
+        await books.getBook('old'),
+        Book(
+          id: 'old',
+          title: 'นิยายเก่า',
+          authors: const ['A', 'B'],
+          status: BookStatus.dong,
+          pileId: Pile.defaultId,
+          addedAt: added,
+          purchasedAt: bought,
+          pricePaid: 325.5,
+          pageCount: 412,
+          spineColor: 0xFF336699,
+        ),
+      );
+      expect((await books.getBook('desk'))?.startedAt, started);
+      expect(await books.countBooks(), 3);
+    });
+
+    test('the pile still stacks by dong age', () async {
+      final pile = await DriftBookRepository(database)
+          .watchPile(Pile.defaultId)
+          .first;
+
+      expect(pile.map((b) => b.id), ['new', 'old']);
+    });
+
+    test('scatter starts empty', () async {
+      expect(
+        await DriftPileRepository(database).watchScatter(Pile.defaultId).first,
+        isEmpty,
+      );
+    });
+  });
+}

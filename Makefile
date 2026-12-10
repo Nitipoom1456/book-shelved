@@ -16,7 +16,7 @@ BRANCH = $(shell git branch --show-current)
 help:
 	$(info make setup         flutter pub get, also generates l10n)
 	$(info make gen           regenerate Drift code with build_runner)
-	$(info make schema        dump the Drift schema into drift_schemas)
+	$(info make schema        snapshot the Drift schema and generate migration steps and tests)
 	$(info make format        format all Dart files)
 	$(info make format-check  fail if any Dart file is not formatted)
 	$(info make analyze       flutter analyze)
@@ -40,7 +40,7 @@ gen: setup
 	$(DART) run build_runner build --delete-conflicting-outputs
 
 schema: setup
-	$(DART) run drift_dev schema dump lib/core/data/drift/app_database.dart drift_schemas/
+	$(DART) run drift_dev make-migrations
 
 format:
 	$(DART) format .
