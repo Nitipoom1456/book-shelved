@@ -20,9 +20,10 @@ class DriftBookRepository implements BookRepository {
   Stream<List<Book>> watchPile(String pileId) {
     final query = _database.select(_books)
       ..where((b) => b.pileId.equals(pileId))
-      ..where((b) => b.status.equalsValue(BookStatus.dong))
-      ..orderBy([(b) => OrderingTerm.desc(b.addedAt)]);
-    return query.watch().map(_toBooks);
+      ..where((b) => b.status.equalsValue(BookStatus.dong));
+    return query.watch().map(
+      (rows) => _toBooks(rows)..sort(Book.byDongAgeNewestFirst),
+    );
   }
 
   @override

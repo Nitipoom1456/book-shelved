@@ -54,6 +54,16 @@ class Book extends Equatable {
   final String? notes;
   final int? spineColor;
 
+  DateTime get dongSince => purchasedAt ?? addedAt;
+
+  static int byDongAgeNewestFirst(Book a, Book b) {
+    final bySince = b.dongSince.compareTo(a.dongSince);
+    if (bySince != 0) return bySince;
+    final byAdded = b.addedAt.compareTo(a.addedAt);
+    if (byAdded != 0) return byAdded;
+    return a.id.compareTo(b.id);
+  }
+
   @override
   List<Object?> get props => [
     id,

@@ -250,4 +250,85 @@ void main() {
       );
     });
   });
+
+  group('aging', () {
+    const cover = Color(0xFF3F4A6B);
+    const paper = Color(0xFFF3EDE3);
+    const aged = Color(0xFFE2CC98);
+    const dust = Color(0x736E675D);
+
+    BoundSpinePainter at(double age) => BoundSpinePainter(
+      cover: cover,
+      pageBlock: paper,
+      radius: 4,
+      age: age,
+      pageAged: aged,
+      dust: dust,
+      dustSeed: 7,
+    );
+
+    test('a clean spine is painted as it is', () {
+      final clean = at(0);
+      expect(clean.fadedCover, cover);
+      expect(clean.agedPageBlock, paper);
+      expect(clean.dustSpecks, 0);
+    });
+
+    test('a fully aged spine fades 35 % toward paper', () {
+      expect(at(1).fadedCover, Color.lerp(cover, paper, 0.35));
+    });
+
+    test('a fully aged spine has yellow pages and full dust', () {
+      final old = at(1);
+      expect(old.agedPageBlock, aged);
+      expect(old.dustSpecks, 40);
+    });
+
+    test('dust grows with age', () {
+      expect(at(0.5).dustSpecks, 20);
+      expect(at(0.01).dustSpecks, 0);
+    });
+
+    test('the headband and bottom edge follow the faded color', () {
+      final old = at(1);
+      expect(
+        HSLColor.fromColor(old.headband).lightness,
+        closeTo(HSLColor.fromColor(old.fadedCover).lightness + 0.06, 0.005),
+      );
+    });
+
+    test('repaints when the age changes', () {
+      expect(at(0.5).shouldRepaint(at(0.5)), isFalse);
+      expect(at(0.5).shouldRepaint(at(0.6)), isTrue);
+    });
+
+    testWidgets('BookSpine passes the age, aging tokens and a stable seed', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Center(child: BookSpine(book: _book(), age: 0.4)),
+        ),
+      );
+      final first = _painter(tester);
+      expect(first.age, 0.4);
+      expect(first.pageAged, AppColors.dark.spinePageAged);
+      expect(first.dust, AppColors.dark.spineDust);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Center(child: BookSpine(book: _book(), age: 0.4)),
+        ),
+      );
+      expect(_painter(tester).dustSeed, first.dustSeed);
+    });
+
+    testWidgets('a spine is clean unless it is given an age', (tester) async {
+      await _pump(tester, _book());
+
+      expect(_painter(tester).age, 0);
+    });
+  });
 }

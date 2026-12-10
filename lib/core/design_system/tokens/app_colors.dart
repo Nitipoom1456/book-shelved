@@ -15,6 +15,19 @@ const _pickle500 = Color(0xFF8BA35A);
 const _pickle300 = Color(0xFFB9CC8C);
 const _brick500 = Color(0xFFB23A2A);
 const _brick300 = Color(0xFFEF8A74);
+const _paperAged = Color(0xFFE2CC98);
+const _dustLight = Color.from(
+  alpha: 0.45,
+  red: 110 / 255,
+  green: 103 / 255,
+  blue: 93 / 255,
+);
+const _dustDark = Color.from(
+  alpha: 0.30,
+  red: 230 / 255,
+  green: 220 / 255,
+  blue: 203 / 255,
+);
 
 const _glassLight = Color.from(
   alpha: 0.55,
@@ -82,6 +95,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.accentPickle,
     required this.stateDanger,
     required this.spinePageBlock,
+    required this.spinePageAged,
+    required this.spineDust,
   });
 
   static const light = AppColors(
@@ -100,6 +115,8 @@ class AppColors extends ThemeExtension<AppColors> {
     accentPickle: _pickle500,
     stateDanger: _brick500,
     spinePageBlock: _paper100,
+    spinePageAged: _paperAged,
+    spineDust: _dustLight,
   );
 
   static const dark = AppColors(
@@ -118,6 +135,8 @@ class AppColors extends ThemeExtension<AppColors> {
     accentPickle: _pickle300,
     stateDanger: _brick300,
     spinePageBlock: _paper100,
+    spinePageAged: _paperAged,
+    spineDust: _dustDark,
   );
 
   static AppColors of(BuildContext context) =>
@@ -138,6 +157,8 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color accentPickle;
   final Color stateDanger;
   final Color spinePageBlock;
+  final Color spinePageAged;
+  final Color spineDust;
 
   @override
   AppColors copyWith({
@@ -156,6 +177,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? accentPickle,
     Color? stateDanger,
     Color? spinePageBlock,
+    Color? spinePageAged,
+    Color? spineDust,
   }) => AppColors(
     bgCanvas: bgCanvas ?? this.bgCanvas,
     bgSurface: bgSurface ?? this.bgSurface,
@@ -172,6 +195,8 @@ class AppColors extends ThemeExtension<AppColors> {
     accentPickle: accentPickle ?? this.accentPickle,
     stateDanger: stateDanger ?? this.stateDanger,
     spinePageBlock: spinePageBlock ?? this.spinePageBlock,
+    spinePageAged: spinePageAged ?? this.spinePageAged,
+    spineDust: spineDust ?? this.spineDust,
   );
 
   @override
@@ -194,6 +219,8 @@ class AppColors extends ThemeExtension<AppColors> {
       accentPickle: mix(accentPickle, other.accentPickle),
       stateDanger: mix(stateDanger, other.stateDanger),
       spinePageBlock: mix(spinePageBlock, other.spinePageBlock),
+      spinePageAged: mix(spinePageAged, other.spinePageAged),
+      spineDust: mix(spineDust, other.spineDust),
     );
   }
 }

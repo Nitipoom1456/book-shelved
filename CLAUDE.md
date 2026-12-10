@@ -37,7 +37,8 @@ Prefer the ticket, then this file, then the repo docs, then the Figma file. If t
 - **Statuses:** `dong` (unread) · `reading` · `finished` · `dnf`. No wishlist.
 - **Allowed transitions:** dong→reading, reading→finished, reading→dnf, reading→dong. Everything else throws.
 - **Desk:** at most 3 books with status `reading`.
-- **Pile:** only `dong` books. Newest on top. Camera starts at the top.
+- **Pile:** only `dong` books, ordered by **dong age**: since `purchasedAt`, or `addedAt` when there is none (`Book.dongSince`). The longest-dong book is at the bottom; on the same date the later-added book is higher. Camera starts at the top.
+- **Aging:** pile spines look older the longer they wait (dust, faded cover, yellowed pages; numbers in `docs/design-tokens.md` › Spine). Desk books and the detail page show a clean cover.
 - **Piles (later):** user-created, a book belongs to exactly one pile; default pile "Main" can't be deleted. `pileId` exists in the schema from day one.
 - **Spine:** color from the cover's dominant color, thickness from page count, **no title on the spine**. The focus line label shows the title.
 - **Add book:** Google Books search or ISBN scan → confirm sheet (price THB, purchase date, pile). Manual fallback: only title is required.

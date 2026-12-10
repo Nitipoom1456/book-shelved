@@ -145,6 +145,53 @@ void main() {
       expect(pile, [third, second, first]);
     });
 
+    test('puts the longest-dong book at the bottom', () async {
+      final recent = await repository.addBook(
+        NewBook(title: 'Recent', purchasedAt: DateTime.utc(2025, 12)),
+      );
+      final oldest = await repository.addBook(
+        NewBook(title: 'Oldest', purchasedAt: DateTime.utc(2023, 5)),
+      );
+      final undated = await repository.addBook(const NewBook(title: 'Undated'));
+      final middle = await repository.addBook(
+        NewBook(title: 'Middle', purchasedAt: DateTime.utc(2024, 8)),
+      );
+
+      final pile = await repository.watchPile(Pile.defaultId).first;
+
+      expect(pile, [undated, recent, middle, oldest]);
+    });
+
+    test('a back-dated new book slots into its place, not on top', () async {
+      final old = await repository.addBook(
+        NewBook(title: 'Old', purchasedAt: DateTime.utc(2020)),
+      );
+      final newer = await repository.addBook(
+        NewBook(title: 'Newer', purchasedAt: DateTime.utc(2025)),
+      );
+      final backDated = await repository.addBook(
+        NewBook(title: 'Back-dated', purchasedAt: DateTime.utc(2022)),
+      );
+
+      final pile = await repository.watchPile(Pile.defaultId).first;
+
+      expect(pile, [newer, backDated, old]);
+    });
+
+    test('on the same purchase date the later-added book is higher', () async {
+      final bought = DateTime.utc(2025, 6);
+      final first = await repository.addBook(
+        NewBook(title: 'First', purchasedAt: bought),
+      );
+      final second = await repository.addBook(
+        NewBook(title: 'Second', purchasedAt: bought),
+      );
+
+      final pile = await repository.watchPile(Pile.defaultId).first;
+
+      expect(pile, [second, first]);
+    });
+
     test('leaves out books that are not unread', () async {
       final unread = await repository.addBook(const NewBook(title: 'Unread'));
       final reading = await repository.addBook(const NewBook(title: 'Read'));

@@ -108,10 +108,10 @@ Values are `SpringDescription(mass, stiffness, damping)`. Settle time and oversh
 
 | Property | Value |
 | -- | -- |
-| Start | camera scrolls to the top first if it isn't there (`emphasized`) |
-| Fall | from 120 px above the top of the viewport to the top slot, `emphasized`, `fall` curve. Rotation from ±6° (seeded) to the book's rest pose. |
+| Start | the new book's slot comes from its dong age: the top slot for a book bought today, a lower one for a back-dated purchase. The camera scrolls to that slot first if it isn't on screen (`emphasized`). |
+| Fall | from 120 px above the top of the viewport to the book's slot, `emphasized`, `fall` curve. Rotation from ±6° (seeded) to the book's rest pose. Spines above the slot move up to make room with `springSoft`. |
 | Landing | on contact a `springBouncy` impulse on y (8 px) settles the spine. `Haptics.light` on contact. |
-| Neighbors | the 3 spines below dip and wobble: y +3 px and a `springWobble` impulse at 100 %, 60 % and 30 % |
+| Neighbors | the 3 spines below the slot dip and wobble: y +3 px and a `springWobble` impulse at 100 %, 60 % and 30 % |
 | Height counter | rolls to the new value, `slow`, `standard` |
 | Reduce motion | the new spine fades in and slides down 16 px, `standard`, `enter`. Neighbors don't move. |
 
