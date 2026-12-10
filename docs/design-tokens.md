@@ -139,7 +139,7 @@ Shadows are warm ink, never pure black on light. In dark mode shadows barely sho
 
 | Token | Light | Dark | Use |
 | -- | -- | -- | -- |
-| `elevation/low` | y 1, blur 2, `ink/900` 8 % | y 1, blur 2, black 30 % | resting cards, glass fallback |
+| `elevation/low` | y 1, blur 2, `ink/900` 8 % | y 1, blur 2, black 30 % | resting cards, glass fallback, spines in the pile |
 | `elevation/mid` | y 4, blur 12, `ink/900` 12 % | y 4, blur 12, black 40 % | desk, height chip, add button |
 | `elevation/high` | y 12, blur 32, `ink/900` 18 % | y 12, blur 32, black 50 % | lifted spine while dragging (`Spine/Lift`) |
 
@@ -169,6 +169,7 @@ Blur values are Figma blur. In Flutter, `BoxShadow.blurRadius` takes the same nu
 | Color | cover dominant color, or the cover-less palette |
 | Title | never on the spine |
 | Ends | `radius/xs` |
+| Shadow | `elevation/low` at rest, so white covers and the page block still read against `color/bg/canvas`. `elevation/high` when lifted. |
 
 Four looks to compare (Figma studies to follow on the `📱 Screens` page, next to the `Spine` component):
 

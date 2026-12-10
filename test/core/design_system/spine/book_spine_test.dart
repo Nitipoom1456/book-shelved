@@ -3,6 +3,7 @@ import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
+import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
 import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -153,6 +154,28 @@ void main() {
 
     expect(_painter(tester).cover, SpineColors.coverlessFor(book.id));
   });
+
+  for (final (name, theme, shadow) in [
+    ('light', AppTheme.light(), AppElevation.light.low),
+    ('dark', AppTheme.dark(), AppElevation.dark.low),
+  ]) {
+    testWidgets('rests on elevation/low in $name mode', (tester) async {
+      await _pump(tester, _book(), theme: theme);
+
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: find.byType(BookSpine),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      final decoration = box.decoration as BoxDecoration;
+      expect(decoration.boxShadow, shadow);
+      expect(
+        decoration.borderRadius,
+        BorderRadius.circular(AppRadii.standard.xs),
+      );
+    });
+  }
 
   testWidgets('takes the page block color and end radius from tokens', (
     tester,

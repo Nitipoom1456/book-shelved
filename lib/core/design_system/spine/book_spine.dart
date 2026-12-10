@@ -1,6 +1,7 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
+import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
 import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,18 +22,25 @@ class BookSpine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius = AppRadii.of(context).xs;
     return Semantics(
       container: true,
       image: true,
       label: semanticLabel(book),
       child: Hero(
         tag: heroTag(book.id),
-        child: CustomPaint(
-          size: SpineMetrics.size(book, baseLength: baseLength),
-          painter: BoundSpinePainter(
-            cover: SpineColors.of(book),
-            pageBlock: AppColors.of(context).spinePageBlock,
-            radius: AppRadii.of(context).xs,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            boxShadow: AppElevation.of(context).low,
+          ),
+          child: CustomPaint(
+            size: SpineMetrics.size(book, baseLength: baseLength),
+            painter: BoundSpinePainter(
+              cover: SpineColors.of(book),
+              pageBlock: AppColors.of(context).spinePageBlock,
+              radius: radius,
+            ),
           ),
         ),
       ),
