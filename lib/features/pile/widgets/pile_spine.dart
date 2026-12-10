@@ -7,6 +7,8 @@ import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/drag/grip.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +23,7 @@ class PileSpine extends StatefulWidget {
     this.sway,
     this.row = 0,
     this.count = 1,
+    this.focus,
   });
 
   final Book book;
@@ -30,6 +33,7 @@ class PileSpine extends StatefulWidget {
   final PileSway? sway;
   final int row;
   final int count;
+  final ValueListenable<Book?>? focus;
 
   @override
   State<PileSpine> createState() => _PileSpineState();
@@ -85,17 +89,21 @@ class _PileSpineState extends State<PileSpine> {
         ),
       ),
     );
+    final focus = widget.focus;
+    final grown = focus == null
+        ? spine
+        : _FocusGrow(focus: focus, bookId: book.id, child: spine);
     final sway = widget.sway;
     return Center(
       child: sway == null
-          ? _Posed(pose: rest, child: spine)
+          ? _Posed(pose: rest, child: grown)
           : ListenableBuilder(
               listenable: sway,
               builder: (context, child) => _Posed(
                 pose: sway.poseFor(rest, row: widget.row, count: widget.count),
                 child: child!,
               ),
-              child: spine,
+              child: grown,
             ),
     );
   }
@@ -114,4 +122,67 @@ class _Posed extends StatelessWidget {
       child: Transform.rotate(angle: pose.rotation, child: child),
     );
   }
+}
+
+class _FocusGrow extends StatefulWidget {
+  const new({required this.focus, required this.bookId, required this.child});
+
+  final ValueListenable<Book?> focus;
+  final String bookId;
+  final Widget child;
+
+  @override
+  State<_FocusGrow> createState() => _FocusGrowState();
+}
+
+class _FocusGrowState extends State<_FocusGrow>
+    with SingleTickerProviderStateMixin {
+  late bool _focused = _isFocused;
+  late final _scale = AnimationController.unbounded(
+    vsync: this,
+    value: _focused ? AppMotion.focusScale : 1,
+  );
+
+  bool get _isFocused => widget.focus.value?.id == widget.bookId;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.focus.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(_FocusGrow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focus != widget.focus) {
+      oldWidget.focus.removeListener(_changed);
+      widget.focus.addListener(_changed);
+    }
+    _changed();
+  }
+
+  void _changed() {
+    final focused = _isFocused;
+    if (focused == _focused) return;
+    _focused = focused;
+    _scale.animateWith(
+      SpringSimulation(
+        AppMotion.springSnappy,
+        _scale.value,
+        focused ? AppMotion.focusScale : 1,
+        _scale.velocity,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    widget.focus.removeListener(_changed);
+    _scale.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ScaleTransition(scale: _scale, child: widget.child);
 }

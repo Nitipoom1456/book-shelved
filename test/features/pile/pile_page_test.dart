@@ -3,13 +3,20 @@ import 'dart:async';
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
+import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
+import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
+import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
+import 'package:book_shelved/features/pile/widgets/focus_label.dart';
 import 'package:book_shelved/features/pile/widgets/pile_add_button.dart';
+import 'package:book_shelved/features/pile/widgets/pile_spine.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +30,7 @@ const _phone = Size(393, 852);
 Book _book(
   String id, {
   String? title,
+  List<String> authors = const ['Someone'],
   BookStatus status = BookStatus.dong,
   int? pageCount = 300,
   String? coverUrl,
@@ -30,7 +38,7 @@ Book _book(
 }) => Book(
   id: id,
   title: title ?? 'Book $id',
-  authors: const ['Someone'],
+  authors: authors,
   status: status,
   pileId: Pile.defaultId,
   addedAt: DateTime.utc(2026, 12, 10),
@@ -261,10 +269,11 @@ void main() {
     testWidgets('the camera starts at the top of a tall pile', (tester) async {
       await pumpPile(tester, books: _books(100));
 
-      final position = pileScroll(tester);
-      expect(position.pixels, 0);
-      expect(position.maxScrollExtent, greaterThan(0));
-      expect(_spineOf('b0'), findsOneWidget);
+      final scroll = tester.getRect(find.byKey(PileView.scrollKey));
+      final top = tester.getRect(_spineOf('b0')).top - scroll.top;
+      expect(pileScroll(tester).maxScrollExtent, greaterThan(0));
+      expect(top, greaterThan(0));
+      expect(top, lessThan(scroll.height / 4));
       expect(_spineOf('b99').hitTestable(), findsNothing);
     });
 
@@ -379,6 +388,245 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text("Couldn't load your pile."), findsOneWidget);
+    });
+  });
+
+  group('focus line', () {
+    late List<Object?> haptics;
+    const selection = 'HapticFeedbackType.selectionClick';
+
+    void recordHaptics(WidgetTester tester) {
+      haptics = [];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') {
+            haptics.add(call.arguments);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+    }
+
+    Finder label() => find.descendant(
+      of: find.byType(FocusLabel),
+      matching: find.byType(GlassSurface),
+    );
+
+    Finder labelText(String text) =>
+        find.descendant(of: find.byType(FocusLabel), matching: find.text(text));
+
+    Finder labelMatching(Pattern pattern) => find.descendant(
+      of: find.byType(FocusLabel),
+      matching: find.textContaining(pattern),
+    );
+
+    String spineOnLine(WidgetTester tester) {
+      final line = tester.getRect(find.byKey(PileView.scrollKey)).center.dy;
+      final spines = find
+          .byType(BookSpine)
+          .evaluate()
+          .map((element) => (element.widget as BookSpine).book.id);
+      return spines.reduce(
+        (a, b) =>
+            (tester.getCenter(_spineOf(a)).dy - line).abs() <=
+                (tester.getCenter(_spineOf(b)).dy - line).abs()
+            ? a
+            : b,
+      );
+    }
+
+    double growthOf(WidgetTester tester, String id) =>
+        tester.getRect(_spineOf(id)).width / tester.getSize(_spineOf(id)).width;
+
+    Future<void> scrollBy(WidgetTester tester, double pixels) async {
+      final position = pileScroll(tester);
+      position.jumpTo(position.pixels + pixels);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('labels the spine on the line with title, author and days', (
+      tester,
+    ) async {
+      await pumpPile(tester, books: _books(100));
+
+      final id = spineOnLine(tester);
+      expect(label(), findsOneWidget);
+      expect(labelText('Book $id'), findsOneWidget);
+      expect(
+        labelMatching(
+          RegExp(r'^(\d+ days? in the pile|New to the pile) · Someone$'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a long author never hides how long the book waited', (
+      tester,
+    ) async {
+      await pumpPile(
+        tester,
+        books: [
+          _book(
+            'long',
+            authors: const [
+              'Somebody With A Remarkably Long Name, And Friends',
+            ],
+            purchasedAt: DateTime.utc(2024, 2, 3),
+          ),
+        ],
+      );
+
+      final details = labelMatching(
+        RegExp(r'^\d+ days in the pile · Somebody With A Remarkably Long'),
+      );
+      expect(details, findsOneWidget);
+      expect(tester.widget<Text>(details).maxLines, 1);
+      expect(tester.widget<Text>(details).overflow, TextOverflow.ellipsis);
+    });
+
+    testWidgets('grows the focused spine and only that one', (tester) async {
+      await pumpPile(tester, books: _books(100));
+
+      final id = spineOnLine(tester);
+      final neighbor = 'b${int.parse(id.substring(1)) + 1}';
+      expect(growthOf(tester, id), closeTo(AppMotion.focusScale, 0.01));
+      expect(growthOf(tester, neighbor), closeTo(1, 0.01));
+    });
+
+    testWidgets('hands the label to the next spine with a selection tick', (
+      tester,
+    ) async {
+      recordHaptics(tester);
+      await pumpPile(tester, books: _books(100));
+      final before = spineOnLine(tester);
+
+      await scrollBy(tester, 40);
+
+      final after = spineOnLine(tester);
+      expect(after, isNot(before));
+      expect(labelText('Book $after'), findsOneWidget);
+      expect(labelText('Book $before'), findsNothing);
+      expect(growthOf(tester, after), closeTo(AppMotion.focusScale, 0.01));
+      expect(growthOf(tester, before), closeTo(1, 0.01));
+      expect(haptics, [selection]);
+    });
+
+    testWidgets('ticks at most once per 60 ms', (tester) async {
+      recordHaptics(tester);
+      await pumpPile(tester, books: _books(100));
+      final position = pileScroll(tester);
+
+      for (var i = 1; i <= 5; i++) {
+        position.jumpTo(position.pixels + 40);
+      }
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(haptics, [selection]);
+
+      await tester.pump(AppMotion.focusHapticInterval);
+      position.jumpTo(position.pixels + 40);
+      expect(haptics, [selection, selection]);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('keeps the label when the line barely moves', (tester) async {
+      recordHaptics(tester);
+      await pumpPile(tester, books: _books(100));
+      final before = spineOnLine(tester);
+      final line = tester.getRect(find.byKey(PileView.scrollKey)).center.dy;
+      final spine = tester.getRect(
+        find.ancestor(of: _spineOf(before), matching: find.byType(PileSpine)),
+      );
+      final pastEdge = spine.bottom - line + AppMotion.focusHysteresis / 2;
+
+      await scrollBy(tester, pastEdge);
+
+      expect(labelText('Book $before'), findsOneWidget);
+      expect(haptics, isEmpty);
+    });
+
+    testWidgets('can reach the top and the bottom spine of a tall pile', (
+      tester,
+    ) async {
+      await pumpPile(tester, books: _books(100));
+      final position = pileScroll(tester)..jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(labelText('Book b0'), findsOneWidget);
+
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(labelText('Book b99'), findsOneWidget);
+    });
+
+    testWidgets('labels the top spine of a short pile', (tester) async {
+      await pumpPile(tester, books: _books(3));
+
+      expect(labelText('Book b0'), findsOneWidget);
+    });
+
+    testWidgets('labels a single book', (tester) async {
+      await pumpPile(tester, books: _books(1));
+
+      expect(labelText('Book b0'), findsOneWidget);
+    });
+
+    testWidgets('wraps a long Thai title to two lines, then an ellipsis', (
+      tester,
+    ) async {
+      const title =
+          'ความสุขของกะทิ ฉบับพิมพ์ครั้งพิเศษที่มีชื่อยาวมากจนต้องตัดบรรทัด '
+          'เพราะไม่พอดีกับป้ายชื่อที่ลอยอยู่ข้างสันหนังสือเล่มนี้แน่นอน';
+      await pumpPile(tester, books: [_book('thai', title: title)]);
+
+      final text = labelText(title);
+      expect(tester.widget<Text>(text).maxLines, 2);
+      expect(
+        tester.renderObject<RenderParagraph>(text).didExceedMaxLines,
+        true,
+      );
+      expect(
+        tester.getSize(label()).width,
+        lessThanOrEqualTo(AppSizes.focusLabelMaxWidth),
+      );
+    });
+
+    testWidgets('is one label for the whole pile, hidden from screen readers', (
+      tester,
+    ) async {
+      await pumpPile(tester, books: _books(100));
+
+      expect(find.byType(FocusLabel), findsOneWidget);
+      expect(label(), findsOneWidget);
+      expect(
+        find.ancestor(of: label(), matching: find.byType(ExcludeSemantics)),
+        findsWidgets,
+      );
+    });
+
+    testWidgets('with reduce motion the label shows but nothing grows', (
+      tester,
+    ) async {
+      await pumpPile(tester, books: _books(100), disableAnimations: true);
+
+      final id = spineOnLine(tester);
+      expect(labelText('Book $id'), findsOneWidget);
+      expect(growthOf(tester, id), closeTo(1, 0.01));
+    });
+
+    testWidgets('speaks Thai', (tester) async {
+      await pumpPile(
+        tester,
+        books: [_book('b0', purchasedAt: DateTime.utc(2026, 12, 2))],
+        locale: const Locale('th'),
+      );
+
+      expect(labelMatching(RegExp(r'^ดอง \d+ วัน · Someone$')), findsOneWidget);
     });
   });
 

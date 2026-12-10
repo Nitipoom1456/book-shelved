@@ -56,6 +56,14 @@ abstract final class AppMotion {
   static const deskSinkOffset = 24.0;
   static const Duration pileCollapseReduced = standard;
 
+  static const focusScale = 1.06;
+  static const focusHysteresis = 4.0;
+  static const focusLabelShift = 8.0;
+  static const Duration focusLabelIn = quick;
+  static const Duration focusLabelOut = instant;
+  static const Duration focusLabelReduced = quick;
+  static const focusHapticInterval = Duration(milliseconds: 60);
+
   static const springSoft = SpringDescription(
     mass: 1,
     stiffness: 180,

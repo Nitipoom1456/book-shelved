@@ -83,6 +83,13 @@ void main() {
     expect(AppMotion.deskSink, AppMotion.standard);
     expect(AppMotion.deskSinkOffset, 24);
     expect(AppMotion.pileCollapseReduced, AppMotion.standard);
+    expect(AppMotion.focusScale, 1.06);
+    expect(AppMotion.focusHysteresis, 4);
+    expect(AppMotion.focusLabelShift, 8);
+    expect(AppMotion.focusLabelIn, AppMotion.quick);
+    expect(AppMotion.focusLabelOut, AppMotion.instant);
+    expect(AppMotion.focusLabelReduced, AppMotion.quick);
+    expect(AppMotion.focusHapticInterval, const Duration(milliseconds: 60));
   });
 
   test('springCalm never overshoots', () {

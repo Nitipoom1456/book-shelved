@@ -178,5 +178,6 @@ void main() {
     expect(AppSizes.dashLength, 6);
     expect(AppSizes.dashGap, 4);
     expect(AppSizes.hairline, 1);
+    expect(AppSizes.focusLabelMaxWidth, 220);
   });
 }
