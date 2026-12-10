@@ -60,12 +60,12 @@ void main() {
             MaterialApp(
               debugShowCheckedModeBanner: false,
               theme: theme,
-              home: Builder(
-                builder: (context) => ColoredBox(
-                  color: AppColors.of(context).bgCanvas,
-                  child: Center(
-                    child: RepaintBoundary(
-                      key: _spineKey,
+              home: Center(
+                child: RepaintBoundary(
+                  key: _spineKey,
+                  child: Builder(
+                    builder: (context) => ColoredBox(
+                      color: AppColors.of(context).bgCanvas,
                       child: Padding(
                         padding: const EdgeInsets.all(8),
                         child: BookSpine(book: book),
