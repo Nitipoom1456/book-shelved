@@ -174,10 +174,26 @@ The one moment that uses a real physics engine: forge2d (Box2D), for the books o
 | Impact | `Haptics.heavy` once, on the first contact faster than 300 px/s |
 | Off screen | spines that weren't on screen, and any past the 30 bodies, fade into a heap at the bottom-left (`standard`): stacked flat, 45 % overlap, ±4° seeded, only the last 56 px of each spine visible. The heap is a static body, so falling spines land on it. |
 | End | the world freezes when every body sleeps, or after 5 s at most. Positions are saved per pile on the device (`pile_scatter`, never synced) and restored, asleep, on the next launch. |
-| While scattered | tap, hold to jiggle and lift work as in the pile. A horizontal swipe nudges every spine by 25 % of the swipe velocity (at most 600 px/s). A new book falls in from 120 px above the screen at a seeded x and ±15° tilt; once 30 bodies exist it goes onto the heap instead. A drop-in contact plays `Haptics.medium`. |
+| While scattered | tap, hold to jiggle and lift work as in the pile. Smash is off until every book is back on the pile; Default, Shuffle and Re-arrange gather them (moment 9). A horizontal swipe nudges every spine by 25 % of the swipe velocity (at most 600 px/s). A new book falls in from 120 px above the screen at a seeded x and ±15° tilt; once 30 bodies exist it goes onto the heap instead. A drop-in contact plays `Haptics.medium`. |
 | Reduce motion | no physics. The pile cross-fades (`standard`) into a loose grid of standing spines: rows from the floor upward, 12 px gaps, ±2° seeded; what doesn't fit goes onto the heap. A new book fades into the next grid spot. Swipes don't nudge. |
 
-In code: `AppMotion.smash*`, `ScatterWorld` (forge2d), `ScatterLayout` (tip, layers, heap, grid, drop), `ScatterView`. `PileCubit.smash` starts it and `PileCubit.restack` leaves it.
+In code: `AppMotion.smash*`, `ScatterWorld` (forge2d), `ScatterLayout` (tip, layers, heap, grid, drop), `ScatterView`. `PileCubit.smash` starts it; `defaultOrder`, `shuffle` and `gather` (moment 9) leave it.
+
+### 9. Arranging the pile
+
+Default, Shuffle and gathering a book off the floor move every book from where it is now to its new place. Books are matched by id between the old and the new layout (`PileFlight`), so a book can fly from the scatter into the pile, or from one slot to another.
+
+| Property | Value |
+| -- | -- |
+| Flight | each book on screen (or landing on screen) flies on its own `springSoft` from its current pose to its new one; the angle takes the shorter way round. Books that move less than 0.5 px and 0.005 rad stay put. |
+| Order | bottom-most landing spot first, 16 ms apart, at most 320 ms for the whole pile |
+| Arc | a seeded sideways bow of up to 48 px, full at 240 px of vertical travel and less below that |
+| Camera | the pile starts at its resting top after every arrangement |
+| Re-arrange | spines jiggle ±1.5° every 260 ms while editing. A drag lifts the spine at once (`liftScale`), and the others slide aside with the list's own reorder motion. Tap, the focus label and drag to desk are off. Screen readers get Move up and Move down. |
+| Gather | in Re-arrange a tap on a floor book flies it onto the top of the pile; the rest stay on the floor. Done saves both. |
+| Reduce motion | no flight or jiggle. The new layout cross-fades in (`standard`). |
+
+In code: `AppMotion.arrange*`, `AppMotion.rearrange*`, `PileFlight`, `PileFlightLayer`, `PileActionBar`.
 
 ## Checking motion in code
 

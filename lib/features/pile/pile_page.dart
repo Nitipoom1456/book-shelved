@@ -1,17 +1,20 @@
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
+import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/drag/drag_layer.dart';
+import 'package:book_shelved/features/pile/flight/pile_flight.dart';
+import 'package:book_shelved/features/pile/flight/pile_flight_layer.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_view.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
+import 'package:book_shelved/features/pile/widgets/pile_action_bar.dart';
 import 'package:book_shelved/features/pile/widgets/pile_add_button.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,6 +44,7 @@ class _PileScreen extends StatefulWidget {
 class _PileScreenState extends State<_PileScreen>
     with TickerProviderStateMixin {
   late final _drag = DeskDrag(vsync: this, pile: context.read());
+  late final _flight = PileFlight(vsync: this);
   OverlayEntry? _layer;
 
   @override
@@ -70,6 +74,7 @@ class _PileScreenState extends State<_PileScreen>
   void dispose() {
     _removeLayer();
     _drag.dispose();
+    _flight.dispose();
     super.dispose();
   }
 
@@ -87,7 +92,7 @@ class _PileScreenState extends State<_PileScreen>
           children: [
             Padding(
               padding: margin.copyWith(top: spacing.lg, bottom: spacing.lg),
-              child: const _SmashTrigger(child: PileHeader()),
+              child: const PileHeader(),
             ),
             Padding(padding: margin, child: const Desk()),
             Expanded(
@@ -97,7 +102,10 @@ class _PileScreenState extends State<_PileScreen>
         ),
       ),
     );
-    return DeskDragScope(drag: _drag, child: screen);
+    return DeskDragScope(
+      drag: _drag,
+      child: PileFlightScope(flight: _flight, child: screen),
+    );
   }
 }
 
@@ -105,15 +113,11 @@ class _PileBody extends StatelessWidget {
   const new();
 
   static const ValueKey<String> _scatterKey = ValueKey('scatter');
-  static const ValueKey<String> _stackKey = ValueKey('stack');
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<PileCubit>().state;
-    final cubit = context.read<PileCubit>();
     final spacing = AppSpacing.of(context);
-    final bottomInset =
-        MediaQuery.paddingOf(context).bottom + spacing.xxxl + spacing.xxl;
     return switch (state.status) {
       PileStatus.loading => const SizedBox.shrink(),
       PileStatus.failure => _Message(title: context.l10n.pileLoadFailed),
@@ -121,59 +125,113 @@ class _PileBody extends StatelessWidget {
         title: context.l10n.pileEmptyTitle,
         body: context.l10n.pileEmptyBody,
       ),
-      PileStatus.ready => AnimatedSwitcher(
-        duration: AppMotion.reduceMotion(context)
-            ? AppMotion.smashReduced
-            : Duration.zero,
-        layoutBuilder: (current, previous) =>
-            Stack(fit: StackFit.expand, children: [...previous, ?current]),
-        child: state.scattered
-            ? ScatterView(
-                key: _scatterKey,
-                books: state.pile,
-                positions: state.scatter,
-                bottomInset: bottomInset,
-                start: state.smashFrom,
-                ageOf: state.ageOf,
-                landing: state.landing,
-                onLandingStarted: cubit.landingStarted,
-                onSettled: (positions) => cubit.scattered(positions).ignore(),
-              )
-            : PileView(
-                key: _stackKey,
-                books: state.pile,
-                bottomInset: bottomInset,
-                ageOf: state.ageOf,
-                daysOf: state.daysOf,
-                landing: state.landing,
-                onLandingStarted: cubit.landingStarted,
-                smashing: state.smashRequested,
-                onSmash: cubit.smashFrom,
-              ),
+      PileStatus.ready => Stack(
+        fit: StackFit.expand,
+        children: [
+          _Arrangement(state: state),
+          if (PileFlightScope.maybeOf(context) case final flight?)
+            PileFlightLayer(
+              flight: flight,
+              books: state.pile,
+              ageOf: state.ageOf,
+            ),
+          Positioned(
+            top: spacing.sm,
+            left: spacing.screenMargin,
+            right: spacing.screenMargin,
+            child: _Actions(state: state),
+          ),
+        ],
       ),
     };
   }
 }
 
-class _SmashTrigger extends StatelessWidget {
-  const new({required this.child});
+class _Arrangement extends StatelessWidget {
+  const new({required this.state});
 
-  final Widget child;
+  final PileState state;
 
   @override
   Widget build(BuildContext context) {
-    if (!kDebugMode) return child;
-    return GestureDetector(
-      excludeFromSemantics: true,
-      onLongPress: () {
-        final cubit = context.read<PileCubit>();
-        if (cubit.state.scattered) {
-          cubit.restack().ignore();
-        } else {
-          cubit.smash();
-        }
-      },
-      child: child,
+    final cubit = context.read<PileCubit>();
+    final spacing = AppSpacing.of(context);
+    final reduced = AppMotion.reduceMotion(context);
+    final bottomInset =
+        MediaQuery.paddingOf(context).bottom + spacing.xxxl + spacing.xxl;
+    void gather(String id) => _arrange(context, () => cubit.gather(id));
+    return AnimatedSwitcher(
+      duration: reduced ? AppMotion.arrangeReduced : Duration.zero,
+      layoutBuilder: (current, previous) =>
+          Stack(fit: StackFit.expand, children: [...previous, ?current]),
+      child: state.fullyScattered
+          ? ScatterView(
+              key: _PileBody._scatterKey,
+              books: state.pile,
+              positions: state.scatter,
+              bottomInset: bottomInset,
+              start: state.smashFrom,
+              ageOf: state.ageOf,
+              landing: state.landing,
+              onLandingStarted: cubit.landingStarted,
+              onSettled: (positions) => cubit.scattered(positions).ignore(),
+              rearranging: state.rearranging,
+              onGather: gather,
+            )
+          : PileView(
+              key: ValueKey('stack/${state.arrangement}'),
+              books: state.scatter.isEmpty ? state.pile : state.stack,
+              bottomInset: bottomInset,
+              topInset: AppSizes.pileActionBarHeight + spacing.sm,
+              ageOf: state.ageOf,
+              daysOf: state.daysOf,
+              landing: state.landing,
+              onLandingStarted: cubit.landingStarted,
+              smashing: state.smashRequested,
+              onSmash: cubit.smashFrom,
+              floor: state.floor,
+              floorPositions: state.scatter,
+              rearranging: state.rearranging,
+              onMoved: cubit.moveInStack,
+              onGather: gather,
+            ),
+    );
+  }
+}
+
+void _arrange(BuildContext context, VoidCallback change) {
+  final flight = PileFlightScope.maybeOf(context);
+  if (flight == null || AppMotion.reduceMotion(context)) return change();
+  flight.run(change);
+}
+
+class _Actions extends StatelessWidget {
+  const new({required this.state});
+
+  final PileState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<PileCubit>();
+    final l10n = context.l10n;
+    if (state.rearranging) {
+      return PileRearrangeBar(
+        hint: state.floor.isEmpty
+            ? l10n.pileRearrangeHint
+            : l10n.pileGatherHint,
+        onDone: () => cubit.doneRearranging().ignore(),
+      );
+    }
+    final canArrange = state.canArrange;
+    return PileActionBar(
+      onSmash: state.canSmash ? cubit.smash : null,
+      onDefaultOrder: canArrange
+          ? () => _arrange(context, () => cubit.defaultOrder().ignore())
+          : null,
+      onShuffle: canArrange
+          ? () => _arrange(context, () => cubit.shuffle().ignore())
+          : null,
+      onRearrange: canArrange ? cubit.startRearranging : null,
     );
   }
 }
