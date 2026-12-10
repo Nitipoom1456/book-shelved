@@ -17,6 +17,15 @@ abstract final class AppMotion {
   static const restMaxOffset = 12.0;
   static const Duration counterRoll = slow;
 
+  static const wobbleMaxRotationDegrees = 3.0;
+  static const wobbleMaxSway = 6.0;
+  static const wobbleDragDistance = 160.0;
+  static const wobbleFullVelocity = 4000.0;
+  static const wobbleFlingImpulse = 18.0;
+  static const wobbleLagPerRow = Duration(milliseconds: 12);
+  static const wobbleMaxLag = Duration(milliseconds: 96);
+  static const wobbleBaseAmplitude = 0.3;
+
   static const Duration hero = emphasized;
   static const Curve heroCurve = emphasizedCurve;
   static const heroCoverFadeStart = 0.3;
