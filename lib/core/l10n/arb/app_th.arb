@@ -76,5 +76,15 @@
   "detailNotesHint": "เล่มนี้ทิ้งอะไรไว้ให้บ้าง",
   "detailSaveFailed": "บันทึกไม่สำเร็จ ลองอีกครั้ง",
   "detailNotFound": "ไม่มีหนังสือเล่มนี้แล้ว",
-  "detailLoadFailed": "โหลดหนังสือเล่มนี้ไม่สำเร็จ"
+  "detailLoadFailed": "โหลดหนังสือเล่มนี้ไม่สำเร็จ",
+  "pileActions": "จัดกอง",
+  "pileSmash": "ถล่มกอง",
+  "pileDefaultOrder": "เรียงปกติ",
+  "pileShuffle": "สลับ",
+  "pileRearrange": "จัดใหม่",
+  "pileRearrangeDone": "เสร็จ",
+  "pileRearrangeHint": "ลากหนังสือขึ้นหรือลง",
+  "pileGatherHint": "แตะเล่มที่พื้นเพื่อวางคืนกอง",
+  "pileMoveUp": "เลื่อนขึ้น",
+  "pileMoveDown": "เลื่อนลง"
 }

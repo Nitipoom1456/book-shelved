@@ -1,23 +1,30 @@
 import 'dart:math' as math;
 
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/platform/haptics.dart';
+import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
+import 'package:book_shelved/core/design_system/spine/stable_seed.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
+import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
+import 'package:book_shelved/features/pile/flight/pile_flight.dart';
 import 'package:book_shelved/features/pile/landing.dart';
 import 'package:book_shelved/features/pile/pile_layout.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
+import 'package:book_shelved/features/pile/scatter/scatter_layout.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_pose.dart';
 import 'package:book_shelved/features/pile/widgets/focus_label.dart';
 import 'package:book_shelved/features/pile/widgets/pile_spine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PileView extends StatefulWidget {
@@ -31,6 +38,12 @@ class PileView extends StatefulWidget {
     this.onLandingStarted,
     this.smashing = false,
     this.onSmash,
+    this.floor = const [],
+    this.floorPositions = const {},
+    this.rearranging = false,
+    this.onMoved,
+    this.onGather,
+    this.topInset = 0,
   });
 
   static double _clean(Book book) => 0;
@@ -48,6 +61,12 @@ class PileView extends StatefulWidget {
   final VoidCallback? onLandingStarted;
   final bool smashing;
   final ValueChanged<Map<String, ScatterPose>>? onSmash;
+  final List<Book> floor;
+  final Map<String, ScatterPosition> floorPositions;
+  final bool rearranging;
+  final void Function(String bookId, int index)? onMoved;
+  final ValueChanged<String>? onGather;
+  final double topInset;
 
   @override
   State<PileView> createState() => _PileViewState();
@@ -71,6 +90,11 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
   Landing? _landing;
   final _gaps = <String, _Gap>{};
   late List<_Row> _rows = _rowsOf(widget.books);
+  PileFlight? _flight;
+  late final _wiggle = AnimationController(
+    vsync: this,
+    duration: AppMotion.rearrangeJigglePeriod,
+  );
 
   @override
   void initState() {
@@ -82,8 +106,25 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _flight?.detach(_poses);
+    _flight = PileFlightScope.maybeOf(context)?..report = _poses;
+    _wiggleWhileRearranging();
+  }
+
+  void _wiggleWhileRearranging() {
+    if (widget.rearranging && !AppMotion.reduceMotion(context)) {
+      if (!_wiggle.isAnimating) _wiggle.repeat().ignore();
+    } else {
+      _wiggle.stop();
+    }
+  }
+
+  @override
   void didUpdateWidget(PileView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _wiggleWhileRearranging();
     if (widget.smashing && !oldWidget.smashing) _smashAfterFrame();
     if (identical(oldWidget.books, widget.books)) return;
     final ids = {for (final book in widget.books) book.id};
@@ -154,7 +195,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     extents: [for (final row in _rows) _extentOf(row)],
     viewport: viewport,
     bottomInset: widget.bottomInset,
-    restingGap: AppSpacing.of(context).xl,
+    restingGap: AppSpacing.of(context).xl + widget.topInset,
   );
 
   void _refocus() {
@@ -350,6 +391,64 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     onSmash(poses);
   }
 
+  Map<String, ScatterPose> _poses() {
+    final scroll = _scroll;
+    if (!mounted || scroll == null || !scroll.hasClients) return const {};
+    final position = scroll.position;
+    final layout = _layoutFor(position.viewportDimension);
+    final area = context.size!;
+    final swaying = !AppMotion.reduceMotion(context) && !widget.rearranging;
+    final rows = _rows;
+    return {
+      for (final (row, entry) in rows.indexed)
+        if (entry.gap == null)
+          entry.book.id: _poseOn(
+            entry.book,
+            row: row,
+            count: rows.length,
+            center: Offset(
+              area.width / 2,
+              layout.rowTop(row) - position.pixels + layout.extents[row] / 2,
+            ),
+            swaying: swaying,
+          ),
+      for (final book in widget.floor)
+        if (widget.floorPositions[book.id] case final position?)
+          book.id: _floorPose(
+            position,
+            area,
+            floorTop: layout.top + layout.pileExtent - scroll.offset,
+          ),
+    };
+  }
+
+  ScatterPose _floorPose(
+    ScatterPosition position,
+    Size area, {
+    required double floorTop,
+  }) {
+    final pose = ScatterLayout.restored(position, area);
+    final scatterFloor = area.height - widget.bottomInset - AppSizes.hairline;
+    return (
+      center: pose.center.translate(0, floorTop - scatterFloor),
+      angle: pose.angle,
+    );
+  }
+
+  void _reordered(int from, int to) {
+    final onMoved = widget.onMoved;
+    if (onMoved == null) return;
+    final rows = [..._rows];
+    final moving = rows.removeAt(from);
+    if (moving.gap != null) return;
+    rows.insert(to, moving);
+    final stack = [
+      for (final row in rows)
+        if (row.gap == null) row.book.id,
+    ];
+    onMoved(moving.book.id, stack.indexOf(moving.book.id));
+  }
+
   ScatterPose _poseOn(
     Book book, {
     required int row,
@@ -380,6 +479,8 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     for (final gap in _gaps.values) {
       gap.controller.dispose();
     }
+    _flight?.detach(_poses);
+    _wiggle.dispose();
     _sway.dispose();
     _scroll?.dispose();
     _focused.dispose();
@@ -396,16 +497,20 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
         final scroll = _scroll ??= ScrollController(
           initialScrollOffset: layout.restingOffset,
         )..addListener(_refocus);
-        final reduceMotion = AppMotion.reduceMotion(context);
-        final sway = reduceMotion ? null : _sway;
+        final calm = AppMotion.reduceMotion(context) || widget.rearranging;
+        final sway = calm ? null : _sway;
         final pile = _pile(
           layout,
           scroll,
           sway: sway,
-          focus: reduceMotion ? null : _focused,
+          focus: calm ? null : _focused,
         );
         return Stack(
           children: [
+            if (widget.floor.isNotEmpty)
+              Positioned.fill(
+                child: _floorLayer(layout, scroll, constraints.biggest),
+              ),
             if (sway == null)
               pile
             else
@@ -416,16 +521,62 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
                 onHorizontalDragCancel: _cancel,
                 child: pile,
               ),
-            Positioned.fill(
-              child: FocusLabel(
-                focus: _focused,
-                daysOf: widget.daysOf,
-                lifted: DeskDragScope.maybeOf(context)?.hidden,
+            if (!widget.rearranging)
+              Positioned.fill(
+                child: FocusLabel(
+                  focus: _focused,
+                  daysOf: widget.daysOf,
+                  lifted: DeskDragScope.maybeOf(context)?.hidden,
+                ),
               ),
-            ),
           ],
         );
       },
+    );
+  }
+
+  double get _baseLength =>
+      SpineMetrics.baseLengthFor(MediaQuery.sizeOf(context).width);
+
+  Widget _floorLayer(PileLayout layout, ScrollController scroll, Size area) {
+    final baseLength = _baseLength;
+    return ListenableBuilder(
+      listenable: scroll,
+      builder: (context, _) {
+        final offset = scroll.hasClients ? scroll.offset : layout.restingOffset;
+        final floorTop = layout.top + layout.pileExtent - offset;
+        return Stack(
+          children: [
+            for (final book in widget.floor)
+              if (widget.floorPositions[book.id] case final position?)
+                _floorSpine(
+                  book,
+                  _floorPose(position, area, floorTop: floorTop),
+                  baseLength,
+                ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _floorSpine(Book book, ScatterPose pose, double baseLength) {
+    final size = SpineMetrics.size(book, baseLength: baseLength);
+    final rearranging = widget.rearranging;
+    return Positioned(
+      key: ValueKey('floor/${book.id}'),
+      left: pose.center.dx - size.width / 2,
+      top: pose.center.dy - size.height / 2,
+      width: size.width,
+      height: size.height,
+      child: PileSpine(
+        book: book,
+        baseLength: baseLength,
+        age: widget.ageOf(book),
+        pose: SpineRestPose(rotation: pose.angle, offsetX: 0),
+        liftable: !rearranging,
+        onTap: rearranging ? () => widget.onGather?.call(book.id) : null,
+      ),
     );
   }
 
@@ -437,9 +588,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
   }) {
     final rows = _rows;
     final spacing = AppSpacing.of(context);
-    final baseLength = SpineMetrics.baseLengthFor(
-      MediaQuery.sizeOf(context).width,
-    );
+    final baseLength = _baseLength;
     final landing = _landing;
     final landingRow = landing == null ? -1 : _rowOf(landing);
     final indexByKey = {
@@ -448,33 +597,62 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     return CustomScrollView(
       key: PileView.scrollKey,
       controller: scroll,
+      hitTestBehavior: widget.floor.isEmpty
+          ? HitTestBehavior.opaque
+          : HitTestBehavior.translucent,
       slivers: [
         SliverToBoxAdapter(child: SizedBox(height: layout.top)),
-        SliverVariedExtentList.builder(
-          itemCount: rows.length,
-          itemExtentBuilder: (index, _) =>
-              index < rows.length ? layout.extents[index] : null,
-          findChildIndexCallback: (key) =>
-              key is ValueKey<String> ? indexByKey[key.value] : null,
-          itemBuilder: (context, index) => switch (rows[index]) {
-            (:final book, gap: null) => _Landed(
-              key: _keyOf(rows[index]),
-              landing: landing,
-              below: landing == null ? -1 : index - landingRow,
-              restRotation: SpineRestPose.of(book.id).rotation,
-              child: PileSpine(
+        if (widget.rearranging)
+          SliverReorderableList(
+            itemCount: rows.length,
+            onReorderItem: _reordered,
+            proxyDecorator: _lifted,
+            itemBuilder: (context, index) => switch (rows[index]) {
+              (:final book, gap: null) => _MovableSpine(
+                key: _keyOf(rows[index]),
+                index: index,
+                extent: layout.extents[index],
                 book: book,
                 baseLength: baseLength,
                 age: widget.ageOf(book),
-                sway: sway,
-                row: index,
-                count: rows.length,
-                focus: focus,
+                wiggle: AppMotion.reduceMotion(context) ? null : _wiggle,
+                onMove: (to) =>
+                    widget.onMoved?.call(book.id, _stackIndex(index) + to),
+                isTop: index == 0,
+                isBottom: index == rows.length - 1,
               ),
-            ),
-            _ => SizedBox.shrink(key: _keyOf(rows[index])),
-          },
-        ),
+              _ => SizedBox(
+                key: _keyOf(rows[index]),
+                height: layout.extents[index],
+              ),
+            },
+          )
+        else
+          SliverVariedExtentList.builder(
+            itemCount: rows.length,
+            itemExtentBuilder: (index, _) =>
+                index < rows.length ? layout.extents[index] : null,
+            findChildIndexCallback: (key) =>
+                key is ValueKey<String> ? indexByKey[key.value] : null,
+            itemBuilder: (context, index) => switch (rows[index]) {
+              (:final book, gap: null) => _Landed(
+                key: _keyOf(rows[index]),
+                landing: landing,
+                below: landing == null ? -1 : index - landingRow,
+                restRotation: SpineRestPose.of(book.id).rotation,
+                child: PileSpine(
+                  book: book,
+                  baseLength: baseLength,
+                  age: widget.ageOf(book),
+                  sway: sway,
+                  row: index,
+                  count: rows.length,
+                  focus: focus,
+                ),
+              ),
+              _ => SizedBox.shrink(key: _keyOf(rows[index])),
+            },
+          ),
         SliverToBoxAdapter(
           child: Center(
             child: SizedBox(
@@ -487,6 +665,97 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
         ),
         SliverToBoxAdapter(child: SizedBox(height: layout.bottom)),
       ],
+    );
+  }
+
+  int _stackIndex(int row) =>
+      _rows.take(row).where((entry) => entry.gap == null).length;
+
+  Widget _lifted(Widget child, int index, Animation<double> animation) =>
+      AnimatedBuilder(
+        animation: animation,
+        builder: (context, child) => Transform.scale(
+          scale: 1 + (AppMotion.liftScale - 1) * animation.value,
+          child: child,
+        ),
+        child: child,
+      );
+}
+
+class _MovableSpine extends StatelessWidget {
+  const new({
+    required this.index,
+    required this.extent,
+    required this.book,
+    required this.baseLength,
+    required this.age,
+    required this.wiggle,
+    required this.onMove,
+    required this.isTop,
+    required this.isBottom,
+    super.key,
+  });
+
+  static const _phaseSalt = 0x3a11;
+
+  final int index;
+  final double extent;
+  final Book book;
+  final double baseLength;
+  final double age;
+  final Animation<double>? wiggle;
+  final ValueChanged<int> onMove;
+  final bool isTop;
+  final bool isBottom;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final rest = SpineRestPose.of(book.id);
+    final phase = StableSeed.unit(book.id, salt: _phaseSalt);
+    final spine = FlightHidden(
+      bookId: book.id,
+      child: BookSpine(book: book, baseLength: baseLength, age: age),
+    );
+    final wiggle = this.wiggle;
+    return SizedBox(
+      height: extent,
+      child: Semantics(
+        customSemanticsActions: {
+          if (!isTop)
+            CustomSemanticsAction(label: l10n.pileMoveUp): () => onMove(-1),
+          if (!isBottom)
+            CustomSemanticsAction(label: l10n.pileMoveDown): () => onMove(1),
+        },
+        child: ReorderableDragStartListener(
+          index: index,
+          child: OverflowBox(
+            maxHeight: double.infinity,
+            child: Center(
+              child: Transform.translate(
+                offset: Offset(rest.offsetX, 0),
+                child: wiggle == null
+                    ? Transform.rotate(angle: rest.rotation, child: spine)
+                    : AnimatedBuilder(
+                        animation: wiggle,
+                        builder: (context, child) => Transform.rotate(
+                          angle:
+                              rest.rotation +
+                              AppMotion.rearrangeJiggleDegrees *
+                                  math.pi /
+                                  180 *
+                                  math.sin(
+                                    2 * math.pi * (wiggle.value + phase),
+                                  ),
+                          child: child,
+                        ),
+                        child: spine,
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

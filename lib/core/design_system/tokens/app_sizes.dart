@@ -12,4 +12,6 @@ abstract final class AppSizes {
   static const dropTargetBorder = 2.0;
   static const coverDetail = 200.0;
   static const focusLabelMaxWidth = 220.0;
+  static const pileActionMinWidth = 72.0;
+  static const pileActionBarHeight = 56.0;
 }

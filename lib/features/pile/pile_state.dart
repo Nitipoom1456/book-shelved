@@ -18,6 +18,8 @@ class PileState extends Equatable {
     this.scatter = const {},
     this.smashRequested = false,
     this.smashFrom,
+    this.rearranging = false,
+    this.arrangement = 0,
   });
 
   final PileStatus status;
@@ -28,8 +30,32 @@ class PileState extends Equatable {
   final Map<String, ScatterPosition> scatter;
   final bool smashRequested;
   final Map<String, ScatterPose>? smashFrom;
+  final bool rearranging;
+  final int arrangement;
+
+  List<Book> get stack => [
+    for (final book in pile)
+      if (!scatter.containsKey(book.id)) book,
+  ];
+
+  List<Book> get floor => [
+    for (final book in pile)
+      if (scatter.containsKey(book.id)) book,
+  ];
 
   bool get scattered => scatter.isNotEmpty || smashFrom != null;
+
+  bool get fullyScattered =>
+      smashFrom != null || (stack.isEmpty && floor.isNotEmpty);
+
+  bool get canArrange =>
+      status == PileStatus.ready &&
+      pile.isNotEmpty &&
+      !smashRequested &&
+      smashFrom == null &&
+      !rearranging;
+
+  bool get canSmash => canArrange && scatter.isEmpty;
 
   double get heightCentimeters => PileHeight.centimeters(pile);
 
@@ -54,6 +80,8 @@ class PileState extends Equatable {
     Map<String, ScatterPosition>? scatter,
     bool? smashRequested,
     Map<String, ScatterPose>? Function()? smashFrom,
+    bool? rearranging,
+    int? arrangement,
   }) => PileState(
     status: status ?? this.status,
     pile: pile ?? this.pile,
@@ -63,6 +91,8 @@ class PileState extends Equatable {
     scatter: scatter ?? this.scatter,
     smashRequested: smashRequested ?? this.smashRequested,
     smashFrom: smashFrom == null ? this.smashFrom : smashFrom(),
+    rearranging: rearranging ?? this.rearranging,
+    arrangement: arrangement ?? this.arrangement,
   );
 
   @override
@@ -75,5 +105,7 @@ class PileState extends Equatable {
     scatter,
     smashRequested,
     smashFrom,
+    rearranging,
+    arrangement,
   ];
 }

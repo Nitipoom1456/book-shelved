@@ -150,6 +150,8 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/cover-detail` **new** | 200 | cover on the book detail page (2:3, so 300 tall) |
 | `size/drop-target-border` **new** | 2 | desk border while a dragged spine hovers over it |
 | `size/focus-label-max-width` **new** | 220 | widest the focus line label gets; the title wraps to 2 lines, then ellipsis |
+| `size/pile-action-min-width` **new** | 72 | narrowest a pile action button gets; below 4 of these the bar folds into one "Arrange" menu button |
+| `size/pile-action-bar-height` **new** | 56 | the glass pile action bar; the pile starts this much (plus `spacing/sm`) lower |
 
 ## Radii
 

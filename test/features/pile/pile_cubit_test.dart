@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:book_shelved/core/data/book.dart';
@@ -61,6 +62,8 @@ void main() {
     when(() => piles.watchScatter(any())).thenAnswer((_) => scatter.stream);
     when(() => piles.saveScatter(any(), any())).thenAnswer((_) async {});
     when(() => piles.resetOrder(any())).thenAnswer((_) async {});
+    when(() => piles.reorder(any(), any())).thenAnswer((_) async {});
+    when(() => piles.clearScatter(any())).thenAnswer((_) async {});
     pile = StreamController<List<Book>>();
     desk = StreamController<List<Book>>();
     when(() => books.watchPile(any())).thenAnswer((_) => pile.stream);
@@ -75,13 +78,15 @@ void main() {
     await scatter.close();
   });
 
-  PileCubit build({String pileId = Pile.defaultId}) => PileCubit(
-    books: books,
-    piles: piles,
-    spineColors: spineColors,
-    pileId: pileId,
-    now: () => _now,
-  );
+  PileCubit build({String pileId = Pile.defaultId, math.Random? random}) =>
+      PileCubit(
+        books: books,
+        piles: piles,
+        spineColors: spineColors,
+        pileId: pileId,
+        now: () => _now,
+        random: random,
+      );
 
   test('starts loading with an empty pile and desk', () {
     expect(build().state, const PileState());
@@ -542,20 +547,211 @@ void main() {
     );
 
     blocTest<PileCubit, PileState>(
-      'restack stops the fall and stacks the pile in default order',
+      'nothing arranges the pile while it falls',
       build: build,
       act: (cubit) async {
         await ready(cubit, [_book('a')]);
         cubit
           ..smash()
-          ..smashFrom(start);
-        await cubit.restack();
+          ..smashFrom(start)
+          ..startRearranging();
+        await cubit.defaultOrder();
+        await cubit.shuffle();
       },
-      skip: 3,
-      expect: () => [
-        PileState(status: PileStatus.ready, asOf: _now, pile: [_book('a')]),
-      ],
-      verify: (_) => verify(() => piles.resetOrder(Pile.defaultId)).called(1),
+      verify: (cubit) {
+        expect(cubit.state.rearranging, isFalse);
+        expect(cubit.state.smashFrom, start);
+        verifyNever(() => piles.resetOrder(any()));
+        verifyNever(() => piles.reorder(any(), any()));
+      },
+    );
+  });
+
+  group('arrange', () {
+    ScatterPosition onFloor(String id) =>
+        ScatterPosition(bookId: id, x: 0.4, y: 0.8, angle: 1.2);
+
+    Future<void> ready(
+      List<Book> books, {
+      List<ScatterPosition> rows = const [],
+    }) async {
+      scatter.add(rows);
+      pile.add(books);
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    List<String> ids(List<Book> books) => [for (final book in books) book.id];
+
+    final abc = [_book('a'), _book('b'), _book('c')];
+
+    blocTest<PileCubit, PileState>(
+      'Default stacks the books by dong age and clears the floor',
+      build: build,
+      act: (cubit) async {
+        await ready([_book('b'), _book('c'), _book('a')], rows: [onFloor('b')]);
+        await cubit.defaultOrder();
+      },
+      verify: (cubit) {
+        expect(ids(cubit.state.pile), ['a', 'b', 'c']);
+        expect(cubit.state.scatter, isEmpty);
+        expect(cubit.state.arrangement, 1);
+        verify(() => piles.resetOrder(Pile.defaultId)).called(1);
+      },
+    );
+
+    blocTest<PileCubit, PileState>(
+      'Shuffle stacks the books in a new order and clears the floor',
+      build: () => build(random: math.Random(7)),
+      act: (cubit) async {
+        await ready(abc, rows: [onFloor('b')]);
+        await cubit.shuffle();
+      },
+      verify: (cubit) {
+        final order = ids(cubit.state.pile);
+        expect(order, isNot(['a', 'b', 'c']));
+        expect(order, unorderedEquals(['a', 'b', 'c']));
+        expect(cubit.state.scatter, isEmpty);
+        expect(cubit.state.arrangement, 1);
+        verify(() => piles.reorder(Pile.defaultId, order)).called(1);
+        verify(() => piles.clearScatter(Pile.defaultId)).called(1);
+      },
+    );
+
+    test('Shuffle never leaves the books where they were', () async {
+      final cubit = build(random: math.Random(3));
+      addTearDown(cubit.close);
+      await ready([_book('a'), _book('b')]);
+      for (var round = 0; round < 20; round++) {
+        final before = ids(cubit.state.pile);
+        await cubit.shuffle();
+        expect(ids(cubit.state.pile), isNot(before));
+      }
+    });
+
+    blocTest<PileCubit, PileState>(
+      'Re-arrange moves books up and down and saves on Done',
+      build: build,
+      act: (cubit) async {
+        await ready(abc);
+        cubit
+          ..startRearranging()
+          ..moveInStack('a', 2);
+        expect(cubit.state.rearranging, isTrue);
+        expect(ids(cubit.state.pile), ['b', 'c', 'a']);
+        verifyNever(() => piles.reorder(any(), any()));
+        await cubit.doneRearranging();
+      },
+      verify: (cubit) {
+        expect(cubit.state.rearranging, isFalse);
+        expect(ids(cubit.state.pile), ['b', 'c', 'a']);
+        verify(() => piles.reorder(Pile.defaultId, ['b', 'c', 'a'])).called(1);
+      },
+    );
+
+    blocTest<PileCubit, PileState>(
+      'Done without a change saves nothing',
+      build: build,
+      act: (cubit) async {
+        await ready(abc);
+        cubit.startRearranging();
+        await cubit.doneRearranging();
+      },
+      verify: (cubit) {
+        expect(cubit.state.rearranging, isFalse);
+        verifyNever(() => piles.reorder(any(), any()));
+        verifyNever(() => piles.saveScatter(any(), any()));
+      },
+    );
+
+    blocTest<PileCubit, PileState>(
+      'the order being re-arranged holds when the pile changes',
+      build: build,
+      act: (cubit) async {
+        await ready(abc);
+        cubit
+          ..startRearranging()
+          ..moveInStack('a', 2);
+        pile.add([_book('d'), ...abc]);
+        await Future<void>.delayed(Duration.zero);
+      },
+      verify: (cubit) => expect(ids(cubit.state.pile), ['d', 'b', 'c', 'a']),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'a book picked off the floor goes on top, and Done saves the rest',
+      build: build,
+      act: (cubit) async {
+        await ready(abc, rows: [onFloor('b'), onFloor('c')]);
+        cubit
+          ..startRearranging()
+          ..gather('c');
+        expect(ids(cubit.state.stack), ['c', 'a']);
+        expect(cubit.state.scatter.keys, ['b']);
+        verifyNever(() => piles.saveScatter(any(), any()));
+        await cubit.doneRearranging();
+      },
+      verify: (cubit) {
+        expect(ids(cubit.state.stack), ['c', 'a']);
+        expect(ids(cubit.state.floor), ['b']);
+        verify(() => piles.reorder(Pile.defaultId, ['c', 'a', 'b'])).called(1);
+        verify(() => piles.saveScatter(Pile.defaultId, [onFloor('b')]))
+            .called(1);
+      },
+    );
+
+    blocTest<PileCubit, PileState>(
+      'a book is picked off the floor only while re-arranging',
+      build: build,
+      act: (cubit) async {
+        await ready(abc, rows: [onFloor('b')]);
+        cubit.gather('b');
+      },
+      verify: (cubit) => expect(cubit.state.scatter.keys, ['b']),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'Smash waits until every book is back on the pile',
+      build: build,
+      act: (cubit) async {
+        await ready(abc, rows: [onFloor('b')]);
+        cubit.smash();
+      },
+      verify: (cubit) {
+        expect(cubit.state.canSmash, isFalse);
+        expect(cubit.state.smashRequested, isFalse);
+      },
+    );
+
+    blocTest<PileCubit, PileState>(
+      'a book added to a scattered pile falls in among the books',
+      build: build,
+      act: (cubit) async {
+        await ready([_book('a')], rows: [onFloor('a')]);
+        pile.add([_book('n'), _book('a')]);
+        await Future<void>.delayed(Duration.zero);
+        expect(cubit.state.fullyScattered, isTrue);
+        expect(cubit.state.scatter['n']!.y, lessThan(0));
+        scatter.add([onFloor('a'), onFloor('n')]);
+        await Future<void>.delayed(Duration.zero);
+      },
+      verify: (cubit) {
+        expect(cubit.state.fullyScattered, isTrue);
+        expect(cubit.state.scatter['n'], onFloor('n'));
+      },
+    );
+
+    blocTest<PileCubit, PileState>(
+      'a book added to a stacked pile lands on the pile',
+      build: build,
+      act: (cubit) async {
+        await ready([_book('a')]);
+        pile.add([_book('n'), _book('a')]);
+        await Future<void>.delayed(Duration.zero);
+      },
+      verify: (cubit) {
+        expect(ids(cubit.state.stack), ['n', 'a']);
+        expect(cubit.state.scatter, isEmpty);
+      },
     );
   });
 }

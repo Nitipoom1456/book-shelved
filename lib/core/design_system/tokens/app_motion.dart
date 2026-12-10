@@ -107,6 +107,16 @@ abstract final class AppMotion {
   static const smashGridGap = 12.0;
   static const smashGridMaxRotationDegrees = 2.0;
 
+  static const arrangeStagger = Duration(milliseconds: 16);
+  static const arrangeMaxStagger = Duration(milliseconds: 320);
+  static const arrangeArc = 48.0;
+  static const arrangeArcReach = 240.0;
+  static const arrangeStillDistance = 0.5;
+  static const arrangeStillAngle = 0.005;
+  static const Duration arrangeReduced = standard;
+  static const rearrangeJigglePeriod = Duration(milliseconds: 260);
+  static const rearrangeJiggleDegrees = 1.5;
+
   static const springSoft = SpringDescription(
     mass: 1,
     stiffness: 180,

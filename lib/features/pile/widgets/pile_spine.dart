@@ -5,6 +5,7 @@ import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/drag/grip.dart';
+import 'package:book_shelved/features/pile/flight/pile_flight.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
 import 'package:flutter/foundation.dart';
@@ -24,6 +25,8 @@ class PileSpine extends StatefulWidget {
     this.row = 0,
     this.count = 1,
     this.focus,
+    this.onTap,
+    this.liftable = true,
   });
 
   final Book book;
@@ -34,6 +37,8 @@ class PileSpine extends StatefulWidget {
   final int row;
   final int count;
   final ValueListenable<Book?>? focus;
+  final VoidCallback? onTap;
+  final bool liftable;
 
   @override
   State<PileSpine> createState() => _PileSpineState();
@@ -67,24 +72,32 @@ class _PileSpineState extends State<PileSpine> {
   Widget build(BuildContext context) {
     final book = widget.book;
     final rest = widget.pose ?? SpineRestPose.of(book.id);
+    final onTap =
+        widget.onTap ?? () => context.push('/book/${book.id}', extra: book);
+    final face = BookSpine(
+      book: book,
+      baseLength: widget.baseLength,
+      age: widget.age,
+    );
     final spine = RepaintBoundary(
-      child: MergeSemantics(
-        child: Semantics(
-          button: true,
-          child: Grip(
-            book: book,
-            source: DragSource.pile,
-            rotation: rest.rotation,
-            onTap: () => context.push('/book/${book.id}', extra: book),
-            action: GripAction(
-              label: context.l10n.pileStartReading,
-              onInvoke: _startReading,
-            ),
-            child: BookSpine(
-              book: book,
-              baseLength: widget.baseLength,
-              age: widget.age,
-            ),
+      child: FlightHidden(
+        bookId: book.id,
+        child: MergeSemantics(
+          child: Semantics(
+            button: true,
+            child: widget.liftable
+                ? Grip(
+                    book: book,
+                    source: DragSource.pile,
+                    rotation: rest.rotation,
+                    onTap: onTap,
+                    action: GripAction(
+                      label: context.l10n.pileStartReading,
+                      onInvoke: _startReading,
+                    ),
+                    child: face,
+                  )
+                : GestureDetector(onTap: onTap, child: face),
           ),
         ),
       ),

@@ -417,5 +417,45 @@
   "detailLoadFailed": "Couldn't load this book.",
   "@detailLoadFailed": {
     "description": "The book could not be read from the database."
+  },
+  "pileActions": "Arrange",
+  "@pileActions": {
+    "description": "One button that opens the pile actions (Smash, Default, Shuffle, Re-arrange) on small screens."
+  },
+  "pileSmash": "Smash",
+  "@pileSmash": {
+    "description": "Playful tone. Pile action: knocks the pile over so the books scatter."
+  },
+  "pileDefaultOrder": "Default",
+  "@pileDefaultOrder": {
+    "description": "Pile action: stacks the books back in the default order, the book waiting longest at the bottom."
+  },
+  "pileShuffle": "Shuffle",
+  "@pileShuffle": {
+    "description": "Pile action: stacks the books in a random order."
+  },
+  "pileRearrange": "Re-arrange",
+  "@pileRearrange": {
+    "description": "Pile action: lets the user move books up and down the pile by hand."
+  },
+  "pileRearrangeDone": "Done",
+  "@pileRearrangeDone": {
+    "description": "Ends re-arranging and saves the new order."
+  },
+  "pileRearrangeHint": "Drag a book up or down",
+  "@pileRearrangeHint": {
+    "description": "Shown while re-arranging a stacked pile."
+  },
+  "pileGatherHint": "Tap a book on the floor to put it back",
+  "@pileGatherHint": {
+    "description": "Shown while re-arranging when some books still lie on the floor after a smash."
+  },
+  "pileMoveUp": "Move up",
+  "@pileMoveUp": {
+    "description": "Screen reader action on a book while re-arranging: moves it one place up the pile."
+  },
+  "pileMoveDown": "Move down",
+  "@pileMoveDown": {
+    "description": "Screen reader action on a book while re-arranging: moves it one place down the pile."
   }
 }

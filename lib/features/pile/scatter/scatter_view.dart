@@ -7,6 +7,7 @@ import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
+import 'package:book_shelved/features/pile/flight/pile_flight.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_layout.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_pose.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_world.dart';
@@ -25,6 +26,8 @@ class ScatterView extends StatefulWidget {
     this.landing,
     this.onLandingStarted,
     this.onSettled,
+    this.rearranging = false,
+    this.onGather,
   });
 
   static double _clean(Book book) => 0;
@@ -39,6 +42,8 @@ class ScatterView extends StatefulWidget {
   final String? landing;
   final VoidCallback? onLandingStarted;
   final ValueChanged<List<ScatterPosition>>? onSettled;
+  final bool rearranging;
+  final ValueChanged<String>? onGather;
 
   @override
   State<ScatterView> createState() => _ScatterViewState();
@@ -54,12 +59,22 @@ class _ScatterViewState extends State<ScatterView>
   Duration _last = Duration.zero;
   bool _reduced = false;
   bool _smashImpact = false;
+  PileFlight? _flight;
 
   @override
   void initState() {
     super.initState();
     _landingStarted();
   }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _flight?.detach(_report);
+    _flight = PileFlightScope.maybeOf(context)?..report = _report;
+  }
+
+  Map<String, ScatterPose> _report() => Map.of(_poses);
 
   @override
   void didUpdateWidget(ScatterView oldWidget) {
@@ -176,7 +191,7 @@ class _ScatterViewState extends State<ScatterView>
   void _restore() {
     final area = _area!;
     for (final book in _bottomFirst) {
-      if (widget.positions[book.id] case final position?) {
+      if (widget.positions[book.id] case final position? when position.y >= 0) {
         _poses[book.id] = ScatterLayout.restored(position, area);
       }
     }
@@ -327,6 +342,7 @@ class _ScatterViewState extends State<ScatterView>
 
   @override
   void dispose() {
+    _flight?.detach(_report);
     _ticker.dispose();
     super.dispose();
   }
@@ -390,6 +406,10 @@ class _ScatterViewState extends State<ScatterView>
           baseLength: baseLength,
           age: widget.ageOf(book),
           pose: SpineRestPose(rotation: pose.angle, offsetX: 0),
+          liftable: !widget.rearranging,
+          onTap: widget.rearranging
+              ? () => widget.onGather?.call(book.id)
+              : null,
         ),
       ),
     );
