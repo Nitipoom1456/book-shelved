@@ -7,6 +7,7 @@ import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
+import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -30,6 +31,9 @@ Future<void> bootstrap({
       repositories: [
         RepositoryProvider<BookRepository>.value(value: books),
         RepositoryProvider<PileRepository>.value(value: piles),
+        RepositoryProvider<SpineColorService>.value(
+          value: SpineColorService(books),
+        ),
         RepositoryProvider<BookCatalog>.value(
           value: GoogleBooksCatalog(http.Client(), apiKey: _googleBooksApiKey),
         ),

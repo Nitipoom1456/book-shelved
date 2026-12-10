@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
+import 'package:book_shelved/core/design_system/spine/book_spine.dart';
+import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
@@ -14,15 +17,6 @@ import 'package:material_ui/material_ui.dart';
 const _longThaiTitle =
     'ฆาตกรรมกลางกรุง · The Midnight Library ฉบับพิมพ์ครั้งที่สอง '
     'พร้อมบทส่งท้ายที่ยาวมากจนต้องตัดบรรทัด';
-
-const _spineColors = [
-  Color(0xFF3F4A6B),
-  Color(0xFF7FB39A),
-  Color(0xFFC0623E),
-  Color(0xFF8E5A7A),
-  Color(0xFFD6A93F),
-  Color(0xFF4E6E58),
-];
 
 class DevGalleryPage extends StatelessWidget {
   const new({super.key});
@@ -84,6 +78,8 @@ class _Section extends StatelessWidget {
                     const _Motion(),
                     const _Heading('Glass'),
                     const _Glass(),
+                    const _Heading('Spine'),
+                    _Spines(idPrefix: label),
                   ],
                 ),
               ),
@@ -492,7 +488,8 @@ class _Glass extends StatelessWidget {
                   Expanded(
                     flex: 18 + (i * 7) % 20,
                     child: ColoredBox(
-                      color: _spineColors[i % _spineColors.length],
+                      color: SpineColors
+                          .coverless[i % SpineColors.coverless.length],
                     ),
                   ),
               ],
@@ -511,6 +508,47 @@ class _Glass extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _Spines extends StatelessWidget {
+  const new({required this.idPrefix});
+
+  final String idPrefix;
+
+  static const List<(String, int?, int?)> _samples = [
+    ('1 page', 1, 0xFFD6A93F),
+    ('120 pages', 120, 0xFFC0623E),
+    ('320 pages', 320, null),
+    ('No page count', null, 0xFF8E5A7A),
+    ('560 pages', 560, 0xFF3F4A6B),
+    ('4800 pages', 4800, 0xFF4E6E58),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = AppSpacing.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: spacing.sm,
+      children: [
+        for (final (name, pages, color) in _samples) ...[
+          BookSpine(
+            book: Book(
+              id: '$idPrefix/$name',
+              title: _longThaiTitle,
+              authors: const ['Gallery'],
+              status: BookStatus.dong,
+              pileId: 'gallery',
+              addedAt: DateTime.utc(2026),
+              pageCount: pages,
+              spineColor: color,
+            ),
+          ),
+          _Caption(color == null ? '$name · cover-less palette' : name),
+        ],
+      ],
     );
   }
 }

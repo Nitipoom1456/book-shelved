@@ -350,4 +350,49 @@ void main() {
       expect(desk.map((book) => book.title), ['B', 'A']);
     });
   });
+
+  group('setSpineColor', () {
+    test('caches the spine color on the book', () async {
+      final book = await repository.addBook(const NewBook(title: 'Dune'));
+
+      final colored = await repository.setSpineColor(book.id, 0xFF3F4A6B);
+
+      expect(colored.spineColor, 0xFF3F4A6B);
+      expect((await repository.getBook(book.id))!.spineColor, 0xFF3F4A6B);
+    });
+
+    test('leaves every other field alone', () async {
+      final book = await repository.addBook(
+        const NewBook(
+          title: 'Dune',
+          authors: ['Frank Herbert'],
+          pageCount: 412,
+        ),
+      );
+
+      final colored = await repository.setSpineColor(book.id, 0xFF7FB39A);
+
+      expect(colored.title, book.title);
+      expect(colored.authors, book.authors);
+      expect(colored.pageCount, book.pageCount);
+      expect(colored.status, book.status);
+      expect(colored.addedAt, book.addedAt);
+    });
+
+    test('shows up in the pile stream', () async {
+      final book = await repository.addBook(const NewBook(title: 'Dune'));
+      await repository.setSpineColor(book.id, 0xFFC0623E);
+
+      final pile = await repository.watchPile(Pile.defaultId).first;
+
+      expect(pile.single.spineColor, 0xFFC0623E);
+    });
+
+    test('rejects a book that does not exist', () async {
+      await expectLater(
+        repository.setSpineColor('missing', 0xFF000000),
+        throwsA(isA<BookNotFound>().having((e) => e.id, 'id', 'missing')),
+      );
+    });
+  });
 }

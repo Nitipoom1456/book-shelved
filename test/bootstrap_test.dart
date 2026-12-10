@@ -6,6 +6,7 @@ import 'package:book_shelved/core/data/catalog/google_books_catalog.dart';
 import 'package:book_shelved/core/data/demo/demo_library.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
+import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -44,6 +45,7 @@ void main() {
     expect(context.read<BookRepository>(), isNotNull);
     expect(context.read<PileRepository>(), isNotNull);
     expect(context.read<BookCatalog>(), isA<GoogleBooksCatalog>());
+    expect(context.read<SpineColorService>(), isNotNull);
   });
 
   testWidgets('bootstrap seeds demo data when asked', (tester) async {

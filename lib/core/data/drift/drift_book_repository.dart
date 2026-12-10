@@ -130,6 +130,17 @@ class DriftBookRepository implements BookRepository {
     return query.map((row) => row.read(count)!).getSingle();
   }
 
+  @override
+  Future<Book> setSpineColor(String bookId, int argb) {
+    return _database.transaction(() async {
+      final updated =
+          await (_database.update(_books)..where((b) => b.id.equals(bookId)))
+              .write(BooksCompanion(spineColor: Value(argb)));
+      if (updated == 0) throw BookNotFound(bookId);
+      return (await getBook(bookId))!;
+    });
+  }
+
   Future<BookRow?> _findRow(String id) {
     final query = _database.select(_books)..where((b) => b.id.equals(id));
     return query.getSingleOrNull();

@@ -1,0 +1,88 @@
+import 'dart:io';
+
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/design_system/app_theme.dart';
+import 'package:book_shelved/core/design_system/spine/book_spine.dart';
+import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+final bool _goldensOnlyOnLinux = !Platform.isLinux;
+const _spineKey = Key('golden-spine');
+
+Book _book(
+  String id, {
+  String title = 'Dune',
+  List<String> authors = const ['Frank Herbert'],
+  int? pageCount,
+  int? spineColor,
+}) => Book(
+  id: id,
+  title: title,
+  authors: authors,
+  status: BookStatus.dong,
+  pileId: 'main',
+  addedAt: DateTime.utc(2026),
+  pageCount: pageCount,
+  spineColor: spineColor,
+);
+
+final Map<String, Book> _cases = {
+  'thin': _book('thin', pageCount: 120, spineColor: 0xFFC0623E),
+  'thick': _book('thick', pageCount: 560, spineColor: 0xFF3F4A6B),
+  'no_cover': _book('no-cover', pageCount: 320),
+  'unknown_pages': _book('unknown-pages', spineColor: 0xFF8E5A7A),
+  'one_page': _book('one-page', pageCount: 1, spineColor: 0xFFD6A93F),
+  'huge': _book('huge', pageCount: 4800, spineColor: 0xFF4E6E58),
+  'white_cover': _book('white-cover', pageCount: 260, spineColor: 0xFFFBF8F3),
+  'long_thai_title': _book(
+    'long-thai-title',
+    title:
+        'ฆาตกรรมกลางกรุง ฉบับพิมพ์ครั้งที่สอง '
+        'พร้อมบทส่งท้ายที่ยาวมากจนต้องตัดบรรทัด',
+    authors: const ['วินทร์ เลียววาริณ'],
+    pageCount: 448,
+    spineColor: 0xFF7FB39A,
+  ),
+};
+
+final Map<String, ThemeData> _themes = {
+  'light': AppTheme.light(),
+  'dark': AppTheme.dark(),
+};
+
+void main() {
+  for (final MapEntry(key: themeName, value: theme) in _themes.entries) {
+    group(themeName, () {
+      for (final MapEntry(key: caseName, value: book) in _cases.entries) {
+        testWidgets(caseName, skip: _goldensOnlyOnLinux, (tester) async {
+          await tester.pumpWidget(
+            MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: theme,
+              home: Builder(
+                builder: (context) => ColoredBox(
+                  color: AppColors.of(context).bgCanvas,
+                  child: Center(
+                    child: RepaintBoundary(
+                      key: _spineKey,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: BookSpine(book: book),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          await expectLater(
+            find.byKey(_spineKey),
+            matchesGoldenFile('goldens/book_spine_${caseName}_$themeName.png'),
+          );
+        });
+      }
+    });
+  }
+}
