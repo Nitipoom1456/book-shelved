@@ -12,11 +12,13 @@ class PileSpine extends StatefulWidget {
     required this.baseLength,
     super.key,
     this.pose,
+    this.age = 0,
   });
 
   final Book book;
   final double baseLength;
   final SpineRestPose? pose;
+  final double age;
 
   @override
   State<PileSpine> createState() => _PileSpineState();
@@ -50,8 +52,12 @@ class _PileSpineState extends State<PileSpine> {
             child: Semantics(
               button: true,
               child: GestureDetector(
-                onTap: () => context.push('/book/${book.id}'),
-                child: BookSpine(book: book, baseLength: widget.baseLength),
+                onTap: () => context.push('/book/${book.id}', extra: book),
+                child: BookSpine(
+                  book: book,
+                  baseLength: widget.baseLength,
+                  age: widget.age,
+                ),
               ),
             ),
           ),

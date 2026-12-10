@@ -17,6 +17,17 @@ abstract final class AppMotion {
   static const restMaxOffset = 12.0;
   static const Duration counterRoll = slow;
 
+  static const Duration hero = emphasized;
+  static const Curve heroCurve = emphasizedCurve;
+  static const heroCoverFadeStart = 0.3;
+  static const heroCoverFadeEnd = 0.7;
+  static const heroBackgroundDelay = Duration(milliseconds: 100);
+  static const Duration heroBackgroundFade = standard;
+  static const heroContentRise = 16.0;
+  static const heroContentStagger = Duration(milliseconds: 40);
+  static const Duration heroContentFade = standard;
+  static const Duration heroReduced = standard;
+
   static const springSoft = SpringDescription(
     mass: 1,
     stiffness: 180,

@@ -20,6 +20,8 @@ Map<String, Color> _byFigmaName(AppColors c) => {
   'color/accent/pickle': c.accentPickle,
   'color/state/danger': c.stateDanger,
   'color/spine/page-block': c.spinePageBlock,
+  'color/spine/page-aged': c.spinePageAged,
+  'color/spine/dust': c.spineDust,
 };
 
 const _light = {
@@ -38,6 +40,8 @@ const _light = {
   'color/accent/pickle': (0x8BA35A, 1.0),
   'color/state/danger': (0xB23A2A, 1.0),
   'color/spine/page-block': (0xF3EDE3, 1.0),
+  'color/spine/page-aged': (0xE2CC98, 1.0),
+  'color/spine/dust': (0x6E675D, 0.45),
 };
 
 const _dark = {
@@ -56,6 +60,8 @@ const _dark = {
   'color/accent/pickle': (0xB9CC8C, 1.0),
   'color/state/danger': (0xEF8A74, 1.0),
   'color/spine/page-block': (0xF3EDE3, 1.0),
+  'color/spine/page-aged': (0xE2CC98, 1.0),
+  'color/spine/dust': (0xE6DCCB, 0.30),
 };
 
 double _luminance(Color c) {

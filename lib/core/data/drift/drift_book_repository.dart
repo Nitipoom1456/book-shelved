@@ -20,9 +20,10 @@ class DriftBookRepository implements BookRepository {
   Stream<List<Book>> watchPile(String pileId) {
     final query = _database.select(_books)
       ..where((b) => b.pileId.equals(pileId))
-      ..where((b) => b.status.equalsValue(BookStatus.dong))
-      ..orderBy([(b) => OrderingTerm.desc(b.addedAt)]);
-    return query.watch().map(_toBooks);
+      ..where((b) => b.status.equalsValue(BookStatus.dong));
+    return query.watch().map(
+      (rows) => _toBooks(rows)..sort(Book.byDongAgeNewestFirst),
+    );
   }
 
   @override
@@ -131,11 +132,41 @@ class DriftBookRepository implements BookRepository {
   }
 
   @override
-  Future<Book> setSpineColor(String bookId, int argb) {
+  Stream<Book?> watchBook(String id) {
+    final query = _database.select(_books)..where((b) => b.id.equals(id));
+    return query.watchSingleOrNull().map(
+      (row) => row == null ? null : _toBook(row),
+    );
+  }
+
+  @override
+  Future<Book> rate(String bookId, int? rating) {
+    if (rating != null && (rating < minRating || rating > maxRating)) {
+      throw RangeError.range(rating, minRating, maxRating, 'rating');
+    }
+    return _update(bookId, BooksCompanion(rating: Value(rating)));
+  }
+
+  @override
+  Future<Book> saveNotes(String bookId, String? notes) {
+    final trimmed = notes?.trim();
+    return _update(
+      bookId,
+      BooksCompanion(
+        notes: Value(trimmed == null || trimmed.isEmpty ? null : trimmed),
+      ),
+    );
+  }
+
+  @override
+  Future<Book> setSpineColor(String bookId, int argb) =>
+      _update(bookId, BooksCompanion(spineColor: Value(argb)));
+
+  Future<Book> _update(String bookId, BooksCompanion change) {
     return _database.transaction(() async {
-      final updated =
-          await (_database.update(_books)..where((b) => b.id.equals(bookId)))
-              .write(BooksCompanion(spineColor: Value(argb)));
+      final updated = await (_database.update(
+        _books,
+      )..where((b) => b.id.equals(bookId))).write(change);
       if (updated == 0) throw BookNotFound(bookId);
       return (await getBook(bookId))!;
     });

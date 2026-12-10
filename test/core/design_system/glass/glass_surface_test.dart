@@ -21,10 +21,14 @@ Future<void> _pumpGlass(
   bool noise = true,
   BorderRadius? borderRadius,
   ThemeData? theme,
+  Color? tint,
+  bool edge = true,
 }) async {
   Widget glass = GlassSurface(
     noise: noise,
     borderRadius: borderRadius,
+    tint: tint,
+    edge: edge,
     child: const SizedBox(key: _childKey, width: 120, height: 48),
   );
   if (quality != null) {
@@ -143,6 +147,37 @@ void main() {
 
       expect(_decoration(tester).image, isNull);
     });
+  });
+
+  group('tint', () {
+    const tint = Color(0xFF3F4A6B);
+
+    testWidgets('blends the tint at 24 % over the glass color', (tester) async {
+      await _pumpGlass(tester, quality: GlassQuality.blur, tint: tint);
+
+      expect(
+        _decoration(tester).color,
+        Color.alphaBlend(tint.withValues(alpha: 0.24), AppColors.light.bgGlass),
+      );
+    });
+
+    testWidgets('tints the solid fallback too', (tester) async {
+      await _pumpGlass(tester, quality: GlassQuality.solid, tint: tint);
+
+      expect(
+        _decoration(tester).color,
+        Color.alphaBlend(
+          tint.withValues(alpha: 0.24),
+          AppColors.light.bgGlassSolid,
+        ),
+      );
+    });
+  });
+
+  testWidgets('leaves the edge out when asked', (tester) async {
+    await _pumpGlass(tester, edge: false);
+
+    expect(_decoration(tester).border, isNull);
   });
 
   testWidgets('uses the radius it is given', (tester) async {

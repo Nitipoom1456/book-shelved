@@ -67,7 +67,11 @@ class _PileBody extends StatelessWidget {
         title: context.l10n.pileEmptyTitle,
         body: context.l10n.pileEmptyBody,
       ),
-      PileStatus.ready => PileView(books: state.pile, bottomInset: bottomInset),
+      PileStatus.ready => PileView(
+        books: state.pile,
+        bottomInset: bottomInset,
+        ageOf: state.ageOf,
+      ),
     };
   }
 }

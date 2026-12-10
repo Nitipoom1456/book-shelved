@@ -1,12 +1,186 @@
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/data_exceptions.dart';
+import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
+import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
+import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
+import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
+import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
+import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/features/book_detail/book_detail_cubit.dart';
+import 'package:book_shelved/features/book_detail/widgets/book_facts.dart';
+import 'package:book_shelved/features/book_detail/widgets/cover_hero.dart';
+import 'package:book_shelved/features/book_detail/widgets/days_in_pile.dart';
+import 'package:book_shelved/features/book_detail/widgets/detail_actions.dart';
+import 'package:book_shelved/features/book_detail/widgets/review_section.dart';
+import 'package:book_shelved/features/book_detail/widgets/staggered_entrance.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 class BookDetailPage extends StatelessWidget {
-  const new({required this.bookId, super.key});
+  const new({required this.bookId, this.initial, super.key});
 
   final String bookId;
+  final Book? initial;
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(body: SizedBox.shrink());
+    return BlocProvider(
+      create: (context) => BookDetailCubit(
+        books: context.read(),
+        bookId: bookId,
+        initial: initial,
+      ),
+      child: const _BookDetailView(),
+    );
+  }
+}
+
+class _BookDetailView extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final book = context.select<BookDetailCubit, Book?>((c) => c.state.book);
+    final status = context.select<BookDetailCubit, BookDetailStatus>(
+      (c) => c.state.status,
+    );
+    return BlocListener<BookDetailCubit, BookDetailState>(
+      listenWhen: (previous, current) =>
+          current.problem != null && previous.problem != current.problem,
+      listener: (context, state) {
+        final message = switch (state.problem!) {
+          BookDetailProblem.deskFull => l10n.detailDeskFull(deskCapacity),
+          BookDetailProblem.saveFailed => l10n.detailSaveFailed,
+        };
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+        context.read<BookDetailCubit>().problemShown();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            GlassSurface(
+              tint: book == null ? null : SpineColors.of(book),
+              borderRadius: BorderRadius.zero,
+              edge: false,
+              child: const SizedBox.expand(),
+            ),
+            SafeArea(
+              child: switch ((status, book)) {
+                (BookDetailStatus.ready, final book?) => _Detail(book: book),
+                (BookDetailStatus.notFound, _) => _Message(l10n.detailNotFound),
+                (BookDetailStatus.failure, _) => _Message(
+                  l10n.detailLoadFailed,
+                ),
+                _ => const _TopBar(),
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Detail extends StatelessWidget {
+  const new({required this.book});
+
+  final Book book;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = AppSpacing.of(context);
+    final typography = AppTypography.of(context);
+    final colors = AppColors.of(context);
+    final l10n = context.l10n;
+    final byline = [
+      if (book.authors.isNotEmpty) book.authors.join(', '),
+      if (book.pageCount case final pages?) l10n.addBookPages(pages),
+    ].join(' · ');
+    return ListView(
+      padding: EdgeInsets.fromLTRB(spacing.xl, 0, spacing.xl, spacing.xxxl),
+      children: [
+        const _TopBar(),
+        Center(child: CoverHero(book: book)),
+        SizedBox(height: spacing.xl),
+        StaggeredEntrance(
+          spacing: spacing.xl,
+          children: [
+            Column(
+              spacing: spacing.xs,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    book.title,
+                    textAlign: TextAlign.center,
+                    style: typography.displayTitle.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+                if (byline.isNotEmpty)
+                  Text(
+                    byline,
+                    textAlign: TextAlign.center,
+                    style: typography.bodySecondary.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+            DaysInPile(book: book),
+            BookFacts(book: book),
+            DetailActions(book: book),
+            if (book.status == BookStatus.finished) ReviewSection(book: book),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: BackButton(),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  const new(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Column(
+      children: [
+        const _TopBar(),
+        Expanded(
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.all(AppSpacing.of(context).xl),
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: AppTypography.of(context).body
+                    .copyWith(color: colors.textSecondary),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

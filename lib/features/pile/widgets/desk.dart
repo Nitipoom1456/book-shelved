@@ -103,7 +103,7 @@ class _DeskBook extends StatelessWidget {
         label: BookSpine.semanticLabel(book),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => context.push('/book/${book.id}'),
+          onTap: () => context.push('/book/${book.id}', extra: book),
           child: Column(
             spacing: AppSpacing.of(context).xs,
             children: [

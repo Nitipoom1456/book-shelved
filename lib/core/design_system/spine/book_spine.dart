@@ -1,5 +1,7 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/design_system/spine/spine_aging.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
+import 'package:book_shelved/core/design_system/spine/stable_seed.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
 import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
@@ -10,10 +12,14 @@ class BookSpine extends StatelessWidget {
     required this.book,
     super.key,
     this.baseLength = SpineMetrics.baseLength,
+    this.age = 0,
   });
+
+  static const dustSalt = 0xd057;
 
   final Book book;
   final double baseLength;
+  final double age;
 
   static Object heroTag(String bookId) => 'book-spine/$bookId';
 
@@ -23,12 +29,14 @@ class BookSpine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = AppRadii.of(context).xs;
+    final colors = AppColors.of(context);
     return Semantics(
       container: true,
       image: true,
       label: semanticLabel(book),
       child: Hero(
         tag: heroTag(book.id),
+        transitionOnUserGestures: true,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(radius),
@@ -38,8 +46,12 @@ class BookSpine extends StatelessWidget {
             size: SpineMetrics.size(book, baseLength: baseLength),
             painter: BoundSpinePainter(
               cover: SpineColors.of(book),
-              pageBlock: AppColors.of(context).spinePageBlock,
+              pageBlock: colors.spinePageBlock,
               radius: radius,
+              age: age,
+              pageAged: colors.spinePageAged,
+              dust: colors.spineDust,
+              dustSeed: StableSeed.hash(book.id, salt: dustSalt),
             ),
           ),
         ),
@@ -53,16 +65,40 @@ class BoundSpinePainter extends CustomPainter {
     required this.cover,
     required this.pageBlock,
     required this.radius,
+    this.age = 0,
+    this.pageAged,
+    this.dust,
+    this.dustSeed = 0,
   });
 
   final Color cover;
   final Color pageBlock;
   final double radius;
+  final double age;
+  final Color? pageAged;
+  final Color? dust;
+  final int dustSeed;
 
-  Color get headband => _shiftLightness(cover, SpineMetrics.headbandLightening);
+  Color get fadedCover =>
+      Color.lerp(cover, pageBlock, SpineAging.maxFade * age)!;
+
+  Color get headband =>
+      _shiftLightness(fadedCover, SpineMetrics.headbandLightening);
 
   Color get bottomEdge =>
-      _shiftLightness(cover, -SpineMetrics.bottomEdgeDarkening);
+      _shiftLightness(fadedCover, -SpineMetrics.bottomEdgeDarkening);
+
+  Color get agedPageBlock => switch (pageAged) {
+    final aged? => Color.lerp(pageBlock, aged, age)!,
+    null => pageBlock,
+  };
+
+  int get dustSpecks => dust == null
+      ? 0
+      : (SpineAging.maxDustSpecks * age).round().clamp(
+          0,
+          SpineAging.maxDustSpecks,
+        );
 
   static Color _shiftLightness(Color color, double delta) {
     final hsl = HSLColor.fromColor(color);
@@ -75,7 +111,7 @@ class BoundSpinePainter extends CustomPainter {
     canvas
       ..save()
       ..clipRRect(RRect.fromRectAndRadius(bounds, Radius.circular(radius)))
-      ..drawRect(bounds, Paint()..color = cover)
+      ..drawRect(bounds, Paint()..color = fadedCover)
       ..drawRect(
         Rect.fromLTWH(
           size.width * SpineMetrics.headbandStart,
@@ -101,14 +137,36 @@ class BoundSpinePainter extends CustomPainter {
           SpineMetrics.pageBlockWidth,
           size.height,
         ),
-        Paint()..color = pageBlock,
-      )
-      ..restore();
+        Paint()..color = agedPageBlock,
+      );
+    _paintDust(canvas, size);
+    canvas.restore();
+  }
+
+  void _paintDust(Canvas canvas, Size size) {
+    final dust = this.dust;
+    final specks = dustSpecks;
+    if (dust == null || specks == 0) return;
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, SpineAging.dustFilmHeight),
+      Paint()
+        ..color = dust.withValues(
+          alpha: dust.a * SpineAging.dustFilmOpacity * age,
+        ),
+    );
+    final paint = Paint()..color = dust;
+    for (final speck in SpineAging.dust(dustSeed, size).take(specks)) {
+      canvas.drawCircle(speck.center, speck.radius, paint);
+    }
   }
 
   @override
   bool shouldRepaint(BoundSpinePainter oldDelegate) =>
       cover != oldDelegate.cover ||
       pageBlock != oldDelegate.pageBlock ||
-      radius != oldDelegate.radius;
+      radius != oldDelegate.radius ||
+      age != oldDelegate.age ||
+      pageAged != oldDelegate.pageAged ||
+      dust != oldDelegate.dust ||
+      dustSeed != oldDelegate.dustSeed;
 }

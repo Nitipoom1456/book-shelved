@@ -46,6 +46,31 @@ final Map<String, Book> _cases = {
   ),
 };
 
+final Map<String, ({Book book, double age})> _aged = {
+  'aged_mid': (
+    book: _book('aged-mid', pageCount: 320, spineColor: 0xFF3F4A6B),
+    age: 0.5,
+  ),
+  'aged_full': (
+    book: _book('aged-full', pageCount: 320, spineColor: 0xFF3F4A6B),
+    age: 1,
+  ),
+  'aged_full_red': (
+    book: _book('aged-full-red', pageCount: 180, spineColor: 0xFFC0623E),
+    age: 1,
+  ),
+  'aged_full_white_cover': (
+    book: _book('aged-full-white', pageCount: 260, spineColor: 0xFFFBF8F3),
+    age: 1,
+  ),
+};
+
+final Map<String, ({Book book, double age})> _allCases = {
+  for (final MapEntry(:key, :value) in _cases.entries)
+    key: (book: value, age: 0.0),
+  ..._aged,
+};
+
 final Map<String, ThemeData> _themes = {
   'light': AppTheme.light(),
   'dark': AppTheme.dark(),
@@ -54,7 +79,8 @@ final Map<String, ThemeData> _themes = {
 void main() {
   for (final MapEntry(key: themeName, value: theme) in _themes.entries) {
     group(themeName, () {
-      for (final MapEntry(key: caseName, value: book) in _cases.entries) {
+      for (final MapEntry(key: caseName, value: (:book, :age))
+          in _allCases.entries) {
         testWidgets(caseName, skip: _goldensOnlyOnLinux, (tester) async {
           await tester.pumpWidget(
             MaterialApp(
@@ -68,7 +94,7 @@ void main() {
                       color: AppColors.of(context).bgCanvas,
                       child: Padding(
                         padding: const EdgeInsets.all(8),
-                        child: BookSpine(book: book),
+                        child: BookSpine(book: book, age: age),
                       ),
                     ),
                   ),

@@ -1,0 +1,114 @@
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
+import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
+import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
+import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/features/book_detail/book_detail_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+class ReviewSection extends StatelessWidget {
+  const new({required this.book, super.key});
+
+  final Book book;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = AppColors.of(context);
+    final typography = AppTypography.of(context);
+    final label = typography
+        .labelCapsFor(Localizations.localeOf(context))
+        .copyWith(color: colors.textSecondary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.of(context).sm,
+      children: [
+        Text(l10n.detailRating.toUpperCase(), style: label),
+        _Stars(rating: book.rating),
+        Text(l10n.detailNotes.toUpperCase(), style: label),
+        NotesField(notes: book.notes),
+      ],
+    );
+  }
+}
+
+class _Stars extends StatelessWidget {
+  const new({required this.rating});
+
+  final int? rating;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = AppColors.of(context);
+    final cubit = context.read<BookDetailCubit>();
+    final current = rating ?? 0;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var star = minRating; star <= maxRating; star++)
+          IconButton(
+            tooltip: l10n.detailRatingStars(star),
+            isSelected: star == current,
+            onPressed: () => cubit.rate(star),
+            icon: Icon(
+              star <= current ? Icons.star_rounded : Icons.star_border_rounded,
+              color: star <= current
+                  ? colors.accentPrimary
+                  : colors.textTertiary,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class NotesField extends StatefulWidget {
+  const new({required this.notes, super.key});
+
+  final String? notes;
+
+  @override
+  State<NotesField> createState() => _NotesFieldState();
+}
+
+class _NotesFieldState extends State<NotesField> {
+  late final _controller = TextEditingController(text: widget.notes);
+  final _focus = FocusNode();
+  late final BookDetailCubit _cubit;
+
+  @override
+  void initState() {
+    super.initState();
+    _cubit = context.read<BookDetailCubit>();
+    _focus.addListener(_focusChanged);
+  }
+
+  void _focusChanged() {
+    if (!_focus.hasFocus) _cubit.saveNotes(_controller.text).ignore();
+  }
+
+  @override
+  void dispose() {
+    _cubit.saveNotes(_controller.text).ignore();
+    _focus
+      ..removeListener(_focusChanged)
+      ..dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _controller,
+      focusNode: _focus,
+      minLines: 3,
+      maxLines: null,
+      textCapitalization: TextCapitalization.sentences,
+      onTapOutside: (_) => _focus.unfocus(),
+      decoration: InputDecoration(hintText: context.l10n.detailNotesHint),
+    );
+  }
+}

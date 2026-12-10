@@ -1,4 +1,6 @@
+import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/gallery/dev_gallery_page.dart';
+import 'package:book_shelved/core/design_system/platform/over_page.dart';
 import 'package:book_shelved/core/routing/sheet_page.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
@@ -14,8 +16,17 @@ GoRouter createAppRouter() {
         routes: [
           GoRoute(
             path: 'book/:id',
-            builder: (context, state) =>
-                BookDetailPage(bookId: state.pathParameters['id']!),
+            pageBuilder: (context, state) => OverPage<void>(
+              key: state.pageKey,
+              name: state.name,
+              child: BookDetailPage(
+                bookId: state.pathParameters['id']!,
+                initial: switch (state.extra) {
+                  final Book book => book,
+                  _ => null,
+                },
+              ),
+            ),
           ),
           GoRoute(
             path: 'add',

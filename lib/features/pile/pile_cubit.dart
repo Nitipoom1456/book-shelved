@@ -14,13 +14,19 @@ class PileCubit extends Cubit<PileState> {
     required BookRepository books,
     required this._spineColors,
     String pileId = Pile.defaultId,
+    this._now = DateTime.now,
   }) : super(const PileState()) {
     _subscriptions = [
       books
           .watchPile(pileId)
           .listen(
-            (pile) =>
-                emit(state.copyWith(status: PileStatus.ready, pile: pile)),
+            (pile) => emit(
+              state.copyWith(
+                status: PileStatus.ready,
+                pile: pile,
+                asOf: _now(),
+              ),
+            ),
             onError: _failed,
           ),
       books.watchDesk().listen(
@@ -31,6 +37,7 @@ class PileCubit extends Cubit<PileState> {
   }
 
   final SpineColorService _spineColors;
+  final DateTime Function() _now;
   late final List<StreamSubscription<List<Book>>> _subscriptions;
   final Set<String> _colorRequested = {};
 

@@ -13,6 +13,8 @@ class _MockBookRepository extends Mock implements BookRepository;
 
 class _MockSpineColorService extends Mock implements SpineColorService;
 
+final _now = DateTime.utc(2026, 12, 10, 12);
+
 Book _book(
   String id, {
   BookStatus status = BookStatus.dong,
@@ -57,8 +59,12 @@ void main() {
     await desk.close();
   });
 
-  PileCubit build({String pileId = Pile.defaultId}) =>
-      PileCubit(books: books, spineColors: spineColors, pileId: pileId);
+  PileCubit build({String pileId = Pile.defaultId}) => PileCubit(
+    books: books,
+    spineColors: spineColors,
+    pileId: pileId,
+    now: () => _now,
+  );
 
   test('starts loading with an empty pile and desk', () {
     expect(build().state, const PileState());
@@ -77,6 +83,7 @@ void main() {
     expect: () => [
       PileState(
         status: PileStatus.ready,
+        asOf: _now,
         pile: [_book('newest'), _book('oldest')],
       ),
     ],
@@ -102,14 +109,20 @@ void main() {
       pile.add([_book('b')]);
     },
     expect: () => [
-      PileState(status: PileStatus.ready, pile: [_book('a'), _book('b')]),
       PileState(
         status: PileStatus.ready,
+        asOf: _now,
+        pile: [_book('a'), _book('b')],
+      ),
+      PileState(
+        status: PileStatus.ready,
+        asOf: _now,
         pile: [_book('a'), _book('b')],
         desk: [_book('c', status: BookStatus.reading)],
       ),
       PileState(
         status: PileStatus.ready,
+        asOf: _now,
         pile: [_book('b')],
         desk: [_book('c', status: BookStatus.reading)],
       ),
@@ -187,6 +200,39 @@ void main() {
       act: (cubit) => cubit.spineShown(_book('a', coverUrl: 'https://c/a')),
       expect: () => <PileState>[],
       errors: () => <Object>[],
+    );
+  });
+
+  group('age', () {
+    Book bought(String id, DateTime purchasedAt) => Book(
+      id: id,
+      title: id,
+      authors: const [],
+      status: BookStatus.dong,
+      pileId: Pile.defaultId,
+      addedAt: _now,
+      purchasedAt: purchasedAt,
+    );
+
+    test('a spine is clean until the pile has loaded', () async {
+      final cubit = build();
+
+      expect(cubit.state.ageOf(bought('a', DateTime.utc(2020))), 0);
+      await cubit.close();
+    });
+
+    blocTest<PileCubit, PileState>(
+      'measures each book against the clock it was given',
+      build: build,
+      act: (_) => pile.add([
+        bought('fresh', _now.subtract(const Duration(days: 10))),
+        bought('old', DateTime.utc(2023)),
+      ]),
+      verify: (cubit) {
+        final [fresh, old] = cubit.state.pile;
+        expect(cubit.state.ageOf(fresh), 0);
+        expect(cubit.state.ageOf(old), 1);
+      },
     );
   });
 }

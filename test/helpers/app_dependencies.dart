@@ -49,6 +49,7 @@ class AppDependencies {
     when(piles.watchPiles).thenAnswer((_) => Stream.value([mainPile]));
     when(() => books.watchPile(any())).thenAnswer((_) => Stream.value([]));
     when(books.watchDesk).thenAnswer((_) => Stream.value([]));
+    when(() => books.watchBook(any())).thenAnswer((_) => Stream.value(null));
     when(() => catalog.search(any())).thenAnswer((_) async => []);
     when(() => catalog.lookupIsbn(any())).thenAnswer((_) async => []);
     when(() => books.addBook(any())).thenAnswer(

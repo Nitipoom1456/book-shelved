@@ -51,6 +51,9 @@ Primitives live in the `Primitives` collection with no scopes. Semantic tokens a
 | `glass-solid/dark` **new** | `#26231F` at 92 % |
 | `scrim/light` **new** | `#1C1A17` at 40 % |
 | `scrim/dark` **new** | `#0F0E0C` at 60 % |
+| `paper/aged` **new** | `#E2CC98` |
+| `dust/light` **new** | `#6E675D` at 45 % |
+| `dust/dark` **new** | `#E6DCCB` at 30 % |
 
 ### Semantic
 
@@ -87,6 +90,14 @@ Primitives live in the `Primitives` collection with no scopes. Semantic tokens a
 ### Spine colors
 
 Spine colors come from the book cover's dominant color, not from tokens. That is the one allowed exception. Books without a cover use a stable color picked by book id from the cover-less palette: `#3F4A6B`, `#7FB39A`, `#C0623E`, `#8E5A7A`, `#D6A93F`, `#4E6E58`.
+
+The parts of a spine that are not the cover do come from tokens:
+
+| Token | Light | Dark | Use |
+| -- | -- | -- | -- |
+| `color/spine/page-block` | `paper/100` | `paper/100` | page block on the right end; also what an aged cover fades toward |
+| `color/spine/page-aged` **new** | `paper/aged` | `paper/aged` | page block of a fully aged book |
+| `color/spine/dust` **new** | `dust/light` | `dust/dark` | dust specks and film on an aged spine |
 
 ## Typography
 
@@ -136,6 +147,7 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/cover-desk` | 56 | cover in a desk slot (2:3, so 84 tall) |
 | `size/dash` | 6 long, 4 gap | dashed outline of an empty desk slot |
 | `size/hairline` | 1 | dashed outlines, the floor line under the pile |
+| `size/cover-detail` **new** | 200 | cover on the book detail page (2:3, so 300 tall) |
 
 ## Radii
 
@@ -168,7 +180,8 @@ Blur values are Figma blur. In Flutter, `BoxShadow.blurRadius` takes the same nu
 | -- | -- | -- |
 | Background | backdrop blur, Figma 24 = `ImageFilter.blur` sigma 12 | none |
 | Tint | `color/bg/glass` | `color/bg/glass-solid` |
-| Border | 1 px `color/border/glass` | 1 px `color/border/glass` |
+| Color tint **new** | optional: a color (the book's spine color on the detail page) blended at 24 % over the tint | same |
+| Border | 1 px `color/border/glass`, can be left out for full-screen glass | same |
 | Noise | monochrome grain at 4 % opacity, 128 px tile | none |
 | Shadow | none | `elevation/low` |
 | Radius | from the caller, default `radius/md` | same |
@@ -185,6 +198,7 @@ Blur values are Figma blur. In Flutter, `BoxShadow.blurRadius` takes the same nu
 | Title | never on the spine |
 | Ends | `radius/xs` |
 | Shadow | `elevation/low` at rest, so white covers and the page block still read against `color/bg/canvas`. `elevation/high` when lifted. |
+| Aging **new** | grows with dong age (`purchasedAt`, else `addedAt`): clean for 30 days, fully aged at 2 years, eased out so it changes faster early. At full age: the cover fades 35 % toward `color/spine/page-block`, the page block becomes `color/spine/page-aged`, and 40 dust specks (radius 0.4–1 px, seeded by book id) sit in the top 3 px under a 1.5 px dust film at 60 % of `color/spine/dust`. Pile spines only. |
 
 Four looks to compare (Figma studies to follow on the `📱 Screens` page, next to the `Spine` component):
 

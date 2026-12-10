@@ -9,13 +9,21 @@ import 'package:book_shelved/features/pile/widgets/pile_spine.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PileView extends StatelessWidget {
-  const new({required this.books, required this.bottomInset, super.key});
+  const new({
+    required this.books,
+    required this.bottomInset,
+    super.key,
+    this.ageOf = _clean,
+  });
+
+  static double _clean(Book book) => 0;
 
   static const scrollKey = Key('pile-scroll');
   static const floorKey = Key('pile-floor');
 
   final List<Book> books;
   final double bottomInset;
+  final double Function(Book book) ageOf;
 
   static double extentOf(List<Book> books) => books.fold(
     0,
@@ -58,6 +66,7 @@ class PileView extends StatelessWidget {
             key: ValueKey(books[index].id),
             book: books[index],
             baseLength: baseLength,
+            age: ageOf(books[index]),
           ),
         ),
         SliverToBoxAdapter(

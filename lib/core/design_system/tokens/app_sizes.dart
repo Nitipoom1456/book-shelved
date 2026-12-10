@@ -9,4 +9,5 @@ abstract final class AppSizes {
   static const dashLength = 6.0;
   static const dashGap = 4.0;
   static const hairline = 1.0;
+  static const coverDetail = 200.0;
 }

@@ -94,6 +94,16 @@ void main() {
       }
     });
 
+    test('spreads unread purchases over years so the pile shows aging', () {
+      final dates = [
+        for (final entry in demoLibrary)
+          if (entry.status == BookStatus.dong) entry.book.purchasedAt,
+      ];
+      final known = dates.whereType<DateTime>().toList()..sort();
+      expect(known.last.difference(known.first).inDays, greaterThan(4 * 365));
+      expect(dates, contains(isNull));
+    });
+
     test('never puts more than the desk holds on the desk', () {
       expect(_count(BookStatus.reading), lessThanOrEqualTo(3));
     });

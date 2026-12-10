@@ -25,6 +25,7 @@ Book _book(
   BookStatus status = BookStatus.dong,
   int? pageCount = 300,
   String? coverUrl,
+  DateTime? purchasedAt,
 }) => Book(
   id: id,
   title: title ?? 'Book $id',
@@ -34,6 +35,7 @@ Book _book(
   addedAt: DateTime.utc(2026, 12, 10),
   pageCount: pageCount,
   coverUrl: coverUrl,
+  purchasedAt: purchasedAt,
 );
 
 List<Book> _books(int count, {String? coverUrl}) => [
@@ -221,6 +223,21 @@ void main() {
         tester.getCenter(_spineOf('new')).dy,
         lessThan(tester.getCenter(_spineOf('b0')).dy),
       );
+    });
+
+    testWidgets('a spine looks as old as its book has been waiting', (
+      tester,
+    ) async {
+      await pumpPile(
+        tester,
+        books: [
+          _book('fresh', purchasedAt: DateTime.now()),
+          _book('ancient', purchasedAt: DateTime.utc(2000)),
+        ],
+      );
+
+      expect(tester.widget<BookSpine>(_spineOf('fresh')).age, 0);
+      expect(tester.widget<BookSpine>(_spineOf('ancient')).age, 1);
     });
 
     testWidgets('tapping a spine opens its detail page', (tester) async {
