@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../helpers/app_dependencies.dart';
+
 Future<void> _openBookDetail(WidgetTester tester) async {
-  await tester.pumpWidget(const App());
+  await tester.pumpWidget(App(repositories: AppDependencies().providers));
   await tester.pumpAndSettle();
   GoRouter.of(tester.element(find.byType(PilePage))).go('/book/42');
   await tester.pumpAndSettle();

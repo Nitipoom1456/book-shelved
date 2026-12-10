@@ -58,6 +58,12 @@ void main() {
     }
   });
 
+  test('rest pose and counter roll match the motion spec', () {
+    expect(AppMotion.restMaxRotationDegrees, 1.5);
+    expect(AppMotion.restMaxOffset, 12);
+    expect(AppMotion.counterRoll, AppMotion.slow);
+  });
+
   test('springCalm never overshoots', () {
     final simulation = SpringSimulation(AppMotion.springCalm, 0, 1, 0);
     var t = 0.0;

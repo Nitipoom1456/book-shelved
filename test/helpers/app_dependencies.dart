@@ -41,12 +41,14 @@ Book storedBook(NewBook book, {String id = 'new-id'}) => Book(
   purchasedAt: book.purchasedAt,
 );
 
-class AddBookDependencies {
+class AppDependencies {
   new() {
     registerFallbackValue(const NewBook(title: 'fallback'));
     registerFallbackValue(storedBook(const NewBook(title: 'fallback')));
     registerFallbackValue(CoverPhotoSource.camera);
     when(piles.watchPiles).thenAnswer((_) => Stream.value([mainPile]));
+    when(() => books.watchPile(any())).thenAnswer((_) => Stream.value([]));
+    when(books.watchDesk).thenAnswer((_) => Stream.value([]));
     when(() => catalog.search(any())).thenAnswer((_) async => []);
     when(() => catalog.lookupIsbn(any())).thenAnswer((_) async => []);
     when(() => books.addBook(any())).thenAnswer(

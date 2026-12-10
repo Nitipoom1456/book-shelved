@@ -2,13 +2,15 @@ import 'package:book_shelved/app.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/app_dependencies.dart';
+
 Future<void> _pumpWithDeviceLocales(
   WidgetTester tester,
   List<Locale> locales,
 ) async {
   tester.platformDispatcher.localesTestValue = locales;
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-  await tester.pumpWidget(const App());
+  await tester.pumpWidget(App(repositories: AppDependencies().providers));
   await tester.pumpAndSettle();
 }
 
@@ -16,7 +18,7 @@ void main() {
   testWidgets('English device shows the pile title in English', (tester) async {
     await _pumpWithDeviceLocales(tester, const [Locale('en', 'US')]);
 
-    expect(find.text('Your pile'), findsOneWidget);
+    expect(find.text('YOUR PILE'), findsOneWidget);
   });
 
   testWidgets('Thai device shows the pile title in Thai', (tester) async {
@@ -30,6 +32,6 @@ void main() {
   ) async {
     await _pumpWithDeviceLocales(tester, const [Locale('fr', 'FR')]);
 
-    expect(find.text('Your pile'), findsOneWidget);
+    expect(find.text('YOUR PILE'), findsOneWidget);
   });
 }

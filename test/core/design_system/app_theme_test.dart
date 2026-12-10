@@ -10,6 +10,8 @@ import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/app_dependencies.dart';
+
 double _luminance(Color c) {
   double channel(double v) =>
       v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
@@ -124,7 +126,7 @@ void main() {
   }
 
   testWidgets('App uses the light and dark themes', (tester) async {
-    await tester.pumpWidget(const App());
+    await tester.pumpWidget(App(repositories: AppDependencies().providers));
 
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme?.extension<AppColors>(), same(AppColors.light));

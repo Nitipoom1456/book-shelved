@@ -13,6 +13,7 @@ import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   late AppDatabase database;
@@ -20,6 +21,15 @@ void main() {
   setUp(() => database = AppDatabase(NativeDatabase.memory()));
 
   tearDown(() => database.close());
+
+  void bootstrapTest(String description, WidgetTesterCallback body) {
+    testWidgets(description, (tester) async {
+      await body(tester);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump(const Duration(milliseconds: 1));
+    });
+  }
 
   Future<BookRepository> bootstrapAndReadBooks(
     WidgetTester tester, {
@@ -32,13 +42,13 @@ void main() {
     return tester.element(find.byType(PilePage)).read<BookRepository>();
   }
 
-  testWidgets('bootstrap runs the App', (tester) async {
+  bootstrapTest('bootstrap runs the App', (tester) async {
     await bootstrapAndReadBooks(tester, seedDemoData: false);
 
     expect(find.byType(App), findsOneWidget);
   });
 
-  testWidgets('bootstrap provides the repositories and the book catalog', (
+  bootstrapTest('bootstrap provides the repositories and the book catalog', (
     tester,
   ) async {
     await bootstrapAndReadBooks(tester, seedDemoData: false);
@@ -51,14 +61,14 @@ void main() {
     expect(context.read<CoverPhotoStore>(), isA<ImagePickerCoverPhotoStore>());
   });
 
-  testWidgets('bootstrap seeds demo data when asked', (tester) async {
+  bootstrapTest('bootstrap seeds demo data when asked', (tester) async {
     final books = await bootstrapAndReadBooks(tester, seedDemoData: true);
 
     final count = await tester.runAsync(books.countBooks);
     expect(count, demoLibrary.length);
   });
 
-  testWidgets('bootstrap leaves the library empty otherwise', (tester) async {
+  bootstrapTest('bootstrap leaves the library empty otherwise', (tester) async {
     final books = await bootstrapAndReadBooks(tester, seedDemoData: false);
 
     final count = await tester.runAsync(books.countBooks);

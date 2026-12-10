@@ -11,6 +11,8 @@ import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../helpers/app_dependencies.dart';
+
 const _childKey = Key('glass-child');
 
 Future<void> _pumpGlass(
@@ -178,7 +180,12 @@ void main() {
     testWidgets('App puts the glass quality it is given at the root', (
       tester,
     ) async {
-      await tester.pumpWidget(const App(glassQuality: GlassQuality.solid));
+      await tester.pumpWidget(
+        App(
+          repositories: AppDependencies().providers,
+          glassQuality: GlassQuality.solid,
+        ),
+      );
       await tester.pumpAndSettle();
 
       final context = tester.element(find.byType(PilePage));
@@ -186,7 +193,7 @@ void main() {
     });
 
     testWidgets('App defaults to full blur', (tester) async {
-      await tester.pumpWidget(const App());
+      await tester.pumpWidget(App(repositories: AppDependencies().providers));
       await tester.pumpAndSettle();
 
       final context = tester.element(find.byType(PilePage));

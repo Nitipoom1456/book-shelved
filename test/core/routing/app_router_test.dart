@@ -7,10 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../helpers/add_book_dependencies.dart';
+import '../../helpers/app_dependencies.dart';
 
 Future<void> _pumpAppAt(WidgetTester tester, String location) async {
-  await tester.pumpWidget(App(repositories: AddBookDependencies().providers));
+  await tester.pumpWidget(App(repositories: AppDependencies().providers));
   await tester.pumpAndSettle();
   GoRouter.of(tester.element(find.byType(PilePage))).go(location);
   await tester.pumpAndSettle();

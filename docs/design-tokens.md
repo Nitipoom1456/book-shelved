@@ -133,6 +133,9 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/spinner-inline` | 20, stroke 2 | progress inside a button |
 | `size/camera-preview` | 280 tall | ISBN scanner preview, full sheet width |
 | `size/sheet-height` | 92 % of the screen | add book sheet |
+| `size/cover-desk` | 56 | cover in a desk slot (2:3, so 84 tall) |
+| `size/dash` | 6 long, 4 gap | dashed outline of an empty desk slot |
+| `size/hairline` | 1 | dashed outlines, the floor line under the pile |
 
 ## Radii
 

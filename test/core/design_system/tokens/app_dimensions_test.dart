@@ -174,5 +174,9 @@ void main() {
     expect(AppSizes.inlineSpinnerStroke, 2);
     expect(AppSizes.cameraPreview, 280);
     expect(AppSizes.sheetHeightFactor, 0.92);
+    expect(AppSizes.deskCover, 56);
+    expect(AppSizes.dashLength, 6);
+    expect(AppSizes.dashGap, 4);
+    expect(AppSizes.hairline, 1);
   });
 }
