@@ -148,6 +148,7 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/dash` | 6 long, 4 gap | dashed outline of an empty desk slot |
 | `size/hairline` | 1 | dashed outlines, the floor line under the pile |
 | `size/cover-detail` **new** | 200 | cover on the book detail page (2:3, so 300 tall) |
+| `size/drop-target-border` **new** | 2 | desk border while a dragged spine hovers over it |
 
 ## Radii
 

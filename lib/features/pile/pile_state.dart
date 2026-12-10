@@ -1,4 +1,5 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/design_system/spine/spine_aging.dart';
 import 'package:book_shelved/features/pile/pile_height.dart';
 import 'package:equatable/equatable.dart';
@@ -19,6 +20,8 @@ class PileState extends Equatable {
   final DateTime? asOf;
 
   double get heightCentimeters => PileHeight.centimeters(pile);
+
+  bool get deskFull => desk.length >= deskCapacity;
 
   double ageOf(Book book) => switch (asOf) {
     final now? => SpineAging.of(book.dongSince, now),

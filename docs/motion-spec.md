@@ -99,18 +99,24 @@ In code: `AppMotion.hero`, `heroCurve`, `heroCoverFadeStart`, `heroCoverFadeEnd`
 
 ### 4. Long-press → drag to desk
 
+Works the same on a pile spine and on a desk cover (dragged back to the pile).
+
 | Property | Value |
 | -- | -- |
-| Long press | platform default long-press timeout |
+| Press timeline | a tap shorter than 150 ms opens the book. At 150 ms the spine **jiggles** (`Haptics.light`): ±2°, 2 damped cycles over `standard`. At 450 ms it **lifts**. Letting go between 150 and 450 ms only jiggles. Moving more than the touch slop before the lift hands the gesture to scroll or wobble. |
 | Lift | scale 1.0 → 1.08, rotation to 0°, shadow from none to `elevation/high`, `springSnappy`. `Haptics.medium` when the lift starts. |
 | Drag | spine follows the finger 1:1. Tilt = horizontal velocity / 2000 px/s × 8°, clamped to ±8°, eased with `springSnappy`. |
 | Gap | the slot the spine left stays open while dragging |
 | Desk hover | desk border becomes `color/accent/primary`, desk scales to 1.02, `standard` |
-| Drop on desk | spine flies to the free desk slot with `springBouncy` and turns into the desk card. `Haptics.medium` on contact. |
-| Pile collapse | spines above the gap fall into it with `springSoft`, staggered 30 ms each from the gap upward. Only the 8 nearest animate, the rest jump. |
-| Desk full | desk shakes x ±8 px, 3 cycles over `standard`, then the spine returns. Message: "Your desk holds 3 books". |
-| Cancel | released outside the desk: the spine returns to its slot with `springSnappy`, shadow fades with `quick` |
-| Reduce motion | no tilt, no bounce (`springCalm`), pile collapse is a `standard` fade + slide |
+| Drop on desk | spine flies to the free desk slot with `springBouncy` and turns into the desk card: it rotates upright (−90°) and shrinks to the card height while the cover cross-fades in between 30 % and 70 % of the flight. `Haptics.medium` on contact. The status becomes `reading` as soon as it is dropped. |
+| Pile collapse | the gap left by the book closes: its height animates to 0 with `springSoft`, so the spines above fall into it together. |
+| Desk full | while hovering, the desk count is replaced by "Your desk holds 3 books" in `color/state/danger`, with no accent border. On drop the desk shakes x ±8 px, 3 cycles over `standard`, and the spine returns with `springSnappy`. |
+| Back to the pile | a desk cover dropped on the pile sinks y +24 px and fades out, `standard`, `exit`; the book reappears in its dong-age slot. Dropped anywhere else it returns to its desk slot with `springSnappy`. |
+| Screen readers | a pile spine has the custom action "Start reading", a desk book "Put back on the pile". |
+| Cancel | released outside the desk: the spine returns to its slot and rest pose with `springSnappy`; the shadow fades out on the way |
+| Reduce motion | no jiggle, no tilt, no shake, no bounce (`springCalm`). The pile gap closes over `standard` with the `standard` curve. |
+
+In code: `AppMotion.press*`, `jiggle*`, `liftScale`, `dragMaxTiltDegrees`, `dragFullTiltVelocity`, `deskHover*`, `deskShake*`, `deskLandCoverFade*`, `deskSink*`, `pileCollapseReduced`. The gesture is `SpinePressGestureRecognizer`, the drag is `DeskDrag`.
 
 ### 5. New book drops onto the pile
 
