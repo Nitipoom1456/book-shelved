@@ -15,5 +15,7 @@ class Haptics {
     _ => HapticFeedback.heavyImpact(),
   };
 
+  Future<void> heavy() => HapticFeedback.heavyImpact();
+
   Future<void> selection() => HapticFeedback.selectionClick();
 }

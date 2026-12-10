@@ -25,11 +25,13 @@ void main() {
     TargetPlatform.iOS: {
       'light': 'HapticFeedbackType.lightImpact',
       'medium': 'HapticFeedbackType.mediumImpact',
+      'heavy': 'HapticFeedbackType.heavyImpact',
       'selection': 'HapticFeedbackType.selectionClick',
     },
     TargetPlatform.android: {
       'light': 'HapticFeedbackType.lightImpact',
       'medium': 'HapticFeedbackType.heavyImpact',
+      'heavy': 'HapticFeedbackType.heavyImpact',
       'selection': 'HapticFeedbackType.selectionClick',
     },
   };
@@ -45,6 +47,7 @@ void main() {
           (haptics) => switch (strength) {
             'light' => haptics.light(),
             'medium' => haptics.medium(),
+            'heavy' => haptics.heavy(),
             _ => haptics.selection(),
           },
         );

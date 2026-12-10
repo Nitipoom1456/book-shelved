@@ -12,6 +12,7 @@ import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/landing.dart';
 import 'package:book_shelved/features/pile/pile_layout.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
+import 'package:book_shelved/features/pile/scatter/scatter_pose.dart';
 import 'package:book_shelved/features/pile/widgets/focus_label.dart';
 import 'package:book_shelved/features/pile/widgets/pile_spine.dart';
 import 'package:flutter/foundation.dart';
@@ -28,6 +29,8 @@ class PileView extends StatefulWidget {
     this.daysOf = _fresh,
     this.landing,
     this.onLandingStarted,
+    this.smashing = false,
+    this.onSmash,
   });
 
   static double _clean(Book book) => 0;
@@ -43,6 +46,8 @@ class PileView extends StatefulWidget {
   final int Function(Book book) daysOf;
   final String? landing;
   final VoidCallback? onLandingStarted;
+  final bool smashing;
+  final ValueChanged<Map<String, ScatterPose>>? onSmash;
 
   @override
   State<PileView> createState() => _PileViewState();
@@ -73,11 +78,13 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(_prepareLanding);
     });
+    if (widget.smashing) _smashAfterFrame();
   }
 
   @override
   void didUpdateWidget(PileView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.smashing && !oldWidget.smashing) _smashAfterFrame();
     if (identical(oldWidget.books, widget.books)) return;
     final ids = {for (final book in widget.books) book.id};
     for (final id in _gaps.keys.where(ids.contains).toList()) {
@@ -311,6 +318,48 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     if (!_current(landing)) return;
     setState(() => _landing = null);
     landing.dispose();
+  }
+
+  void _smashAfterFrame() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => _smash());
+
+  void _smash() {
+    final onSmash = widget.onSmash;
+    final scroll = _scroll;
+    if (!mounted || onSmash == null) return;
+    if (scroll == null || !scroll.hasClients) return onSmash(const {});
+    final position = scroll.position;
+    final layout = _layoutFor(position.viewportDimension);
+    final width = context.size!.width;
+    final reduceMotion = AppMotion.reduceMotion(context);
+    final rows = _rows;
+    final poses = <String, ScatterPose>{};
+    for (final (row, entry) in rows.indexed) {
+      final top = layout.rowTop(row) - position.pixels;
+      final extent = layout.extents[row];
+      final onScreen = top + extent > 0 && top < position.viewportDimension;
+      if (entry.gap != null || !onScreen) continue;
+      poses[entry.book.id] = _poseOn(
+        entry.book,
+        row: row,
+        count: rows.length,
+        center: Offset(width / 2, top + extent / 2),
+        swaying: !reduceMotion,
+      );
+    }
+    onSmash(poses);
+  }
+
+  ScatterPose _poseOn(
+    Book book, {
+    required int row,
+    required int count,
+    required Offset center,
+    required bool swaying,
+  }) {
+    final rest = SpineRestPose.of(book.id);
+    final pose = swaying ? _sway.poseFor(rest, row: row, count: count) : rest;
+    return (center: center + Offset(pose.offsetX, 0), angle: pose.rotation);
   }
 
   void _grab(DragStartDetails details) {

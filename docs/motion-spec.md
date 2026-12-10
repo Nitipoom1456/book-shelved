@@ -2,7 +2,7 @@
 
 How every motion in Book Shelved behaves, written as numbers so code can match it. `AppMotion` in `lib/core/design_system/` mirrors the token names below one to one. Feature code uses the tokens, never raw durations, curves or springs.
 
-Physics moments use fake physics: `SpringSimulation` driven by an `AnimationController`, not a physics engine.
+Physics moments use fake physics: `SpringSimulation` driven by an `AnimationController`, not a physics engine. Smash (moment 8) is the one exception: it runs forge2d for the books on screen.
 
 ## Principles
 
@@ -128,7 +128,7 @@ In code: `AppMotion.press*`, `jiggle*`, `liftScale`, `dragMaxTiltDegrees`, `drag
 
 | Property | Value |
 | -- | -- |
-| Start | the new book's slot comes from the pile order. In `default` order that is its dong age: the top slot for a book bought today, a lower one for a back-dated purchase. In `custom` order the new book goes on top. If the slot isn't on screen, the camera first scrolls until the slot sits on the focus line (`emphasized`). A scattered pile (after Smash) is not built yet; its drop comes with YEY-7. |
+| Start | the new book's slot comes from the pile order. In `default` order that is its dong age: the top slot for a book bought today, a lower one for a back-dated purchase. In `custom` order the new book goes on top. If the slot isn't on screen, the camera first scrolls until the slot sits on the focus line (`emphasized`). In a scattered pile the new book falls in with physics instead (moment 8). |
 | Fall | from 120 px above the top of the viewport to the book's slot, `emphasized`, `fall` curve. Rotation from ±6° (seeded) to the book's rest pose. Spines above the slot move up to make room with `springSoft`. Spines below the slot stay where they are: the scroll position follows the opening gap, so only the spines above move. |
 | Landing | on contact a `springBouncy` impulse on y (8 px) settles the spine. `Haptics.medium` on contact. The whole pile sways a little from the slot: a `springWobble` impulse on the wobble spring, toward the side the spine tilted from. |
 | Neighbors | the 3 spines below the slot dip and wobble: y +3 px and a `springWobble` impulse at 100 %, 60 % and 30 % |
@@ -160,6 +160,24 @@ A book is no longer in the pile once it's on the desk. Finishing or DNF removes 
 | Keyboard | sheet content follows the keyboard inset with no extra animation |
 | Platform | the route transition itself comes from `core/design_system/platform/`; these numbers apply to the custom sheets |
 | Reduce motion | cross-fade, `standard` |
+
+### 8. Smash: the pile falls and books scatter
+
+The one moment that uses a real physics engine: forge2d (Box2D), for the books on screen only. The world steps only while something moves and is dropped from the ticker once every body sleeps.
+
+| Property | Value |
+| -- | -- |
+| Start | every spine on screen becomes a body at exactly the pose it had in the pile (sway included). At most 30 bodies, the bottom-most ones on screen. Scale 100 px per meter, gravity 4000 px/s², fixed step 1/60 s, at most 8 steps per frame. |
+| Tip | the pile turns over to the right around its bottom-right corner at 3.5 rad/s. Each spine gets a seeded kick of up to 900 px/s (sideways either way, and upward) and a seeded extra spin of up to ±4 rad/s. |
+| Depth | spines are spread over 3 seeded depth layers. A spine collides with the floor, the walls and the spines in its own layer, and passes in front of or behind the others, so the scatter reads as a heap with depth instead of one flat stack. |
+| Material | density 1, friction 1.0, restitution 0.25, linear damping 0.1, angular damping 0.4. The screen edges are walls; the pile always falls away from the heap. |
+| Impact | `Haptics.heavy` once, on the first contact faster than 300 px/s |
+| Off screen | spines that weren't on screen, and any past the 30 bodies, fade into a heap at the bottom-left (`standard`): stacked flat, 45 % overlap, ±4° seeded, only the last 56 px of each spine visible. The heap is a static body, so falling spines land on it. |
+| End | the world freezes when every body sleeps, or after 5 s at most. Positions are saved per pile on the device (`pile_scatter`, never synced) and restored, asleep, on the next launch. |
+| While scattered | tap, hold to jiggle and lift work as in the pile. A horizontal swipe nudges every spine by 25 % of the swipe velocity (at most 600 px/s). A new book falls in from 120 px above the screen at a seeded x and ±15° tilt; once 30 bodies exist it goes onto the heap instead. A drop-in contact plays `Haptics.medium`. |
+| Reduce motion | no physics. The pile cross-fades (`standard`) into a loose grid of standing spines: rows from the floor upward, 12 px gaps, ±2° seeded; what doesn't fit goes onto the heap. A new book fades into the next grid spot. Swipes don't nudge. |
+
+In code: `AppMotion.smash*`, `ScatterWorld` (forge2d), `ScatterLayout` (tip, layers, heap, grid, drop), `ScatterView`. `PileCubit.smash` starts it and `PileCubit.restack` leaves it.
 
 ## Checking motion in code
 
