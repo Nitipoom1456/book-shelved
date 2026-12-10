@@ -5,6 +5,7 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,8 @@ import 'package:mocktail/mocktail.dart';
 class _MockBookRepository extends Mock implements BookRepository;
 
 class _MockSpineColorService extends Mock implements SpineColorService;
+
+class _MockPileRepository extends Mock implements PileRepository;
 
 final _now = DateTime.utc(2026, 12, 10, 12);
 
@@ -39,17 +42,25 @@ Book _book(
 void main() {
   late _MockBookRepository books;
   late _MockSpineColorService spineColors;
+  late _MockPileRepository piles;
+  late StreamController<List<ScatterPosition>> scatter;
   late StreamController<List<Book>> pile;
   late StreamController<List<Book>> desk;
 
   setUpAll(() {
     registerFallbackValue(_book('fallback'));
     registerFallbackValue(BookStatus.dong);
+    registerFallbackValue(<ScatterPosition>[]);
   });
 
   setUp(() {
     books = _MockBookRepository();
     spineColors = _MockSpineColorService();
+    piles = _MockPileRepository();
+    scatter = StreamController<List<ScatterPosition>>();
+    when(() => piles.watchScatter(any())).thenAnswer((_) => scatter.stream);
+    when(() => piles.saveScatter(any(), any())).thenAnswer((_) async {});
+    when(() => piles.resetOrder(any())).thenAnswer((_) async {});
     pile = StreamController<List<Book>>();
     desk = StreamController<List<Book>>();
     when(() => books.watchPile(any())).thenAnswer((_) => pile.stream);
@@ -61,10 +72,12 @@ void main() {
   tearDown(() async {
     await pile.close();
     await desk.close();
+    await scatter.close();
   });
 
   PileCubit build({String pileId = Pile.defaultId}) => PileCubit(
     books: books,
+    piles: piles,
     spineColors: spineColors,
     pileId: pileId,
     now: () => _now,
@@ -77,7 +90,10 @@ void main() {
   blocTest<PileCubit, PileState>(
     'watches the pile it was given',
     build: () => build(pileId: 'travel'),
-    verify: (_) => verify(() => books.watchPile('travel')).called(1),
+    verify: (_) {
+      verify(() => books.watchPile('travel')).called(1);
+      verify(() => piles.watchScatter('travel')).called(1);
+    },
   );
 
   blocTest<PileCubit, PileState>(
@@ -366,6 +382,180 @@ void main() {
               .thenAnswer((_) async => throw const BookNotFound('r1')),
       build: build,
       act: (cubit) async => expect(await cubit.putBack('r1'), DeskMove.failed),
+    );
+  });
+
+  group('smash', () {
+    const start = {'a': (center: Offset(196, 500), angle: 0.01)};
+    const position = ScatterPosition(bookId: 'a', x: 0.4, y: 0.8, angle: 1.2);
+
+    Future<void> ready(PileCubit cubit, List<Book> books) async {
+      pile.add(books);
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    blocTest<PileCubit, PileState>(
+      'asks the pile for where its books are',
+      build: build,
+      act: (cubit) async {
+        await ready(cubit, [_book('a')]);
+        cubit.smash();
+      },
+      skip: 1,
+      expect: () => [
+        PileState(
+          status: PileStatus.ready,
+          asOf: _now,
+          pile: [_book('a')],
+          smashRequested: true,
+        ),
+      ],
+    );
+
+    blocTest<PileCubit, PileState>(
+      'does nothing before the pile is ready',
+      build: build,
+      act: (cubit) => cubit.smash(),
+      expect: () => <PileState>[],
+    );
+
+    blocTest<PileCubit, PileState>(
+      'does nothing for an empty pile',
+      build: build,
+      act: (cubit) async {
+        await ready(cubit, []);
+        cubit.smash();
+      },
+      skip: 1,
+      expect: () => <PileState>[],
+    );
+
+    blocTest<PileCubit, PileState>(
+      'does nothing twice in a row',
+      build: build,
+      act: (cubit) async {
+        await ready(cubit, [_book('a')]);
+        cubit
+          ..smash()
+          ..smash();
+      },
+      skip: 2,
+      expect: () => <PileState>[],
+    );
+
+    blocTest<PileCubit, PileState>(
+      'does nothing when the pile is already scattered',
+      build: build,
+      act: (cubit) async {
+        await ready(cubit, [_book('a')]);
+        scatter.add([position]);
+        await Future<void>.delayed(Duration.zero);
+        cubit.smash();
+      },
+      skip: 2,
+      expect: () => <PileState>[],
+    );
+
+    blocTest<PileCubit, PileState>(
+      'starts the fall from where the books were',
+      build: build,
+      act: (cubit) async {
+        await ready(cubit, [_book('a')]);
+        cubit
+          ..smash()
+          ..smashFrom(start);
+      },
+      skip: 2,
+      expect: () => [
+        PileState(
+          status: PileStatus.ready,
+          asOf: _now,
+          pile: [_book('a')],
+          smashFrom: start,
+        ),
+      ],
+      verify: (cubit) => expect(cubit.state.scattered, isTrue),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'saves where the books came to rest, for books still in the pile',
+      build: build,
+      act: (cubit) async {
+        await ready(cubit, [_book('a')]);
+        await cubit.scattered([
+          position,
+          const ScatterPosition(bookId: 'gone', x: 0, y: 0, angle: 0),
+        ]);
+      },
+      verify: (_) =>
+          verify(() => piles.saveScatter(Pile.defaultId, [position])).called(1),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'keeps going when the save fails',
+      setUp: () =>
+          when(() => piles.saveScatter(any(), any()))
+              .thenAnswer((_) async => throw const PileNotFound('main')),
+      build: build,
+      act: (cubit) async {
+        await ready(cubit, [_book('a')]);
+        await cubit.scattered([position]);
+      },
+      errors: () => <Object>[],
+    );
+
+    blocTest<PileCubit, PileState>(
+      'the saved scatter replaces the fall once it arrives',
+      build: build,
+      act: (cubit) async {
+        await ready(cubit, [_book('a')]);
+        cubit
+          ..smash()
+          ..smashFrom(start);
+        scatter.add([position]);
+      },
+      skip: 3,
+      expect: () => [
+        PileState(
+          status: PileStatus.ready,
+          asOf: _now,
+          pile: [_book('a')],
+          scatter: const {'a': position},
+        ),
+      ],
+      verify: (cubit) => expect(cubit.state.scattered, isTrue),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'an empty scatter does not cut a fall short',
+      build: build,
+      act: (cubit) async {
+        await ready(cubit, [_book('a')]);
+        cubit
+          ..smash()
+          ..smashFrom(start);
+        scatter.add([]);
+      },
+      skip: 3,
+      expect: () => <PileState>[],
+      verify: (cubit) => expect(cubit.state.smashFrom, start),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'restack stops the fall and stacks the pile in default order',
+      build: build,
+      act: (cubit) async {
+        await ready(cubit, [_book('a')]);
+        cubit
+          ..smash()
+          ..smashFrom(start);
+        await cubit.restack();
+      },
+      skip: 3,
+      expect: () => [
+        PileState(status: PileStatus.ready, asOf: _now, pile: [_book('a')]),
+      ],
+      verify: (_) => verify(() => piles.resetOrder(Pile.defaultId)).called(1),
     );
   });
 }

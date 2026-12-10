@@ -1,7 +1,9 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
+import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/spine/spine_aging.dart';
 import 'package:book_shelved/features/pile/pile_height.dart';
+import 'package:book_shelved/features/pile/scatter/scatter_pose.dart';
 import 'package:equatable/equatable.dart';
 
 enum PileStatus { loading, ready, failure }
@@ -13,6 +15,9 @@ class PileState extends Equatable {
     this.desk = const [],
     this.asOf,
     this.landing,
+    this.scatter = const {},
+    this.smashRequested = false,
+    this.smashFrom,
   });
 
   final PileStatus status;
@@ -20,6 +25,11 @@ class PileState extends Equatable {
   final List<Book> desk;
   final DateTime? asOf;
   final String? landing;
+  final Map<String, ScatterPosition> scatter;
+  final bool smashRequested;
+  final Map<String, ScatterPose>? smashFrom;
+
+  bool get scattered => scatter.isNotEmpty || smashFrom != null;
 
   double get heightCentimeters => PileHeight.centimeters(pile);
 
@@ -41,14 +51,29 @@ class PileState extends Equatable {
     List<Book>? desk,
     DateTime? asOf,
     String? Function()? landing,
+    Map<String, ScatterPosition>? scatter,
+    bool? smashRequested,
+    Map<String, ScatterPose>? Function()? smashFrom,
   }) => PileState(
     status: status ?? this.status,
     pile: pile ?? this.pile,
     desk: desk ?? this.desk,
     asOf: asOf ?? this.asOf,
     landing: landing == null ? this.landing : landing(),
+    scatter: scatter ?? this.scatter,
+    smashRequested: smashRequested ?? this.smashRequested,
+    smashFrom: smashFrom == null ? this.smashFrom : smashFrom(),
   );
 
   @override
-  List<Object?> get props => [status, pile, desk, asOf, landing];
+  List<Object?> get props => [
+    status,
+    pile,
+    desk,
+    asOf,
+    landing,
+    scatter,
+    smashRequested,
+    smashFrom,
+  ];
 }

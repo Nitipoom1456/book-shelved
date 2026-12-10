@@ -79,7 +79,7 @@ lib/
  
 ## Motion
  
-Signature moments, in order of importance: spine → detail hero, drag to desk, focus line, pile wobble, new book drops onto the pile. Springs, durations, and curves come from `AppMotion`, which follows `docs/motion-spec.md`. Use fake physics (`SpringSimulation`) everywhere except **Smash** (YEY-7), which uses forge2d for the books on screen only. Animated theme backgrounds (YEY-34) pause with reduce motion, in the background, and when `GlassQuality` is downgraded.
+Signature moments, in order of importance: spine → detail hero, drag to desk, focus line, pile wobble, new book drops onto the pile. Springs, durations, and curves come from `AppMotion`, which follows `docs/motion-spec.md`. Use fake physics (`SpringSimulation`) everywhere except **Smash** (YEY-7), which uses forge2d for the books on screen only. Keep forge2d on 0.14: it is pure Dart, while 0.15 and later bind native Box2D and need a C toolchain. Animated theme backgrounds (YEY-34) pause with reduce motion, in the background, and when `GlassQuality` is downgraded.
  
 ## Testing
  

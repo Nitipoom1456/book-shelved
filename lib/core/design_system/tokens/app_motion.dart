@@ -80,6 +80,33 @@ abstract final class AppMotion {
   static const Duration landingReduced = standard;
   static const landingReducedShift = 16.0;
 
+  static const smashPixelsPerMeter = 100.0;
+  static const smashGravity = 4000.0;
+  static const smashStep = Duration(microseconds: 16667);
+  static const smashMaxStepsPerFrame = 8;
+  static const smashMaxDuration = Duration(seconds: 5);
+  static const smashMaxBodies = 30;
+  static const smashTipSpin = 3.5;
+  static const smashKick = 900.0;
+  static const smashLayers = 3;
+  static const smashSpinJitter = 4.0;
+  static const smashFriction = 1.0;
+  static const smashRestitution = 0.25;
+  static const smashLinearDamping = 0.1;
+  static const smashAngularDamping = 0.4;
+  static const smashImpactSpeed = 300.0;
+  static const smashNudgeFactor = 0.25;
+  static const smashNudgeMax = 600.0;
+  static const smashDropHeight = 120.0;
+  static const smashDropRotationDegrees = 15.0;
+  static const smashHeapReveal = 56.0;
+  static const smashHeapOverlap = 0.45;
+  static const smashHeapMaxRotationDegrees = 4.0;
+  static const Duration smashHeapFade = standard;
+  static const Duration smashReduced = standard;
+  static const smashGridGap = 12.0;
+  static const smashGridMaxRotationDegrees = 2.0;
+
   static const springSoft = SpringDescription(
     mass: 1,
     stiffness: 180,
