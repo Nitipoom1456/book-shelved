@@ -2,7 +2,9 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
+import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -525,6 +527,336 @@ void main() {
         repository.saveNotes('missing', 'x'),
         throwsA(isA<BookNotFound>()),
       );
+    });
+  });
+
+  Future<Book> addWish(String title) =>
+      repository.addBook(NewBook(title: title, pileId: Pile.defaultWishId));
+
+  Future<void> setOrderMode(String pileId, PileOrderMode mode) =>
+      (database.update(database.piles)..where((p) => p.id.equals(pileId)))
+          .write(PilesCompanion(orderMode: Value(mode)));
+
+  Future<void> keepOrderAsCustom() async => await DriftPileRepository(database)
+      .reorder(Pile.defaultId, [
+        for (final book in await repository.watchPile(Pile.defaultId).first)
+          book.id,
+      ]);
+
+  Future<void> scatter(String pileId, String bookId) => database
+      .into(database.pileScatter)
+      .insert(
+        PileScatterCompanion.insert(
+          pileId: pileId,
+          bookId: bookId,
+          x: 1,
+          y: 2,
+          angle: 0.5,
+        ),
+      );
+
+  Future<List<String>> scatteredBookIds() async => [
+    for (final row in await database.select(database.pileScatter).get())
+      row.bookId,
+  ];
+
+  group('wish pile', () {
+    test('a book added to a wish pile is a wish', () async {
+      final wish = await addWish('Someday');
+
+      expect(wish.status, BookStatus.wish);
+      expect(wish.pileId, Pile.defaultWishId);
+    });
+
+    test('a wish has no price or purchase date yet', () async {
+      final wish = await repository.addBook(
+        NewBook(
+          title: 'Someday',
+          pileId: Pile.defaultWishId,
+          pricePaid: 300,
+          purchasedAt: DateTime.utc(2025),
+        ),
+      );
+
+      expect(wish.pricePaid, isNull);
+      expect(wish.purchasedAt, isNull);
+    });
+
+    test('watchPile stacks the wishes of a wish pile', () async {
+      final first = await addWish('First');
+      final second = await addWish('Second');
+      await repository.addBook(const NewBook(title: 'Bought'));
+
+      final pile = await repository.watchPile(Pile.defaultWishId).first;
+
+      expect(pile, [second, first]);
+    });
+
+    final neverFromWish = [
+      BookStatus.wish,
+      BookStatus.reading,
+      BookStatus.finished,
+      BookStatus.dnf,
+    ];
+
+    for (final to in neverFromWish) {
+      test('wish -> ${to.name} throws and changes nothing', () async {
+        final wish = await addWish('Someday');
+
+        await expectLater(
+          repository.changeStatus(wish.id, to),
+          throwsA(
+            isA<InvalidStatusTransition>()
+                .having((e) => e.from, 'from', BookStatus.wish)
+                .having((e) => e.to, 'to', to),
+          ),
+        );
+        expect(await repository.getBook(wish.id), wish);
+        expect(await repository.watchDesk().first, isEmpty);
+      });
+    }
+
+    test('nothing turns back into a wish', () async {
+      final book = await repository.addBook(const NewBook(title: 'A'));
+      final reading = await repository.changeStatus(
+        book.id,
+        BookStatus.reading,
+      );
+
+      for (final from in [book, reading]) {
+        await expectLater(
+          repository.changeStatus(from.id, BookStatus.wish),
+          throwsA(isA<InvalidStatusTransition>()),
+        );
+      }
+    });
+  });
+
+  group('markBought', () {
+    test('moves the wish to the default dong pile', () async {
+      final wish = await addWish('Someday');
+
+      final bought = await repository.markBought(wish.id);
+
+      expect(bought.status, BookStatus.dong);
+      expect(bought.pileId, Pile.defaultId);
+      expect(bought.addedAt, wish.addedAt);
+      expect(await repository.watchPile(Pile.defaultWishId).first, isEmpty);
+      expect(await repository.watchPile(Pile.defaultId).first, [bought]);
+    });
+
+    test('starts the dong age now unless a date is given', () async {
+      final wish = await addWish('Someday');
+
+      final bought = await repository.markBought(wish.id);
+
+      expect(bought.purchasedAt, start.add(const Duration(minutes: 1)));
+      expect(bought.dongSince, bought.purchasedAt);
+    });
+
+    test('stores the price, purchase date and target pile', () async {
+      await insertPile('work');
+      final wish = await addWish('Someday');
+      final when = DateTime.utc(2026, 6, 7);
+
+      final bought = await repository.markBought(
+        wish.id,
+        price: 289,
+        purchasedAt: when,
+        targetPileId: 'work',
+      );
+
+      expect(bought.pricePaid, 289);
+      expect(bought.purchasedAt, when);
+      expect(bought.pileId, 'work');
+    });
+
+    test('changeStatus wish -> dong buys it with the defaults', () async {
+      final wish = await addWish('Someday');
+
+      final bought = await repository.changeStatus(wish.id, BookStatus.dong);
+
+      expect(bought.status, BookStatus.dong);
+      expect(bought.pileId, Pile.defaultId);
+      expect(bought.purchasedAt, isNotNull);
+    });
+
+    test('rejects a book that is not a wish', () async {
+      final book = await repository.addBook(const NewBook(title: 'A'));
+
+      await expectLater(
+        repository.markBought(book.id),
+        throwsA(
+          isA<InvalidStatusTransition>()
+              .having((e) => e.from, 'from', BookStatus.dong)
+              .having((e) => e.to, 'to', BookStatus.dong),
+        ),
+      );
+    });
+
+    test('rejects a wish pile as the target', () async {
+      final wish = await addWish('Someday');
+
+      await expectLater(
+        repository.markBought(wish.id, targetPileId: Pile.defaultWishId),
+        throwsA(isA<WrongPileKind>()),
+      );
+      expect(await repository.getBook(wish.id), wish);
+    });
+
+    test('rejects a target pile that does not exist', () async {
+      final wish = await addWish('Someday');
+
+      await expectLater(
+        repository.markBought(wish.id, targetPileId: 'missing'),
+        throwsA(isA<PileNotFound>()),
+      );
+    });
+
+    test('rejects a book that does not exist', () async {
+      await expectLater(
+        repository.markBought('missing'),
+        throwsA(isA<BookNotFound>()),
+      );
+    });
+
+    test('forgets where the wish lay in a scattered pile', () async {
+      final wish = await addWish('Someday');
+      await scatter(Pile.defaultWishId, wish.id);
+
+      await repository.markBought(wish.id);
+
+      expect(await scatteredBookIds(), isEmpty);
+    });
+  });
+
+  group('deleteWish', () {
+    test('removes the wish and its scatter position', () async {
+      final wish = await addWish('Someday');
+      await scatter(Pile.defaultWishId, wish.id);
+
+      await repository.deleteWish(wish.id);
+
+      expect(await repository.getBook(wish.id), isNull);
+      expect(await scatteredBookIds(), isEmpty);
+    });
+
+    test('refuses to delete a book that is not a wish', () async {
+      final book = await repository.addBook(const NewBook(title: 'A'));
+
+      await expectLater(
+        repository.deleteWish(book.id),
+        throwsA(
+          isA<NotAWish>().having((e) => e.status, 'status', BookStatus.dong),
+        ),
+      );
+      expect(await repository.getBook(book.id), book);
+    });
+
+    test('rejects a book that does not exist', () async {
+      await expectLater(
+        repository.deleteWish('missing'),
+        throwsA(isA<BookNotFound>()),
+      );
+    });
+  });
+
+  group('placement', () {
+    test('in default order a new book has no sortOrder', () async {
+      final book = await repository.addBook(const NewBook(title: 'A'));
+
+      expect(book.sortOrder, isNull);
+    });
+
+    test('in custom order a new book lands on top', () async {
+      final old = await repository.addBook(
+        NewBook(title: 'Old', purchasedAt: DateTime.utc(2020)),
+      );
+      await keepOrderAsCustom();
+
+      final backdated = await repository.addBook(
+        NewBook(title: 'Backdated', purchasedAt: DateTime.utc(2010)),
+      );
+      final next = await repository.addBook(const NewBook(title: 'Next'));
+
+      expect(old.sortOrder, isNull);
+      expect(backdated.sortOrder, 1);
+      expect(next.sortOrder, 2);
+      expect(
+        (await repository.watchPile(Pile.defaultId).first).map((b) => b.id),
+        [next.id, backdated.id, old.id],
+      );
+    });
+
+    test('in default order a back-dated book still sinks', () async {
+      final old = await repository.addBook(
+        NewBook(title: 'Old', purchasedAt: DateTime.utc(2020)),
+      );
+      final backdated = await repository.addBook(
+        NewBook(title: 'Backdated', purchasedAt: DateTime.utc(2010)),
+      );
+
+      expect(
+        (await repository.watchPile(Pile.defaultId).first).map((b) => b.id),
+        [old.id, backdated.id],
+      );
+    });
+
+    test(
+      'a book put back from the desk lands on top in custom order',
+      () async {
+        final a = await repository.addBook(const NewBook(title: 'A'));
+        final b = await repository.addBook(const NewBook(title: 'B'));
+        await keepOrderAsCustom();
+        await repository.changeStatus(a.id, BookStatus.reading);
+        await repository.changeStatus(b.id, BookStatus.reading);
+        final c = await repository.addBook(const NewBook(title: 'C'));
+
+        final back = await repository.changeStatus(a.id, BookStatus.dong);
+
+        expect(back.sortOrder, greaterThan(c.sortOrder!));
+        expect(
+          (await repository.watchPile(Pile.defaultId).first).map((b) => b.id),
+          [a.id, c.id],
+        );
+      },
+    );
+
+    test('a book put back in default order has no sortOrder', () async {
+      final a = await repository.addBook(const NewBook(title: 'A'));
+      await keepOrderAsCustom();
+      await repository.changeStatus(a.id, BookStatus.reading);
+      await setOrderMode(Pile.defaultId, PileOrderMode.defaultOrder);
+
+      final back = await repository.changeStatus(a.id, BookStatus.dong);
+
+      expect(back.sortOrder, isNull);
+    });
+
+    test('a bought wish lands on top of a custom pile', () async {
+      final a = await repository.addBook(const NewBook(title: 'A'));
+      await keepOrderAsCustom();
+      final b = await repository.addBook(const NewBook(title: 'B'));
+      final wish = await addWish('Someday');
+
+      final bought = await repository.markBought(
+        wish.id,
+        purchasedAt: DateTime.utc(2001),
+      );
+
+      expect(
+        (await repository.watchPile(Pile.defaultId).first).map((b) => b.id),
+        [bought.id, b.id, a.id],
+      );
+    });
+
+    test('a book leaving for the desk forgets its scatter position', () async {
+      final book = await repository.addBook(const NewBook(title: 'A'));
+      await scatter(Pile.defaultId, book.id);
+
+      await repository.changeStatus(book.id, BookStatus.reading);
+
+      expect(await scatteredBookIds(), isEmpty);
     });
   });
 }

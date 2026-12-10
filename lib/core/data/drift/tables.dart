@@ -1,4 +1,5 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/pile.dart';
 import 'package:drift/drift.dart';
 
 @DataClassName('PileRow')
@@ -7,6 +8,11 @@ class Piles extends Table {
   TextColumn get name => text()();
   IntColumn get sortOrder => integer()();
   DateTimeColumn get createdAt => dateTime()();
+  TextColumn get kind =>
+      textEnum<PileKind>().withDefault(Constant(PileKind.dong.name))();
+  TextColumn get orderMode => textEnum<PileOrderMode>().withDefault(
+    Constant(PileOrderMode.defaultOrder.name),
+  )();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -36,9 +42,24 @@ class Books extends Table {
   IntColumn get rating => integer().nullable()();
   TextColumn get notes => text().nullable()();
   IntColumn get spineColor => integer().nullable()();
+  IntColumn get sortOrder => integer().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('ScatterRow')
+class PileScatter extends Table {
+  TextColumn get pileId =>
+      text().references(Piles, #id, onDelete: KeyAction.cascade)();
+  TextColumn get bookId =>
+      text().references(Books, #id, onDelete: KeyAction.cascade)();
+  RealColumn get x => real()();
+  RealColumn get y => real()();
+  RealColumn get angle => real()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {pileId, bookId};
 }
 
 class StringListConverter extends TypeConverter<List<String>, String> {

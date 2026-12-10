@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   const allowed = {
+    (BookStatus.wish, BookStatus.dong),
     (BookStatus.dong, BookStatus.reading),
     (BookStatus.reading, BookStatus.finished),
     (BookStatus.reading, BookStatus.dnf),

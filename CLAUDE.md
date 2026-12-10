@@ -34,12 +34,14 @@ Prefer the ticket, then this file, then the repo docs, then the Figma file. If t
  
 ## Product rules (don't break these)
  
-- **Statuses:** `dong` (unread) · `reading` · `finished` · `dnf`. No wishlist.
-- **Allowed transitions:** dong→reading, reading→finished, reading→dnf, reading→dong. Everything else throws.
+- **Statuses:** `wish` (not bought yet, กองทิพย์) · `dong` (unread) · `reading` · `finished` · `dnf`.
+- **Allowed transitions:** wish→dong ("Bought it", `markBought`), dong→reading, reading→finished, reading→dnf, reading→dong. Everything else throws. A `wish` book never goes to the desk. A wish can also be deleted (`deleteWish`).
 - **Desk:** at most 3 books with status `reading`.
-- **Pile:** only `dong` books, ordered by **dong age**: since `purchasedAt`, or `addedAt` when there is none (`Book.dongSince`). The longest-dong book is at the bottom; on the same date the later-added book is higher. Camera starts at the top.
+- **Piles:** kind `dong` or `wish`, same UI and gestures for both. A dong pile stacks `dong` books, a wish pile stacks `wish` books. A book belongs to exactly one pile; each kind has a default pile that can't be deleted ("Main", "Wishlist").
+- **Pile order:** `default` mode = **dong age**: since `purchasedAt`, or `addedAt` when there is none (`Book.dongSince`). The longest-dong book is at the bottom; on the same date the later-added book is higher, and a new book falls into its own slot. `custom` mode (after Shuffle / Re-arrange) = per-book `sortOrder`, and a new book lands on top. After Smash the pile is **scattered**; the positions are saved on the device (never synced, `AppDatabase.localOnlyTables`) until Default / Shuffle / Re-arrange. Camera starts at the top.
 - **Aging:** pile spines look older the longer they wait (dust, faded cover, yellowed pages; numbers in `docs/design-tokens.md` › Spine). Desk books and the detail page show a clean cover.
-- **Piles (later):** user-created, a book belongs to exactly one pile; default pile "Main" can't be deleted. `pileId` exists in the schema from day one.
+- **Press timeline on a spine:** tap = open detail; hold ~150 ms = jiggle; hold ~450 ms = lift to drag.
+- **Free vs paid:** never hardcode limits. Ask `EntitlementService` (YEY-32). Free = local only, 1 dong + 1 wish pile, 50 / 30 books per pile, preset themes, seasonal themes in season. Paid = one-time **lifetime** purchase. Never block adding a book: over the cap it rolls onto the floor.
 - **Spine:** color from the cover's dominant color, thickness from page count, **no title on the spine**. The focus line label shows the title.
 - **Add book:** Google Books search or ISBN scan → confirm sheet (price THB, purchase date, pile). Manual fallback: only title is required.
 - **Language:** TH/EN, EN default. Thai titles must render correctly everywhere.
@@ -77,7 +79,7 @@ lib/
  
 ## Motion
  
-Signature moments, in order of importance: spine → detail hero, drag to desk, focus line, pile wobble, new book drops onto the pile. Springs, durations, and curves come from `AppMotion`, which follows `docs/motion-spec.md`. Use fake physics (`SpringSimulation`) — no forge2d outside the spike ticket.
+Signature moments, in order of importance: spine → detail hero, drag to desk, focus line, pile wobble, new book drops onto the pile. Springs, durations, and curves come from `AppMotion`, which follows `docs/motion-spec.md`. Use fake physics (`SpringSimulation`) everywhere except **Smash** (YEY-7), which uses forge2d for the books on screen only. Animated theme backgrounds (YEY-34) pause with reduce motion, in the background, and when `GlassQuality` is downgraded.
  
 ## Testing
  
@@ -91,5 +93,5 @@ Signature moments, in order of importance: spine → detail hero, drag to desk, 
  
 ## Out of scope
  
-Backend/sync, reading session timer, wishlist, store release. Don't add them.
+Until their milestone starts: backend/sync and accounts (M5), real purchases and store release (M6), trends from social media (parked, YEY-52). Reading session timer and import/export are out entirely. Don't add them early.
  

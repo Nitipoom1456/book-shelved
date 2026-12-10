@@ -2,6 +2,7 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
+import 'package:book_shelved/core/data/drift/pile_queries.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
@@ -18,12 +19,19 @@ class DriftBookRepository implements BookRepository {
 
   @override
   Stream<List<Book>> watchPile(String pileId) {
-    final query = _database.select(_books)
-      ..where((b) => b.pileId.equals(pileId))
-      ..where((b) => b.status.equalsValue(BookStatus.dong));
-    return query.watch().map(
-      (rows) => _toBooks(rows)..sort(Book.byDongAgeNewestFirst),
-    );
+    final piles = _database.piles;
+    final query = _database.select(_books).join([
+      innerJoin(piles, piles.id.equalsExp(_books.pileId)),
+    ])..where(_database.stackedIn(_books, pileId));
+    return query.watch().map((rows) {
+      if (rows.isEmpty) return <Book>[];
+      final order = switch (rows.first.readTable(piles).orderMode) {
+        PileOrderMode.defaultOrder => Book.byDongAgeNewestFirst,
+        PileOrderMode.custom => Book.byCustomOrderTopFirst,
+      };
+      return [for (final row in rows) _toBook(row.readTable(_books))]
+        ..sort(order);
+    });
   }
 
   @override
@@ -49,7 +57,9 @@ class DriftBookRepository implements BookRepository {
     final id = _uuid.v4();
     final pileId = book.pileId ?? Pile.defaultId;
     return await _database.transaction(() async {
-      if (!await _pileExists(pileId)) throw PileNotFound(pileId);
+      final pile = await _database.findPile(pileId);
+      if (pile == null) throw PileNotFound(pileId);
+      final bought = pile.kind == PileKind.dong;
       await _database
           .into(_books)
           .insert(
@@ -57,7 +67,10 @@ class DriftBookRepository implements BookRepository {
               id: id,
               title: title,
               authors: book.authors,
-              status: BookStatus.dong,
+              status: switch (pile.kind) {
+                PileKind.dong => BookStatus.dong,
+                PileKind.wish => BookStatus.wish,
+              },
               pileId: pileId,
               addedAt: _now(),
               pageCount: Value(book.pageCount),
@@ -65,20 +78,20 @@ class DriftBookRepository implements BookRepository {
               coverPath: Value(book.coverPath),
               isbn: Value(book.isbn),
               googleBooksId: Value(book.googleBooksId),
-              pricePaid: Value(book.pricePaid),
-              purchasedAt: Value(book.purchasedAt?.toUtc()),
+              pricePaid: Value(bought ? book.pricePaid : null),
+              purchasedAt: Value(bought ? book.purchasedAt?.toUtc() : null),
               spineColor: Value(book.spineColor),
+              sortOrder: Value(await _placementIn(pile)),
             ),
           );
       return (await getBook(id))!;
     });
   }
 
-  Future<bool> _pileExists(String pileId) async {
-    final query = _database.select(_database.piles)
-      ..where((p) => p.id.equals(pileId));
-    return await query.getSingleOrNull() != null;
-  }
+  Future<int?> _placementIn(PileRow pile) async => switch (pile.orderMode) {
+    PileOrderMode.defaultOrder => null,
+    PileOrderMode.custom => await _database.nextTopSortOrder(pile.id),
+  };
 
   @override
   Future<Book> changeStatus(String bookId, BookStatus status) {
@@ -88,33 +101,105 @@ class DriftBookRepository implements BookRepository {
       if (!row.status.canTransitionTo(status)) {
         throw InvalidStatusTransition(row.status, status);
       }
+      if (row.status == BookStatus.wish) return await _markBought(row);
       if (status == BookStatus.reading &&
           await _countWithStatus(BookStatus.reading) >= deskCapacity) {
         throw const DeskFull();
       }
-      await (_database.update(
-        _books,
-      )..where((b) => b.id.equals(bookId))).write(_statusChange(status));
+      if (status == BookStatus.reading) {
+        await _database.deleteScatterOfBook(bookId);
+      }
+      final sortOrder = status == BookStatus.dong
+          ? await _placementIn((await _database.findPile(row.pileId))!)
+          : null;
+      await _write(bookId, _statusChange(row.status, status, sortOrder));
       return (await getBook(bookId))!;
     });
   }
 
-  BooksCompanion _statusChange(BookStatus status) => switch (status) {
+  BooksCompanion _statusChange(
+    BookStatus from,
+    BookStatus to,
+    int? sortOrder,
+  ) => switch (to) {
     BookStatus.reading => BooksCompanion(
-      status: Value(status),
+      status: Value(to),
       startedAt: Value(_now()),
       finishedAt: const Value(null),
     ),
     BookStatus.finished || BookStatus.dnf => BooksCompanion(
-      status: Value(status),
+      status: Value(to),
       finishedAt: Value(_now()),
     ),
     BookStatus.dong => BooksCompanion(
-      status: Value(status),
+      status: Value(to),
       startedAt: const Value(null),
       finishedAt: const Value(null),
+      sortOrder: Value(sortOrder),
     ),
+    BookStatus.wish => throw InvalidStatusTransition(from, to),
   };
+
+  @override
+  Future<Book> markBought(
+    String bookId, {
+    double? price,
+    DateTime? purchasedAt,
+    String? targetPileId,
+  }) {
+    return _database.transaction(() async {
+      final row = await _findRow(bookId);
+      if (row == null) throw BookNotFound(bookId);
+      return await _markBought(
+        row,
+        price: price,
+        purchasedAt: purchasedAt,
+        targetPileId: targetPileId,
+      );
+    });
+  }
+
+  Future<Book> _markBought(
+    BookRow row, {
+    double? price,
+    DateTime? purchasedAt,
+    String? targetPileId,
+  }) async {
+    if (row.status != BookStatus.wish) {
+      throw InvalidStatusTransition(row.status, BookStatus.dong);
+    }
+    final pileId = targetPileId ?? Pile.defaultId;
+    final pile = await _database.findPile(pileId);
+    if (pile == null) throw PileNotFound(pileId);
+    if (pile.kind != PileKind.dong) throw WrongPileKind(pileId, PileKind.dong);
+    final sortOrder = await _placementIn(pile);
+    await _database.deleteScatterOfBook(row.id);
+    await _write(
+      row.id,
+      BooksCompanion(
+        status: const Value(BookStatus.dong),
+        pileId: Value(pileId),
+        pricePaid: Value(price),
+        purchasedAt: Value((purchasedAt ?? _now()).toUtc()),
+        sortOrder: Value(sortOrder),
+      ),
+    );
+    return (await getBook(row.id))!;
+  }
+
+  @override
+  Future<void> deleteWish(String bookId) {
+    return _database.transaction(() async {
+      final row = await _findRow(bookId);
+      if (row == null) throw BookNotFound(bookId);
+      if (row.status != BookStatus.wish) throw NotAWish(bookId, row.status);
+      await (_database.delete(_books)..where((b) => b.id.equals(bookId))).go();
+    });
+  }
+
+  Future<int> _write(String bookId, BooksCompanion change) => (_database.update(
+    _books,
+  )..where((b) => b.id.equals(bookId))).write(change);
 
   Future<int> _countWithStatus(BookStatus status) {
     final count = _books.id.count();
@@ -164,9 +249,7 @@ class DriftBookRepository implements BookRepository {
 
   Future<Book> _update(String bookId, BooksCompanion change) {
     return _database.transaction(() async {
-      final updated = await (_database.update(
-        _books,
-      )..where((b) => b.id.equals(bookId))).write(change);
+      final updated = await _write(bookId, change);
       if (updated == 0) throw BookNotFound(bookId);
       return (await getBook(bookId))!;
     });
@@ -198,5 +281,6 @@ class DriftBookRepository implements BookRepository {
     rating: row.rating,
     notes: row.notes,
     spineColor: row.spineColor,
+    sortOrder: row.sortOrder,
   );
 }

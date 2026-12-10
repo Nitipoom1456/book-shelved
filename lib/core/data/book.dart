@@ -1,12 +1,14 @@
 import 'package:equatable/equatable.dart';
 
 enum BookStatus {
+  wish,
   dong,
   reading,
   finished,
   dnf;
 
   bool canTransitionTo(BookStatus next) => switch ((this, next)) {
+    (wish, dong) => true,
     (dong, reading) => true,
     (reading, finished || dnf || dong) => true,
     _ => false,
@@ -33,6 +35,7 @@ class Book extends Equatable {
     this.rating,
     this.notes,
     this.spineColor,
+    this.sortOrder,
   });
 
   final String id;
@@ -53,6 +56,7 @@ class Book extends Equatable {
   final int? rating;
   final String? notes;
   final int? spineColor;
+  final int? sortOrder;
 
   DateTime get dongSince => purchasedAt ?? addedAt;
 
@@ -68,6 +72,17 @@ class Book extends Equatable {
   static DateTime _calendarDay(DateTime moment) {
     final local = moment.toLocal();
     return DateTime.utc(local.year, local.month, local.day);
+  }
+
+  static int byCustomOrderTopFirst(Book a, Book b) {
+    final bySortOrder = switch ((a.sortOrder, b.sortOrder)) {
+      (null, null) => 0,
+      (null, _) => -1,
+      (_, null) => 1,
+      (final x?, final y?) => y.compareTo(x),
+    };
+    if (bySortOrder != 0) return bySortOrder;
+    return byDongAgeNewestFirst(a, b);
   }
 
   static int byDongAgeNewestFirst(Book a, Book b) {
@@ -98,6 +113,7 @@ class Book extends Equatable {
     rating,
     notes,
     spineColor,
+    sortOrder,
   ];
 }
 

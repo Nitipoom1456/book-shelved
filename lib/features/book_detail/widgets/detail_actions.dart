@@ -32,6 +32,7 @@ class DetailActions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: spacing.sm,
       children: switch (book.status) {
+        BookStatus.wish => const [],
         BookStatus.dong => [
           FilledButton(
             onPressed: busy || deskFull ? null : cubit.startReading,

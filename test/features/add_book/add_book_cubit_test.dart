@@ -48,6 +48,13 @@ final _work = Pile(
   sortOrder: 1,
   createdAt: DateTime.utc(2026),
 );
+final _wishlist = Pile(
+  id: Pile.defaultWishId,
+  name: 'Wishlist',
+  sortOrder: 2,
+  createdAt: DateTime.utc(2026),
+  kind: PileKind.wish,
+);
 
 Book _stored(NewBook book) => Book(
   id: 'new-id',
@@ -127,6 +134,17 @@ void main() {
         isA<AddBookState>()
             .having((s) => s.piles, 'piles', [_main, _work])
             .having((s) => s.pileName, 'pileName', 'Main'),
+      ],
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'leaves out wish piles',
+      setUp: () =>
+          when(() => piles.watchPiles())
+              .thenAnswer((_) => Stream.value([_main, _wishlist, _work])),
+      build: build,
+      expect: () => [
+        isA<AddBookState>().having((s) => s.piles, 'piles', [_main, _work]),
       ],
     );
 
