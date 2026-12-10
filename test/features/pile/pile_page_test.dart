@@ -128,6 +128,100 @@ void main() {
       )
       .position;
 
+  group('wobble', () {
+    double swayOf(WidgetTester tester, String id) =>
+        tester.getCenter(_spineOf(id)).dx -
+        tester.getCenter(find.byKey(PileView.scrollKey)).dx -
+        SpineRestPose.of(id).offsetX;
+
+    Future<TestGesture> swipeAcross(WidgetTester tester, double dx) async {
+      final gesture = await tester.startGesture(
+        tester.getCenter(_spineOf('b1')),
+      );
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(Offset(dx / 10, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      return gesture;
+    }
+
+    testWidgets('a horizontal swipe sways the pile toward the finger', (
+      tester,
+    ) async {
+      await pumpPile(tester, books: _books(3));
+
+      final gesture = await swipeAcross(tester, 120);
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(swayOf(tester, 'b0'), greaterThan(1));
+      expect(swayOf(tester, 'b2'), greaterThan(0));
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('higher spines sway more than lower ones', (tester) async {
+      await pumpPile(tester, books: _books(3));
+
+      final gesture = await swipeAcross(tester, 120);
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(swayOf(tester, 'b0'), greaterThan(swayOf(tester, 'b1')));
+      expect(swayOf(tester, 'b1'), greaterThan(swayOf(tester, 'b2')));
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets("settles back to each spine's rest pose", (tester) async {
+      await pumpPile(tester, books: _books(3));
+
+      final gesture = await swipeAcross(tester, -160);
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      for (final id in ['b0', 'b1', 'b2']) {
+        expect(swayOf(tester, id), closeTo(0, 0.01));
+      }
+    });
+
+    testWidgets('a vertical drag still scrolls and does not sway', (
+      tester,
+    ) async {
+      await pumpPile(tester, books: _books(100));
+      final before = pileScroll(tester).pixels;
+
+      await tester.drag(find.byKey(PileView.scrollKey), const Offset(0, -300));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(pileScroll(tester).pixels, greaterThan(before));
+      final visible = tester
+          .widgetList<BookSpine>(find.byType(BookSpine))
+          .map((spine) => spine.book.id)
+          .first;
+      expect(swayOf(tester, visible), closeTo(0, 0.01));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a tap still opens the book', (tester) async {
+      await pumpPile(tester, books: _books(3));
+
+      await tester.tap(_spineOf('b2'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('detail b2'), findsOneWidget);
+    });
+
+    testWidgets('stays still with reduce motion', (tester) async {
+      await pumpPile(tester, books: _books(3), disableAnimations: true);
+
+      final gesture = await swipeAcross(tester, 120);
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(swayOf(tester, 'b0'), closeTo(0, 0.01));
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('pile', () {
     testWidgets('stacks the newest book on top', (tester) async {
       await pumpPile(tester, books: _books(3));

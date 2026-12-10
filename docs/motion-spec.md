@@ -53,15 +53,19 @@ Values are `SpringDescription(mass, stiffness, damping)`. Settle time and oversh
 
 | Property | Value |
 | -- | -- |
-| Trigger | scroll velocity of the pile, read every frame |
+| Trigger | a horizontal drag or fling on the pile (YEY-18). Vertical drags scroll; the gesture arena picks whichever axis passes the touch slop first. |
 | Rest pose | each spine has a stable rotation in −1.5°…+1.5° and x offset in −12…+12 px, seeded by book id. Never re-rolled. |
-| Impulse | `target = clamp(velocity / 4000 px/s, −1, 1) × maxRotation` |
+| Sway | one value for the whole pile in −1…+1. Each spine adds `sway × amplitude × max` on top of its rest pose. |
+| Drag | the sway follows the finger: `target = tanh(dragDistance / 160 px)`, so it approaches but never reaches full tilt. It eases toward the target with `springSnappy`. |
+| Release | the sway springs home to 0 with `springWobble`, starting from the drag's velocity plus a fling impulse of `clamp(velocity / 4000 px/s, −1, 1) × 18 /s`. Shown values are clamped to −1…+1, so the pile never tips over. |
 | Max rotation | 3° on top of the rest pose |
 | Max sway | 6 px horizontal, same sign as rotation |
-| Spring | `springWobble`, one simulation per visible spine |
-| Lag | spine *n* rows from the viewport center starts 12 ms × *n* later, capped at 96 ms, so the wave travels outward |
-| Release | when scrolling stops the target goes back to 0 and each spine springs home |
-| Reduce motion | no wobble, spines stay at their rest pose |
+| Height | higher spines sway more: amplitude goes from 1 at the top of the pile to 0.3 at the bottom, linearly by row |
+| Spring | one `AnimationController.unbounded` for the pile; spines only read it, so only built (visible) spines do any work |
+| Lag | spine *n* rows from the row under the finger follows 12 ms × *n* later, capped at 96 ms, so the wave travels outward from the touch |
+| Reduce motion | no wobble: the drag is not listened to, and spines stay at their rest pose |
+
+In code: `PileSway` (`lib/features/pile/pile_sway.dart`) and `AppMotion.wobble*`.
 
 ### 2. Focus line
 
