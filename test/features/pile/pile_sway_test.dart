@@ -101,6 +101,32 @@ void main() {
     expect(wild, closeTo(full, 0.001));
   });
 
+  testWidgets('a nudge sways the pile a little and settles back', (
+    tester,
+  ) async {
+    sway.nudge(row: 0, impulse: AppMotion.landingWobbleImpulse);
+    var peak = 0.0;
+    while (sway.isMoving) {
+      await tester.pump(_frame);
+      peak = math.max(peak, sway.value.abs());
+    }
+
+    expect(peak, greaterThan(0.1));
+    expect(peak, lessThan(0.5));
+    expect(sway.value, closeTo(0, 0.001));
+  });
+
+  testWidgets('a nudge spreads out from the row it hit', (tester) async {
+    sway.nudge(row: 10, impulse: AppMotion.landingWobbleImpulse);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(_frame);
+    }
+
+    expect(sway.valueFor(10), greaterThan(sway.valueFor(14)));
+    expect(sway.valueFor(6), sway.valueFor(14));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('neighbors follow the row under the finger a little later', (
     tester,
   ) async {

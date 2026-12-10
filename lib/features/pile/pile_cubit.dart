@@ -52,6 +52,12 @@ class PileCubit extends Cubit<PileState> {
     _spineColors.ensureSpineColor(book).ignore();
   }
 
+  void justAdded(String bookId) => emit(state.copyWith(landing: () => bookId));
+
+  void landingStarted() {
+    if (state.landing != null) emit(state.copyWith(landing: () => null));
+  }
+
   Future<DeskMove> startReading(String bookId) async {
     if (state.deskFull) return DeskMove.deskFull;
     return await _move(bookId, BookStatus.reading);

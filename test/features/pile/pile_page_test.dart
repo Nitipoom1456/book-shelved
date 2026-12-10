@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
+import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
@@ -79,6 +81,7 @@ void main() {
     List<Book> reading = const [],
     Locale locale = const Locale('en'),
     bool disableAnimations = false,
+    Book? added,
   }) async {
     tester.view
       ..physicalSize = _phone * 3
@@ -97,7 +100,10 @@ void main() {
             ),
             GoRoute(
               path: 'add',
-              builder: (context, state) => const Text('add sheet'),
+              builder: (context, state) => TextButton(
+                onPressed: () => context.pop(added),
+                child: const Text('add sheet'),
+              ),
             ),
           ],
         ),
@@ -135,6 +141,26 @@ void main() {
         ),
       )
       .position;
+
+  late List<Object?> haptics;
+  void recordHaptics(WidgetTester tester) {
+    haptics = [];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          haptics.add(call.arguments);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+  }
 
   group('wobble', () {
     double swayOf(WidgetTester tester, String id) =>
@@ -392,27 +418,7 @@ void main() {
   });
 
   group('focus line', () {
-    late List<Object?> haptics;
     const selection = 'HapticFeedbackType.selectionClick';
-
-    void recordHaptics(WidgetTester tester) {
-      haptics = [];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'HapticFeedback.vibrate') {
-            haptics.add(call.arguments);
-          }
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
-    }
 
     Finder label() => find.descendant(
       of: find.byType(FocusLabel),
@@ -762,6 +768,183 @@ void main() {
 
       expect(find.bySemanticsLabel('Piranesi, Someone'), findsOneWidget);
       handle.dispose();
+    });
+  });
+
+  group('a new book', () {
+    const impact = 'HapticFeedbackType.heavyImpact';
+    final thickness = SpineMetrics.thickness(300);
+    final halfFall = AppMotion.landingFall ~/ 2;
+
+    int impacts() => haptics.where((haptic) => haptic == impact).length;
+
+    Future<void> addThroughSheet(WidgetTester tester, List<Book> after) async {
+      await tester.tap(find.text('Pile it on'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('add sheet'));
+      await tester.pumpAndSettle();
+      pile.add(after);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+    }
+
+    double opacityOf(WidgetTester tester, String id) => find
+        .ancestor(of: _spineOf(id), matching: find.byType(Opacity))
+        .evaluate()
+        .map((element) => (element.widget as Opacity).opacity)
+        .fold(1, (product, opacity) => product * opacity);
+
+    testWidgets('falls from above onto the top with one medium haptic', (
+      tester,
+    ) async {
+      await pumpPile(tester, books: _books(3), added: _book('new'));
+      recordHaptics(tester);
+
+      await addThroughSheet(tester, [_book('new'), ..._books(3)]);
+      await tester.pump(halfFall);
+
+      final top = tester.getRect(_spineOf('b0')).top;
+      expect(tester.getRect(_spineOf('new')).bottom, lessThan(top));
+      expect(impacts(), 0);
+
+      await tester.pumpAndSettle();
+
+      expect(impacts(), 1);
+      expect(
+        tester.getCenter(_spineOf('b0')).dy -
+            tester.getCenter(_spineOf('new')).dy,
+        closeTo(thickness, 0.5),
+      );
+    });
+
+    testWidgets('opens a gap: books below stay put, books above rise', (
+      tester,
+    ) async {
+      await pumpPile(tester, books: _books(3), added: _book('new'));
+      final b0 = tester.getCenter(_spineOf('b0')).dy;
+      final b1 = tester.getCenter(_spineOf('b1')).dy;
+      final b2 = tester.getCenter(_spineOf('b2')).dy;
+
+      await addThroughSheet(tester, [
+        _book('b0'),
+        _book('new'),
+        _book('b1'),
+        _book('b2'),
+      ]);
+      await tester.pump(halfFall);
+
+      expect(tester.getCenter(_spineOf('b0')).dy, lessThan(b0 - 1));
+      expect(tester.getCenter(_spineOf('b1')).dy, closeTo(b1, 0.5));
+      expect(tester.getCenter(_spineOf('b2')).dy, closeTo(b2, 0.5));
+
+      await tester.pumpAndSettle();
+
+      expect(tester.getCenter(_spineOf('b0')).dy, closeTo(b0 - thickness, 1));
+      expect(tester.getCenter(_spineOf('new')).dy, closeTo(b1 - thickness, 1));
+      expect(tester.getCenter(_spineOf('b1')).dy, closeTo(b1, 0.5));
+    });
+
+    testWidgets('the camera brings an off-screen slot to the focus line', (
+      tester,
+    ) async {
+      final books = _books(60);
+      await pumpPile(tester, books: books, added: _book('new'));
+      expect(_spineOf('b50'), findsNothing);
+
+      await addThroughSheet(tester, [
+        ...books.take(50),
+        _book('new'),
+        ...books.skip(50),
+      ]);
+      await tester.pumpAndSettle();
+
+      final line = tester.getRect(find.byKey(PileView.scrollKey)).center.dy;
+      expect(tester.getCenter(_spineOf('new')).dy, closeTo(line, thickness));
+      expect(
+        find.descendant(
+          of: find.byType(FocusLabel),
+          matching: find.text('Book new'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the pile sways on impact and settles back', (tester) async {
+      await pumpPile(tester, books: _books(3), added: _book('new'));
+      double swayOf(String id) =>
+          tester.getCenter(_spineOf(id)).dx -
+          tester.getCenter(find.byKey(PileView.scrollKey)).dx -
+          SpineRestPose.of(id).offsetX;
+
+      await addThroughSheet(tester, [_book('new'), ..._books(3)]);
+      await tester.pump(AppMotion.landingFall);
+      var widest = 0.0;
+      for (var frame = 0; frame < 30; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        widest = math.max(widest, swayOf('b0').abs());
+      }
+
+      expect(widest, greaterThan(1));
+
+      await tester.pumpAndSettle();
+
+      expect(swayOf('b0'), closeTo(0, 0.05));
+    });
+
+    testWidgets('never falls again when the pile reloads', (tester) async {
+      await pumpPile(tester, books: _books(3), added: _book('new'));
+      recordHaptics(tester);
+      await addThroughSheet(tester, [_book('new'), ..._books(3)]);
+      await tester.pumpAndSettle();
+      final landed = tester.getCenter(_spineOf('new'));
+
+      pile.add([_book('new'), ..._books(3)]);
+      await tester.pump();
+      await tester.pump(halfFall);
+
+      expect(tester.getCenter(_spineOf('new')), landed);
+      expect(impacts(), 1);
+    });
+
+    testWidgets('closing the sheet without saving drops nothing', (
+      tester,
+    ) async {
+      await pumpPile(tester, books: _books(3));
+      recordHaptics(tester);
+
+      await addThroughSheet(tester, [_book('elsewhere'), ..._books(3)]);
+
+      expect(opacityOf(tester, 'elsewhere'), 1);
+      await tester.pumpAndSettle();
+      expect(impacts(), 0);
+    });
+
+    testWidgets('with reduce motion it fades in at its slot', (tester) async {
+      await pumpPile(
+        tester,
+        books: _books(3),
+        added: _book('new'),
+        disableAnimations: true,
+      );
+      recordHaptics(tester);
+
+      await addThroughSheet(tester, [_book('new'), ..._books(3)]);
+      await tester.pump(AppMotion.landingReduced ~/ 2);
+
+      final b0 = tester.getCenter(_spineOf('b0')).dy;
+      final opacity = opacityOf(tester, 'new');
+      expect(opacity, greaterThan(0));
+      expect(opacity, lessThan(1));
+      expect(
+        b0 - tester.getCenter(_spineOf('new')).dy,
+        closeTo(thickness, AppMotion.landingReducedShift),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(opacityOf(tester, 'new'), 1);
+      expect(impacts(), 1);
     });
   });
 

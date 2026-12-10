@@ -284,7 +284,9 @@ void main() {
       expect(tester.getCenter(_pileSpine('b0')), above);
       expect(tester.getCenter(_pileSpine('b2')), below);
       final hidden = tester.widget<Opacity>(
-        find.ancestor(of: _pileSpine('b1'), matching: find.byType(Opacity)),
+        find
+            .ancestor(of: _pileSpine('b1'), matching: find.byType(Opacity))
+            .first,
       );
       expect(hidden.opacity, 0);
       final lifted = tester.getRect(_feedback);
@@ -354,7 +356,9 @@ void main() {
       expect(_feedback, findsNothing);
       expect(tester.getCenter(_pileSpine('b1')), slot);
       final shown = tester.widget<Opacity>(
-        find.ancestor(of: _pileSpine('b1'), matching: find.byType(Opacity)),
+        find
+            .ancestor(of: _pileSpine('b1'), matching: find.byType(Opacity))
+            .first,
       );
       expect(shown.opacity, 1);
     });

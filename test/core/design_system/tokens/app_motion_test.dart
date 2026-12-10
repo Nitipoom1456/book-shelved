@@ -90,6 +90,18 @@ void main() {
     expect(AppMotion.focusLabelOut, AppMotion.instant);
     expect(AppMotion.focusLabelReduced, AppMotion.quick);
     expect(AppMotion.focusHapticInterval, const Duration(milliseconds: 60));
+    expect(AppMotion.landingCamera, AppMotion.emphasized);
+    expect(AppMotion.landingCameraCurve, AppMotion.emphasizedCurve);
+    expect(AppMotion.landingFall, AppMotion.emphasized);
+    expect(AppMotion.landingFallCurve, AppMotion.fallCurve);
+    expect(AppMotion.landingFallHeight, 120);
+    expect(AppMotion.landingFallRotationDegrees, 6);
+    expect(AppMotion.landingBounce, 8);
+    expect(AppMotion.landingNeighborDip, 3);
+    expect(AppMotion.landingNeighborWeights, [1, 0.6, 0.3]);
+    expect(AppMotion.landingWobbleImpulse, 6);
+    expect(AppMotion.landingReduced, AppMotion.standard);
+    expect(AppMotion.landingReducedShift, 16);
   });
 
   test('springCalm never overshoots', () {
@@ -155,5 +167,26 @@ void main() {
       ),
     );
     expect(reduced, isTrue);
+  });
+
+  group('impulseForPeak', () {
+    double peakOf(SpringDescription spring, double velocity) {
+      final simulation = SpringSimulation(spring, 0, 0, velocity);
+      return [for (var ms = 0; ms <= 2000; ms++) simulation.x(ms / 1000)]
+          .reduce(math.max);
+    }
+
+    for (final (name, spring) in [
+      ('springBouncy', AppMotion.springBouncy),
+      ('springWobble', AppMotion.springWobble),
+      ('springCalm', AppMotion.springCalm),
+    ]) {
+      test('a $name kicked with it peaks at the asked distance', () {
+        final velocity = AppMotion.impulseForPeak(spring, 8);
+
+        expect(velocity, greaterThan(0));
+        expect(peakOf(spring, velocity), closeTo(8, 0.01));
+      });
+    }
   });
 }

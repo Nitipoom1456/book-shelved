@@ -12,12 +12,14 @@ class PileState extends Equatable {
     this.pile = const [],
     this.desk = const [],
     this.asOf,
+    this.landing,
   });
 
   final PileStatus status;
   final List<Book> pile;
   final List<Book> desk;
   final DateTime? asOf;
+  final String? landing;
 
   double get heightCentimeters => PileHeight.centimeters(pile);
 
@@ -38,13 +40,15 @@ class PileState extends Equatable {
     List<Book>? pile,
     List<Book>? desk,
     DateTime? asOf,
+    String? Function()? landing,
   }) => PileState(
     status: status ?? this.status,
     pile: pile ?? this.pile,
     desk: desk ?? this.desk,
     asOf: asOf ?? this.asOf,
+    landing: landing == null ? this.landing : landing(),
   );
 
   @override
-  List<Object?> get props => [status, pile, desk, asOf];
+  List<Object?> get props => [status, pile, desk, asOf, landing];
 }

@@ -52,6 +52,11 @@ void main() {
       expect(layout.focusedRow(offset: maxOffset), 39);
     });
 
+    test('rowTop is where a row starts in the scroll content', () {
+      expect(layout.rowTop(0), layout.top);
+      expect(layout.rowTop(3), layout.top + 90);
+    });
+
     test('rowAt maps a content position to the row under it', () {
       expect(layout.rowAt(layout.top + 5), 0);
       expect(layout.rowAt(layout.top + 30), 1);

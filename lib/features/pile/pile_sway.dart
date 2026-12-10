@@ -53,6 +53,11 @@ class PileSway extends ChangeNotifier {
     _springTo(0, AppMotion.springWobble, _controller.velocity + impulse);
   }
 
+  void nudge({required int row, required double impulse}) {
+    _origin = row;
+    _springTo(0, AppMotion.springWobble, _controller.velocity + impulse);
+  }
+
   double valueFor(int row) {
     if (_history.isEmpty) return _clamp(value);
     final rows = (row - _origin).abs();
