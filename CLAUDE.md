@@ -18,7 +18,7 @@ The user often writes in Thai: reply in Thai. Code, commits, PRs and Linear comm
 1. Use the Linear MCP: list issues in project `Book Shelved` with label **`Agent-ready`**, status `Todo` or `Backlog`.
 2. Pick the highest-priority issue whose **blockers are all Done**. Never start a blocked ticket.
 3. Tickets labelled `Design` are the human's by default. Take one when it blocks other work (the owner agreed to this on 2026-12-10), and say so under **Decisions** in the PR.
-4. Move the issue to **In Progress** and work on the branch name Linear gives (`gitBranchName`), branched from an up-to-date `main`.
+4. Move the issue to **In Progress** and work on the branch name Linear gives (`gitBranchName`), branched from an up-to-date `main`. Set the status by its ID from `list_issue_statuses`: Linear ignores a status name without an error.
 5. Read the whole issue, including the collapsed **Agent notes**. The "Done when" list is the acceptance criteria.
  
 ### Finishing a ticket
@@ -79,7 +79,7 @@ lib/
  
 ## Motion
  
-Signature moments, in order of importance: spine → detail hero, drag to desk, focus line, pile wobble, new book drops onto the pile. Springs, durations, and curves come from `AppMotion`, which follows `docs/motion-spec.md`. Use fake physics (`SpringSimulation`) everywhere except **Smash** (YEY-7), which uses forge2d for the books on screen only. Keep forge2d on 0.14: it is pure Dart, while 0.15 and later bind native Box2D and need a C toolchain. Animated theme backgrounds (YEY-34) pause with reduce motion, in the background, and when `GlassQuality` is downgraded.
+Signature moments, in order of importance: spine → detail hero, drag to desk, focus line, pile wobble, new book drops onto the pile. Springs, durations, and curves come from `AppMotion`, which follows `docs/motion-spec.md`. Use fake physics (`SpringSimulation`) everywhere except **Smash** (YEY-7), which uses forge2d for the books on screen only. Keep forge2d on 0.14: it is pure Dart, while 0.15 and later bind native Box2D and need a C toolchain. Animated theme backgrounds (YEY-34) pause with reduce motion, in the background, and when `GlassQuality` is downgraded. Any change that rearranges the pile (Default, Shuffle, gathering from the floor) flies the books through `PileFlight`, which matches them by book id; route new arrangements through it too.
  
 ## Testing
  
@@ -87,6 +87,8 @@ Signature moments, in order of importance: spine → detail hero, drag to desk, 
 - **Golden tests** for `BookSpine`. They are generated and compared on Linux only (CI runs on ubuntu) and skip on other systems. To regenerate, push the branch, run `make goldens` (the `update-goldens` workflow), then `gh run download <run-id> -n goldens` and commit the images.
 - Widget tests that pump `App` pass `AppDependencies().providers` from `test/helpers/app_dependencies.dart`, which stubs every repository.
 - Widget tests over a real Drift database leave a timer pending unless every stream subscription is cancelled. Cancel them together (`Future.wait`), then unmount and pump once.
+- A fresh ticker reads 0 ms on its first frame, so one long `pump(duration)` never moves it: pump many short frames instead. The re-arrange jiggle repeats forever, so `pumpAndSettle` times out while re-arranging. Pile widget tests share `test/features/pile/pile_test_kit.dart`.
+- The l10n output (`lib/core/l10n/gen/`) is generated, not committed: run `flutter gen-l10n` after editing ARB files before `flutter analyze`.
 - Widget test for the Add book flow.
 - Never hit the real Google Books API in tests. Mock HTTP.
 - Repository rules (transitions, desk limit, default pile) have unit tests.
