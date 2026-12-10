@@ -1,5 +1,6 @@
 import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
 import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
+import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -164,5 +165,14 @@ void main() {
       );
       expect(found, same(AppElevation.dark));
     });
+  });
+
+  test('AppSizes match docs/design-tokens.md', () {
+    expect(AppSizes.coverSmall, 40);
+    expect(AppSizes.coverMedium, 72);
+    expect(AppSizes.inlineSpinner, 20);
+    expect(AppSizes.inlineSpinnerStroke, 2);
+    expect(AppSizes.cameraPreview, 280);
+    expect(AppSizes.sheetHeightFactor, 0.92);
   });
 }

@@ -3,5 +3,195 @@
   "pileTitle": "Your pile",
   "@pileTitle": {
     "description": "Title of the pile screen, which lists unread books."
+  },
+  "addBookTitle": "Add a book",
+  "@addBookTitle": {
+    "description": "Heading of the add book sheet."
+  },
+  "addBookSearchHint": "Title, author or ISBN",
+  "@addBookSearchHint": {
+    "description": "Placeholder of the search field in the add book sheet."
+  },
+  "addBookScanIsbn": "Scan ISBN",
+  "@addBookScanIsbn": {
+    "description": "Button and heading for scanning the barcode on a book."
+  },
+  "addBookIdleHint": "Search Google Books, or scan the barcode on the back cover.",
+  "@addBookIdleHint": {
+    "description": "Shown before the person has typed anything."
+  },
+  "addBookManualEntry": "Add manually",
+  "@addBookManualEntry": {
+    "description": "Button that opens the manual entry form, and its heading."
+  },
+  "addBookManualEntryWithTitle": "Add “{title}” manually",
+  "@addBookManualEntryWithTitle": {
+    "description": "Button that opens manual entry with the search text as the title.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "addBookSearching": "Searching…",
+  "@addBookSearching": {
+    "description": "Accessibility label while search results load."
+  },
+  "addBookNoResults": "Nothing matches “{query}”.",
+  "@addBookNoResults": {
+    "description": "Empty search result.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "addBookNoResultsHint": "Google Books doesn't know every book, especially Thai ones.",
+  "@addBookNoResultsHint": {
+    "description": "Second line of the empty search result."
+  },
+  "addBookSearchError": "Couldn't reach Google Books.",
+  "@addBookSearchError": {
+    "description": "Search failed, for example offline."
+  },
+  "addBookTryAgain": "Try again",
+  "@addBookTryAgain": {
+    "description": "Retry button."
+  },
+  "addBookNotListed": "Not in the list?",
+  "@addBookNotListed": {
+    "description": "Under the search results, before the manual entry button."
+  },
+  "addBookPages": "{count, plural, =1{1 page} other{{count} pages}}",
+  "@addBookPages": {
+    "description": "Page count of a book.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addBookBack": "Back",
+  "@addBookBack": {
+    "description": "Back to search."
+  },
+  "addBookConfirmTitle": "Add to your pile",
+  "@addBookConfirmTitle": {
+    "description": "Heading of the confirm step."
+  },
+  "addBookPricePaid": "Price paid",
+  "@addBookPricePaid": {
+    "description": "Label of the price field, in Thai baht."
+  },
+  "addBookOptional": "Optional",
+  "@addBookOptional": {
+    "description": "Hint for optional fields."
+  },
+  "addBookPurchaseDate": "Bought on",
+  "@addBookPurchaseDate": {
+    "description": "Label of the purchase date."
+  },
+  "addBookPile": "Pile",
+  "@addBookPile": {
+    "description": "Label of the pile the book goes to."
+  },
+  "addBookSave": "Add to pile",
+  "@addBookSave": {
+    "description": "Saves the book."
+  },
+  "addBookSaveFailed": "Couldn't save the book. Try again.",
+  "@addBookSaveFailed": {
+    "description": "Saving failed."
+  },
+  "addBookNotFound": "No book found for ISBN {isbn}. Fill in the rest yourself.",
+  "@addBookNotFound": {
+    "description": "Shown on manual entry after a scanned ISBN was not found.",
+    "placeholders": {
+      "isbn": {
+        "type": "String"
+      }
+    }
+  },
+  "addBookFieldTitle": "Title",
+  "@addBookFieldTitle": {
+    "description": "Book title field."
+  },
+  "addBookFieldTitleRequired": "Give the book a title.",
+  "@addBookFieldTitleRequired": {
+    "description": "Error when the title is blank."
+  },
+  "addBookFieldAuthor": "Author",
+  "@addBookFieldAuthor": {
+    "description": "Author field."
+  },
+  "addBookFieldAuthorHint": "Separate several with commas",
+  "@addBookFieldAuthorHint": {
+    "description": "Hint of the author field."
+  },
+  "addBookFieldPages": "Pages",
+  "@addBookFieldPages": {
+    "description": "Page count field."
+  },
+  "addBookFieldIsbn": "ISBN",
+  "@addBookFieldIsbn": {
+    "description": "ISBN field."
+  },
+  "addBookCoverAdd": "Add cover photo",
+  "@addBookCoverAdd": {
+    "description": "Opens the cover photo options."
+  },
+  "addBookCoverCamera": "Take a photo",
+  "@addBookCoverCamera": {
+    "description": "Cover photo from the camera."
+  },
+  "addBookCoverGallery": "Choose from photos",
+  "@addBookCoverGallery": {
+    "description": "Cover photo from the photo library."
+  },
+  "addBookCoverRemove": "Remove photo",
+  "@addBookCoverRemove": {
+    "description": "Removes the cover photo."
+  },
+  "addBookCameraDenied": "Camera access is off. Turn it on in Settings to take a cover photo.",
+  "@addBookCameraDenied": {
+    "description": "Camera permission denied while taking a cover photo."
+  },
+  "addBookPhotosDenied": "Photo access is off. Turn it on in Settings to choose a cover.",
+  "@addBookPhotosDenied": {
+    "description": "Photo library permission denied."
+  },
+  "addBookScanHint": "Point the camera at the barcode on the back cover.",
+  "@addBookScanHint": {
+    "description": "Instructions under the scanner."
+  },
+  "addBookScanLookingUp": "Looking up {isbn}…",
+  "@addBookScanLookingUp": {
+    "description": "While a scanned ISBN is looked up.",
+    "placeholders": {
+      "isbn": {
+        "type": "String"
+      }
+    }
+  },
+  "addBookScanLookupFailed": "Couldn't look up {isbn}.",
+  "@addBookScanLookupFailed": {
+    "description": "Lookup of a scanned ISBN failed.",
+    "placeholders": {
+      "isbn": {
+        "type": "String"
+      }
+    }
+  },
+  "addBookScanCameraDenied": "Camera access is off. Allow it in Settings, or type the book in yourself.",
+  "@addBookScanCameraDenied": {
+    "description": "Camera permission denied on the scanner."
+  },
+  "addBookScanUnavailable": "The camera isn't available right now.",
+  "@addBookScanUnavailable": {
+    "description": "Camera failed for another reason."
+  },
+  "addBookTypeInstead": "Type it in instead",
+  "@addBookTypeInstead": {
+    "description": "Opens manual entry from the scanner."
   }
 }

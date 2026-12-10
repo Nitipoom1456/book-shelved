@@ -60,5 +60,36 @@ abstract final class AppTheme {
       AppSpacing.standard,
       AppRadii.standard,
     ],
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: colors.bgCanvas,
+      modalBackgroundColor: colors.bgCanvas,
+      dragHandleColor: colors.borderSubtle,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadii.standard.xl),
+        ),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: colors.bgSurface,
+      hintStyle: AppTypography.standard.body.copyWith(
+        color: colors.textTertiary,
+      ),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.standard.lg,
+        vertical: AppSpacing.standard.md,
+      ),
+      border: _inputBorder(Colors.transparent),
+      enabledBorder: _inputBorder(Colors.transparent),
+      focusedBorder: _inputBorder(colors.accentPrimary),
+      errorBorder: _inputBorder(colors.stateDanger),
+      focusedErrorBorder: _inputBorder(colors.stateDanger),
+    ),
+  );
+
+  static OutlineInputBorder _inputBorder(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(AppRadii.standard.md),
+    borderSide: BorderSide(color: color),
   );
 }

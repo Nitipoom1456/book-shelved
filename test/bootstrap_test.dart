@@ -3,6 +3,8 @@ import 'package:book_shelved/bootstrap.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/google_books_catalog.dart';
+import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
+import 'package:book_shelved/core/data/covers/image_picker_cover_photo_store.dart';
 import 'package:book_shelved/core/data/demo/demo_library.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
@@ -46,6 +48,7 @@ void main() {
     expect(context.read<PileRepository>(), isNotNull);
     expect(context.read<BookCatalog>(), isA<GoogleBooksCatalog>());
     expect(context.read<SpineColorService>(), isNotNull);
+    expect(context.read<CoverPhotoStore>(), isA<ImagePickerCoverPhotoStore>());
   });
 
   testWidgets('bootstrap seeds demo data when asked', (tester) async {

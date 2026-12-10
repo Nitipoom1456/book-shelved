@@ -2,6 +2,8 @@ import 'package:book_shelved/app.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/google_books_catalog.dart';
+import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
+import 'package:book_shelved/core/data/covers/image_picker_cover_photo_store.dart';
 import 'package:book_shelved/core/data/demo/demo_seeder.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
@@ -36,6 +38,9 @@ Future<void> bootstrap({
         ),
         RepositoryProvider<BookCatalog>.value(
           value: GoogleBooksCatalog(http.Client(), apiKey: _googleBooksApiKey),
+        ),
+        RepositoryProvider<CoverPhotoStore>.value(
+          value: ImagePickerCoverPhotoStore(),
         ),
       ],
     ),

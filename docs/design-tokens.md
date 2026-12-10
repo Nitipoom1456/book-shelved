@@ -122,6 +122,18 @@ Thai rules:
 
 Screen side margin is `spacing/xl`.
 
+## Sizes **new**
+
+Fixed component sizes. They live on `AppSizes` and do not change with theme or text scale.
+
+| Token | Value | Use |
+| -- | -- | -- |
+| `size/cover-sm` | 40 | cover in a search result row (2:3, so 60 tall) |
+| `size/cover-md` | 72 | cover on the confirm step and the manual cover picker |
+| `size/spinner-inline` | 20, stroke 2 | progress inside a button |
+| `size/camera-preview` | 280 tall | ISBN scanner preview, full sheet width |
+| `size/sheet-height` | 92 % of the screen | add book sheet |
+
 ## Radii
 
 | Token | Value | Use |

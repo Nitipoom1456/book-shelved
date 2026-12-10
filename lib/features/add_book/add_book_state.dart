@@ -1,0 +1,142 @@
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
+import 'package:book_shelved/core/data/pile.dart';
+import 'package:equatable/equatable.dart';
+
+enum AddBookStep { search, scan, confirm, manual }
+
+enum IsbnLookup { idle, lookingUp, failed }
+
+enum SaveStatus { idle, saving, saved, failed }
+
+class BookDraft extends Equatable {
+  const new({
+    this.title = '',
+    this.authors = const [],
+    this.pageCount,
+    this.coverUrl,
+    this.coverPath,
+    this.isbn,
+    this.googleBooksId,
+  });
+
+  final String title;
+  final List<String> authors;
+  final int? pageCount;
+  final String? coverUrl;
+  final String? coverPath;
+  final String? isbn;
+  final String? googleBooksId;
+
+  bool get hasTitle => title.trim().isNotEmpty;
+
+  BookDraft copyWith({
+    String? title,
+    List<String>? authors,
+    int? Function()? pageCount,
+    String? Function()? coverPath,
+    String? Function()? isbn,
+  }) => BookDraft(
+    title: title ?? this.title,
+    authors: authors ?? this.authors,
+    pageCount: pageCount == null ? this.pageCount : pageCount(),
+    coverUrl: coverUrl,
+    coverPath: coverPath == null ? this.coverPath : coverPath(),
+    isbn: isbn == null ? this.isbn : isbn(),
+    googleBooksId: googleBooksId,
+  );
+
+  @override
+  List<Object?> get props => [
+    title,
+    authors,
+    pageCount,
+    coverUrl,
+    coverPath,
+    isbn,
+    googleBooksId,
+  ];
+}
+
+class AddBookState extends Equatable {
+  const new({
+    required this.purchasedAt,
+    this.step = AddBookStep.search,
+    this.draft = const BookDraft(),
+    this.pricePaid,
+    this.pileId = Pile.defaultId,
+    this.piles = const [],
+    this.lookup = IsbnLookup.idle,
+    this.scannedIsbn,
+    this.notFoundIsbn,
+    this.showTitleError = false,
+    this.coverAccessDenied,
+    this.saveStatus = SaveStatus.idle,
+    this.saved,
+  });
+
+  final AddBookStep step;
+  final BookDraft draft;
+  final double? pricePaid;
+  final DateTime purchasedAt;
+  final String pileId;
+  final List<Pile> piles;
+  final IsbnLookup lookup;
+  final String? scannedIsbn;
+  final String? notFoundIsbn;
+  final bool showTitleError;
+  final CoverPhotoSource? coverAccessDenied;
+  final SaveStatus saveStatus;
+  final Book? saved;
+
+  String? get pileName => piles.where((p) => p.id == pileId).firstOrNull?.name;
+
+  AddBookState copyWith({
+    AddBookStep? step,
+    BookDraft? draft,
+    double? Function()? pricePaid,
+    DateTime? purchasedAt,
+    String? pileId,
+    List<Pile>? piles,
+    IsbnLookup? lookup,
+    String? Function()? scannedIsbn,
+    String? Function()? notFoundIsbn,
+    bool? showTitleError,
+    CoverPhotoSource? Function()? coverAccessDenied,
+    SaveStatus? saveStatus,
+    Book? Function()? saved,
+  }) => AddBookState(
+    step: step ?? this.step,
+    draft: draft ?? this.draft,
+    pricePaid: pricePaid == null ? this.pricePaid : pricePaid(),
+    purchasedAt: purchasedAt ?? this.purchasedAt,
+    pileId: pileId ?? this.pileId,
+    piles: piles ?? this.piles,
+    lookup: lookup ?? this.lookup,
+    scannedIsbn: scannedIsbn == null ? this.scannedIsbn : scannedIsbn(),
+    notFoundIsbn: notFoundIsbn == null ? this.notFoundIsbn : notFoundIsbn(),
+    showTitleError: showTitleError ?? this.showTitleError,
+    coverAccessDenied: coverAccessDenied == null
+        ? this.coverAccessDenied
+        : coverAccessDenied(),
+    saveStatus: saveStatus ?? this.saveStatus,
+    saved: saved == null ? this.saved : saved(),
+  );
+
+  @override
+  List<Object?> get props => [
+    step,
+    draft,
+    pricePaid,
+    purchasedAt,
+    pileId,
+    piles,
+    lookup,
+    scannedIsbn,
+    notFoundIsbn,
+    showTitleError,
+    coverAccessDenied,
+    saveStatus,
+    saved,
+  ];
+}

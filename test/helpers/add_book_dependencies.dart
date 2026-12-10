@@ -1,0 +1,75 @@
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_repository.dart';
+import 'package:book_shelved/core/data/catalog/book_catalog.dart';
+import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
+import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/pile_repository.dart';
+import 'package:book_shelved/core/data/spine/spine_color_service.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:mocktail/mocktail.dart';
+
+class MockBookRepository extends Mock implements BookRepository;
+
+class MockPileRepository extends Mock implements PileRepository;
+
+class MockBookCatalog extends Mock implements BookCatalog;
+
+class MockCoverPhotoStore extends Mock implements CoverPhotoStore;
+
+class MockSpineColorService extends Mock implements SpineColorService;
+
+final mainPile = Pile(
+  id: Pile.defaultId,
+  name: 'Main',
+  sortOrder: 0,
+  createdAt: DateTime.utc(2026),
+);
+
+Book storedBook(NewBook book, {String id = 'new-id'}) => Book(
+  id: id,
+  title: book.title,
+  authors: book.authors,
+  status: BookStatus.dong,
+  pileId: book.pileId ?? Pile.defaultId,
+  addedAt: DateTime.utc(2026, 12, 10),
+  pageCount: book.pageCount,
+  coverUrl: book.coverUrl,
+  coverPath: book.coverPath,
+  isbn: book.isbn,
+  googleBooksId: book.googleBooksId,
+  pricePaid: book.pricePaid,
+  purchasedAt: book.purchasedAt,
+);
+
+class AddBookDependencies {
+  new() {
+    registerFallbackValue(const NewBook(title: 'fallback'));
+    registerFallbackValue(storedBook(const NewBook(title: 'fallback')));
+    registerFallbackValue(CoverPhotoSource.camera);
+    when(piles.watchPiles).thenAnswer((_) => Stream.value([mainPile]));
+    when(() => catalog.search(any())).thenAnswer((_) async => []);
+    when(() => catalog.lookupIsbn(any())).thenAnswer((_) async => []);
+    when(() => books.addBook(any())).thenAnswer(
+      (call) async => storedBook(call.positionalArguments.single as NewBook),
+    );
+    when(() => spineColors.ensureSpineColor(any()))
+        .thenAnswer((call) async => call.positionalArguments.single as Book);
+  }
+
+  final books = MockBookRepository();
+  final piles = MockPileRepository();
+  final catalog = MockBookCatalog();
+  final covers = MockCoverPhotoStore();
+  final spineColors = MockSpineColorService();
+
+  List<RepositoryProvider<Object>> get providers => [
+    RepositoryProvider<BookRepository>.value(value: books),
+    RepositoryProvider<PileRepository>.value(value: piles),
+    RepositoryProvider<BookCatalog>.value(value: catalog),
+    RepositoryProvider<CoverPhotoStore>.value(value: covers),
+    RepositoryProvider<SpineColorService>.value(value: spineColors),
+  ];
+
+  NewBook get savedBook =>
+      verify(() => books.addBook(captureAny())).captured.single as NewBook;
+}
