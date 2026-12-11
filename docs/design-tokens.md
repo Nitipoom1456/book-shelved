@@ -164,6 +164,7 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/focus-label-max-width` | 220 | widest the focus line label gets; the title wraps to 2 lines, then ellipsis |
 | `size/pile-action-min-width` | 72 | narrowest a pile action button gets; below 4 of these the bar folds into one "Arrange" menu button |
 | `size/pile-action-bar-height` | 56 | the glass pile action bar; the pile starts this much (plus `spacing/sm`) lower |
+| `size/splash-mark` | 216 | the logo mark on the splash, centred on the whole screen (not the safe area). The native splash uses the same size: 216 pt on iOS, 216 dp on Android, and a 288 dp Android 12 icon with the mark in its 192 dp circle |
 
 ## Radii
 

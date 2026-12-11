@@ -117,6 +117,35 @@ abstract final class AppMotion {
   static const rearrangeJigglePeriod = Duration(milliseconds: 260);
   static const rearrangeJiggleDegrees = 1.5;
 
+  static const splashHoldMin = Duration(milliseconds: 600);
+  static const splashHoldMax = Duration(milliseconds: 1200);
+  static const splashExit = Duration(milliseconds: 900);
+  static const Duration splashGrow = emphasized;
+  static const Curve splashGrowCurve = emphasizedCurve;
+  static const splashTintDelay = Duration(milliseconds: 120);
+  static const splashTint = Duration(milliseconds: 160);
+  static const Duration splashBackground = emphasized;
+  static const Curve splashBackgroundCurve = standardCurve;
+  static const splashRiseDelay = Duration(milliseconds: 120);
+  static const splashRiseStagger = Duration(milliseconds: 16);
+  static const splashRiseMaxStagger = Duration(milliseconds: 96);
+  static const splashRise = 160.0;
+  static const Duration splashRiseFade = quick;
+  static const Curve splashRiseFadeCurve = enterCurve;
+  static const splashLandAt = Duration(milliseconds: 400);
+  static const splashLandBounce = 4.0;
+  static const splashLandWobble = 0.15;
+  static const splashChromeDelay = Duration(milliseconds: 450);
+  static const Duration splashChrome = standard;
+  static const Curve splashChromeCurve = enterCurve;
+  static const Duration splashLogoFade = quick;
+  static const Curve splashLogoFadeCurve = exitCurve;
+  static const Duration splashReduced = standard;
+  static const Curve splashReducedCurve = standardCurve;
+
+  static const Duration coverFade = quick;
+  static const Curve coverFadeCurve = standardCurve;
+
   static const springSoft = SpringDescription(
     mass: 1,
     stiffness: 180,

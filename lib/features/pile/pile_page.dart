@@ -1,3 +1,7 @@
+import 'package:book_shelved/core/design_system/brand/brand_mark.dart';
+import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
+import 'package:book_shelved/core/design_system/spine/book_spine.dart';
+import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
@@ -15,6 +19,11 @@ import 'package:book_shelved/features/pile/widgets/pile_action_bar.dart';
 import 'package:book_shelved/features/pile/widgets/pile_add_button.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
+import 'package:book_shelved/features/splash/splash_cubit.dart';
+import 'package:book_shelved/features/splash/splash_overlay.dart';
+import 'package:book_shelved/features/splash/splash_painter.dart';
+import 'package:book_shelved/features/splash/splash_reveal.dart';
+import 'package:book_shelved/features/splash/splash_scope.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -46,11 +55,76 @@ class _PileScreenState extends State<_PileScreen>
   late final _drag = DeskDrag(vsync: this, pile: context.read());
   late final _flight = PileFlight(vsync: this);
   OverlayEntry? _layer;
+  SplashCubit? _splash;
+  SplashReveal? _reveal;
+  bool _readied = false;
 
   @override
   void initState() {
     super.initState();
     _drag.hidden.addListener(_toggleLayer);
+    final splash = SplashScope.maybeOf(context);
+    if (splash != null && splash.state != SplashStage.done) {
+      _splash = splash;
+      _reveal = SplashReveal(vsync: this);
+    }
+  }
+
+  static bool _loaded(PileState state) => switch (state.status) {
+    PileStatus.loading => false,
+    PileStatus.failure => true,
+    PileStatus.ready => state.deskLoaded,
+  };
+
+  Future<void> _precacheThenReady(PileState state) async {
+    final splash = _splash;
+    if (splash == null || _readied) return;
+    _readied = true;
+    final onDevice = <Future<void>>[];
+    for (final book in state.desk) {
+      final loading = CoverThumbnail.precache(
+        context,
+        width: AppSizes.deskCover,
+        coverUrl: book.coverUrl,
+        coverPath: book.coverPath,
+      );
+      if (book.coverPath == null) {
+        loading.ignore();
+      } else {
+        onDevice.add(loading);
+      }
+    }
+    await Future.wait(onDevice);
+    splash.ready();
+  }
+
+  List<SplashTarget>? _splashTargets(RenderBox overlay) {
+    final state = context.read<PileCubit>().state;
+    if (state.status != PileStatus.ready || state.scattered) return null;
+    if (state.pile.isEmpty) return const [];
+    final poses = _flight.report?.call();
+    final pile = _drag.pileKey.currentContext?.findRenderObject();
+    if (poses == null || pile is! RenderBox || !pile.hasSize) return null;
+    final baseLength = SpineMetrics.baseLengthFor(
+      MediaQuery.sizeOf(context).width,
+    );
+    final screen = Offset.zero & overlay.size;
+    final targets = <SplashTarget>[];
+    for (final book in state.pile.take(BrandMark.bookCount)) {
+      final pose = poses[book.id];
+      if (pose == null) break;
+      final center = overlay.globalToLocal(pile.localToGlobal(pose.center));
+      if (!screen.contains(center)) break;
+      targets.add(
+        SplashTarget(
+          center: center,
+          size: SpineMetrics.size(book, baseLength: baseLength),
+          angle: pose.angle,
+          spine: BookSpine.painterFor(context, book, age: state.ageOf(book)),
+        ),
+      );
+    }
+    return targets;
   }
 
   void _toggleLayer() {
@@ -75,6 +149,7 @@ class _PileScreenState extends State<_PileScreen>
     _removeLayer();
     _drag.dispose();
     _flight.dispose();
+    _reveal?.dispose();
     super.dispose();
   }
 
@@ -82,29 +157,70 @@ class _PileScreenState extends State<_PileScreen>
   Widget build(BuildContext context) {
     final spacing = AppSpacing.of(context);
     final margin = EdgeInsets.symmetric(horizontal: spacing.screenMargin);
-    final screen = Scaffold(
-      floatingActionButton: const PileAddButton(),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: margin.copyWith(top: spacing.lg, bottom: spacing.lg),
-              child: const PileHeader(),
-            ),
-            Padding(padding: margin, child: const Desk()),
-            Expanded(
-              child: KeyedSubtree(key: _drag.pileKey, child: const _PileBody()),
-            ),
-          ],
-        ),
+    final body = SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: margin.copyWith(top: spacing.lg, bottom: spacing.lg),
+            child: const SplashChrome(child: PileHeader()),
+          ),
+          Padding(
+            padding: margin,
+            child: const SplashChrome(child: Desk()),
+          ),
+          Expanded(
+            child: KeyedSubtree(key: _drag.pileKey, child: const _PileBody()),
+          ),
+        ],
       ),
     );
-    return DeskDragScope(
+    Widget scaffold(Color? background) => Scaffold(
+      backgroundColor: background,
+      floatingActionButton: const SplashChrome(child: PileAddButton()),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      body: body,
+    );
+    final reveal = _reveal;
+    final splash = _splash;
+    final page = DeskDragScope(
       drag: _drag,
-      child: PileFlightScope(flight: _flight, child: screen),
+      child: PileFlightScope(
+        flight: _flight,
+        child: reveal == null
+            ? scaffold(null)
+            : ListenableBuilder(
+                listenable: reveal,
+                builder: (context, _) {
+                  final colors = AppColors.of(context);
+                  return scaffold(
+                    Color.lerp(
+                      colors.brandCi,
+                      colors.bgCanvas,
+                      reveal.background,
+                    ),
+                  );
+                },
+              ),
+      ),
+    );
+    if (reveal == null || splash == null) return page;
+    return BlocListener<PileCubit, PileState>(
+      listenWhen: (_, state) => !_readied && _loaded(state),
+      listener: (_, state) => _precacheThenReady(state).ignore(),
+      child: Stack(
+        children: [
+          SplashRevealScope(reveal: reveal, child: page),
+          Positioned.fill(
+            child: SplashOverlay(
+              splash: splash,
+              reveal: reveal,
+              targets: _splashTargets,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -139,7 +255,7 @@ class _PileBody extends StatelessWidget {
             top: spacing.sm,
             left: spacing.screenMargin,
             right: spacing.screenMargin,
-            child: _Actions(state: state),
+            child: SplashChrome(child: _Actions(state: state)),
           ),
         ],
       ),
@@ -247,27 +363,29 @@ class _Message extends StatelessWidget {
     final colors = AppColors.of(context);
     final typography = AppTypography.of(context);
     final spacing = AppSpacing.of(context);
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: spacing.xxl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: spacing.sm,
-          children: [
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: typography.bookTitle.copyWith(color: colors.textPrimary),
-            ),
-            if (body case final body?)
+    return SplashChrome(
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: spacing.xxl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: spacing.sm,
+            children: [
               Text(
-                body,
+                title,
                 textAlign: TextAlign.center,
-                style: typography.bodySecondary.copyWith(
-                  color: colors.textSecondary,
-                ),
+                style: typography.bookTitle.copyWith(color: colors.textPrimary),
               ),
-          ],
+              if (body case final body?)
+                Text(
+                  body,
+                  textAlign: TextAlign.center,
+                  style: typography.bodySecondary.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

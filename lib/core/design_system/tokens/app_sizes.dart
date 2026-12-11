@@ -14,4 +14,5 @@ abstract final class AppSizes {
   static const focusLabelMaxWidth = 220.0;
   static const pileActionMinWidth = 72.0;
   static const pileActionBarHeight = 56.0;
+  static const splashMark = 216.0;
 }

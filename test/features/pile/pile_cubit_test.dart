@@ -119,7 +119,10 @@ void main() {
     build: build,
     act: (_) => desk.add([_book('a', status: BookStatus.reading)]),
     expect: () => [
-      PileState(desk: [_book('a', status: BookStatus.reading)]),
+      PileState(
+        desk: [_book('a', status: BookStatus.reading)],
+        deskLoaded: true,
+      ),
     ],
   );
 
@@ -144,12 +147,14 @@ void main() {
         asOf: _now,
         pile: [_book('a'), _book('b')],
         desk: [_book('c', status: BookStatus.reading)],
+        deskLoaded: true,
       ),
       PileState(
         status: PileStatus.ready,
         asOf: _now,
         pile: [_book('b')],
         desk: [_book('c', status: BookStatus.reading)],
+        deskLoaded: true,
       ),
     ],
   );

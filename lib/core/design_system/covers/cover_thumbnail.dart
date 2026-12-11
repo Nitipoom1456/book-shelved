@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
+import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -47,6 +48,21 @@ class CoverThumbnail extends StatelessWidget {
     };
   }
 
+  static Widget _fadeIn(
+    BuildContext context,
+    Widget child,
+    int? frame,
+    bool wasSynchronouslyLoaded,
+  ) {
+    if (wasSynchronouslyLoaded) return child;
+    return AnimatedOpacity(
+      opacity: frame == null ? 0 : 1,
+      duration: AppMotion.coverFade,
+      curve: AppMotion.coverFadeCurve,
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final placeholder = ColoredBox(color: SpineColors.coverlessFor(seed));
@@ -55,7 +71,18 @@ class CoverThumbnail extends StatelessWidget {
     final provider = _provider(context, width, coverUrl, coverPath);
     final image = provider == null
         ? placeholder
-        : Image(image: provider, fit: BoxFit.cover, errorBuilder: failed);
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              placeholder,
+              Image(
+                image: provider,
+                fit: BoxFit.cover,
+                errorBuilder: failed,
+                frameBuilder: _fadeIn,
+              ),
+            ],
+          );
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.of(context).sm),
       child: SizedBox(

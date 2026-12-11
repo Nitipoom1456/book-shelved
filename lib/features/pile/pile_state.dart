@@ -13,6 +13,7 @@ class PileState extends Equatable {
     this.status = PileStatus.loading,
     this.pile = const [],
     this.desk = const [],
+    this.deskLoaded = false,
     this.asOf,
     this.landing,
     this.scatter = const {},
@@ -25,6 +26,7 @@ class PileState extends Equatable {
   final PileStatus status;
   final List<Book> pile;
   final List<Book> desk;
+  final bool deskLoaded;
   final DateTime? asOf;
   final String? landing;
   final Map<String, ScatterPosition> scatter;
@@ -75,6 +77,7 @@ class PileState extends Equatable {
     PileStatus? status,
     List<Book>? pile,
     List<Book>? desk,
+    bool? deskLoaded,
     DateTime? asOf,
     String? Function()? landing,
     Map<String, ScatterPosition>? scatter,
@@ -86,6 +89,7 @@ class PileState extends Equatable {
     status: status ?? this.status,
     pile: pile ?? this.pile,
     desk: desk ?? this.desk,
+    deskLoaded: deskLoaded ?? this.deskLoaded,
     asOf: asOf ?? this.asOf,
     landing: landing == null ? this.landing : landing(),
     scatter: scatter ?? this.scatter,
@@ -100,6 +104,7 @@ class PileState extends Equatable {
     status,
     pile,
     desk,
+    deskLoaded,
     asOf,
     landing,
     scatter,

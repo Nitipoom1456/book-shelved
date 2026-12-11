@@ -195,6 +195,26 @@ Default, Shuffle and gathering a book off the floor move every book from where i
 
 In code: `AppMotion.arrange*`, `AppMotion.rearrange*`, `PileFlight`, `PileFlightLayer`, `PileActionBar`.
 
+### 10. Splash: the logo's pile grows into your pile
+
+The native splash and the first Flutter frame look the same: `color/brand/ci` with the mark in `color/brand/on-ci`, `size/splash-mark` wide, centred on the whole screen. Light and dark are the same. Design: YEY-65 on the Claude Design canvas.
+
+| Property | Value |
+| -- | -- |
+| Hold | at least 600 ms, at most 1.2 s, counted from app start. It ends at 600 ms once the pile and the desk have loaded and the desk covers stored on the device are precached (`CoverThumbnail.precache`), or at 1.2 s whatever is left. Network covers start loading at the same time but are never waited for: `NetworkImage` has no disk cache, so they would hold every cold start to 1.2 s. Spines paint their colour, never an image, so the pile itself waits for nothing. |
+| Grow | 0–400 ms, `emphasized`. The 4 logo books become the top 4 spines: book 4 (the top one) → the top spine … book 1 → the 4th. Each morphs its rect (centre, length, thickness, corners) and turns from 0 to the spine's rest pose. The page block goes from 12.6 px to 10 px and closes its gap. |
+| Colour | 120–280 ms, linear. `color/brand/on-ci` → the spine's colour, aging included; the page block → `spine/page-block`. The headband, bottom edge, dust and shadow fade in with it. |
+| Background | 0–400 ms, `standard`: `color/brand/ci` → `color/bg/canvas` (`night/950` in dark). |
+| Rest of the pile | from 120 ms, 16 ms apart top-down, at most 96 ms of stagger. Each spine rises 160 px on `springSoft` and fades in over `quick`, `enter`. |
+| Landing | at 400 ms the logo books hand over to the real spines. The pile dips with a `springBouncy` impulse that peaks at 4 px and sways with a `springWobble` nudge at 15 % of the new-book one (≈ 0.9 px). No haptic. |
+| Chrome | 450–700 ms, `enter`: header, desk, action bar, focus label, add button, the empty state. |
+| Done | 900 ms. The splash is gone and touches reach the pile; before that they are ignored. The focus grow starts now. |
+| Fewer books | 1–3 books: the top logo books grow into the spines there are, the others fade out (`quick`, `exit`). An empty pile fades all 4 out. |
+| Cross-fade | reduce motion, a scattered pile, a pile that failed or hasn't loaded at 1.2 s: the splash fades out over the ready page, `standard`, `standard` curve. |
+| Covers | a desk cover that arrives after the hold fades in over its placeholder, `quick`, `standard` curve (`AppMotion.coverFade`). A cover already in the cache shows at once. |
+
+In code: `AppMotion.splash*`, `AppMotion.coverFade*`, `SplashCubit` (hold), `SplashTimeline` (every track above as a function of time), `SplashReveal`, `SplashOverlay`, `SplashPainter`, `BrandMark`. The native splash comes from `flutter_native_splash.yaml`; its images are drawn by `BrandMarkPainter` with `flutter test tool/render_splash_marks.dart`, then `dart run flutter_native_splash:create`.
+
 ## Checking motion in code
 
 - Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.
