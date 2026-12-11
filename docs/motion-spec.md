@@ -213,7 +213,7 @@ The native splash and the first Flutter frame look the same: `color/brand/ci` wi
 | Cross-fade | reduce motion, a scattered pile, a pile that failed or hasn't loaded at 1.2 s: the splash fades out over the ready page, `standard`, `standard` curve. |
 | Covers | a desk cover that arrives after the hold fades in over its placeholder, `quick`, `standard` curve (`AppMotion.coverFade`). A cover already in the cache shows at once. |
 
-In code: `AppMotion.splash*`, `AppMotion.coverFade*`, `SplashCubit` (hold), `SplashTimeline` (every track above as a function of time), `SplashReveal`, `SplashOverlay`, `SplashPainter`, `BrandMark`. The native splash comes from `flutter_native_splash.yaml`; its images are drawn by `BrandMarkPainter` with `flutter test tool/render_splash_marks.dart`, then `dart run flutter_native_splash:create`.
+In code: `AppMotion.splash*`, `AppMotion.coverFade*`, `SplashCubit` (hold), `SplashTimeline` (every track above as a function of time), `SplashReveal`, `SplashOverlay`, `SplashPainter`, `BrandMark`. The native splash comes from `flutter_native_splash.yaml`; its images are drawn by `BrandMarkPainter` with `flutter test tool/render_brand_images.dart` (also run by `make icons`), then `dart run flutter_native_splash:create`; it re-indents `ios/Runner/Info.plist` and adds `UIStatusBarHidden`, so revert that file.
 
 ## Checking motion in code
 

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="1024" height="1024">
+ <g fill="#E0703A" transform="translate(12.0 12.0) scale(0.8)">
+  <g transform="translate(-6.00 -0.25)">
+    <g id="book1"><rect x="22.00" y="77.00" width="65.60" height="13" rx="2.4"/><rect x="89.00" y="77.80" width="7" height="11.4" rx="1.6"/></g>
+    <g id="book2"><rect x="27.00" y="61.50" width="57.60" height="13" rx="2.4"/><rect x="86.00" y="62.30" width="7" height="11.4" rx="1.6"/></g>
+    <g id="book3"><rect x="38.00" y="46.00" width="63.60" height="13" rx="2.4"/><rect x="103.00" y="46.80" width="7" height="11.4" rx="1.6"/></g>
+    <g id="book4"><rect x="25.00" y="30.50" width="59.60" height="13" rx="2.4"/><rect x="86.00" y="31.30" width="7" height="11.4" rx="1.6"/></g>
+  </g>
+ </g>
+</svg>
