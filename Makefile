@@ -11,7 +11,7 @@ BRANCH = $(shell git branch --show-current)
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup gen schema format format-check analyze test check run run-demo devices emulator apk reset-app goldens clean
+.PHONY: help setup gen schema format format-check analyze test check run run-demo devices emulator apk reset-app goldens icons clean
 
 help:
 	$(info make setup         flutter pub get, also generates l10n)
@@ -29,6 +29,7 @@ help:
 	$(info make apk           build a debug APK)
 	$(info make reset-app     wipe the app data on the Android device)
 	$(info make goldens       regenerate goldens on ubuntu through CI)
+	$(info make icons         render the brand images and generate the app icons for iOS and Android)
 	$(info make clean         flutter clean)
 	$(info Pick a device with DEVICE=id, for example make run DEVICE=emulator-5554)
 	$(info run, run-demo and apk read dart defines such as GOOGLE_BOOKS_API_KEY from config/dev.json when it exists)
@@ -77,6 +78,11 @@ reset-app:
 goldens:
 	gh workflow run update-goldens.yaml --ref $(BRANCH)
 	$(info When the run finishes: gh run download -n goldens, then commit the images)
+
+icons:
+	$(FLUTTER) test tool/render_brand_images.dart
+	$(DART) run flutter_launcher_icons
+	perl -pi -e "s/(GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = )AppIcon;/\$$1YES;/" ios/Runner.xcodeproj/project.pbxproj
 
 clean:
 	$(FLUTTER) clean

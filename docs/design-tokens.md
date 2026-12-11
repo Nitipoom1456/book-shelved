@@ -85,6 +85,21 @@ The brand color (CI) of the logo, the app icon and the splash. Both tokens are t
 
 Logo and graphics only. `brand/on-ci` on `brand/ci` is about 3:1, enough for a large mark but not for text, so never put small text on the brand color. Buttons and UI accents use `color/accent/primary`.
 
+#### App icon
+
+The icon is the logo mark, the same symbol as the native splash. `make icons` draws every image below with `BrandMarkPainter` (`tool/render_brand_images.dart`) into `assets/icon/`, next to an SVG of each, then generates the platform icons from `flutter_launcher_icons.yaml`.
+
+| Image | Canvas | Mark | Fill |
+| -- | -- | -- | -- |
+| iOS | 1024, full bleed `color/brand/ci`, no alpha | 80 % of the canvas, centred (the 120 viewBox at `translate(12, 12) scale(0.8)`) | `color/brand/on-ci` |
+| iOS dark (18+) | 1024, transparent: iOS draws its dark backdrop | as iOS | `color/brand/ci` |
+| iOS tinted (18+) | 1024, transparent | as iOS | white: iOS tints by luminance |
+| Android foreground | 108 dp, transparent | 73 dp, centred (`translate(17.5, 17.5) scale(0.6083)`), every point within 32.3 dp of the centre, inside the 33 dp safe circle | `color/brand/on-ci` |
+| Android background | 108 dp | | `color/brand/ci` |
+| Android monochrome (13+) | as the foreground | as the foreground | black: Android themes it |
+
+Android before 8 uses the iOS image. `flutter_launcher_icons` 0.14 rewrites `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` in the Xcode project to `AppIcon`; `make icons` sets it back to `YES`.
+
 ### Contrast (WCAG 2.1)
 
 | Pair | Light | Dark |

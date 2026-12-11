@@ -1,0 +1,18 @@
+flutter_launcher_icons:
+  image_path: assets/icon/ios.png
+  android: true
+  adaptive_icon_background: "#E0703A"
+  adaptive_icon_foreground: assets/icon/android_foreground.png
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: assets/icon/android_monochrome.png
+  ios: true
+  remove_alpha_ios: true
+  background_color_ios: "#E0703A"
+  image_path_ios_dark_transparent: assets/icon/ios_dark.png
+  image_path_ios_tinted_grayscale: assets/icon/ios_tinted.png
+  web:
+    generate: false
+  windows:
+    generate: false
+  macos:
+    generate: false
