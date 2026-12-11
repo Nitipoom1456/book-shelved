@@ -26,10 +26,26 @@ class BookSpine extends StatelessWidget {
   static String semanticLabel(Book book) =>
       [book.title, ...book.authors].join(', ');
 
+  static BoundSpinePainter painterFor(
+    BuildContext context,
+    Book book, {
+    double age = 0,
+  }) {
+    final colors = AppColors.of(context);
+    return BoundSpinePainter(
+      cover: SpineColors.of(book),
+      pageBlock: colors.spinePageBlock,
+      radius: AppRadii.of(context).xs,
+      age: age,
+      pageAged: colors.spinePageAged,
+      dust: colors.spineDust,
+      dustSeed: StableSeed.hash(book.id, salt: dustSalt),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final radius = AppRadii.of(context).xs;
-    final colors = AppColors.of(context);
     return Semantics(
       container: true,
       image: true,
@@ -44,15 +60,7 @@ class BookSpine extends StatelessWidget {
           ),
           child: CustomPaint(
             size: SpineMetrics.size(book, baseLength: baseLength),
-            painter: BoundSpinePainter(
-              cover: SpineColors.of(book),
-              pageBlock: colors.spinePageBlock,
-              radius: radius,
-              age: age,
-              pageAged: colors.spinePageAged,
-              dust: colors.spineDust,
-              dustSeed: StableSeed.hash(book.id, salt: dustSalt),
-            ),
+            painter: painterFor(context, book, age: age),
           ),
         ),
       ),
@@ -139,11 +147,11 @@ class BoundSpinePainter extends CustomPainter {
         ),
         Paint()..color = agedPageBlock,
       );
-    _paintDust(canvas, size);
+    paintDust(canvas, size);
     canvas.restore();
   }
 
-  void _paintDust(Canvas canvas, Size size) {
+  void paintDust(Canvas canvas, Size size) {
     final dust = this.dust;
     final specks = dustSpecks;
     if (dust == null || specks == 0) return;

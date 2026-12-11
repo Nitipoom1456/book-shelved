@@ -21,6 +21,7 @@ import 'package:book_shelved/features/pile/scatter/scatter_layout.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_pose.dart';
 import 'package:book_shelved/features/pile/widgets/focus_label.dart';
 import 'package:book_shelved/features/pile/widgets/pile_spine.dart';
+import 'package:book_shelved/features/splash/splash_reveal.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
@@ -91,6 +92,8 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
   final _gaps = <String, _Gap>{};
   late List<_Row> _rows = _rowsOf(widget.books);
   PileFlight? _flight;
+  SplashReveal? _reveal;
+  bool _splashLanded = false;
   late final _wiggle = AnimationController(
     vsync: this,
     duration: AppMotion.rearrangeJigglePeriod,
@@ -110,7 +113,29 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     super.didChangeDependencies();
     _flight?.detach(_poses);
     _flight = PileFlightScope.maybeOf(context)?..report = _poses;
+    final reveal = SplashRevealScope.maybeOf(context);
+    if (reveal != _reveal) {
+      _reveal?.removeListener(_revealed);
+      _reveal = reveal?..addListener(_revealed);
+    }
     _wiggleWhileRearranging();
+  }
+
+  bool get _revealing => _reveal?.done == false;
+
+  void _revealed() {
+    final reveal = _reveal!;
+    if (reveal.done) {
+      reveal.removeListener(_revealed);
+      setState(() {});
+      return;
+    }
+    if (_splashLanded || !reveal.landed || !reveal.timeline.grows) return;
+    _splashLanded = true;
+    _sway.nudge(
+      row: 0,
+      impulse: AppMotion.landingWobbleImpulse * AppMotion.splashLandWobble,
+    );
   }
 
   void _wiggleWhileRearranging() {
@@ -480,6 +505,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
       gap.controller.dispose();
     }
     _flight?.detach(_poses);
+    _reveal?.removeListener(_revealed);
     _wiggle.dispose();
     _sway.dispose();
     _scroll?.dispose();
@@ -503,7 +529,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
           layout,
           scroll,
           sway: sway,
-          focus: calm ? null : _focused,
+          focus: calm || _revealing ? null : _focused,
         );
         return Stack(
           children: [
@@ -523,10 +549,12 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
               ),
             if (!widget.rearranging)
               Positioned.fill(
-                child: FocusLabel(
-                  focus: _focused,
-                  daysOf: widget.daysOf,
-                  lifted: DeskDragScope.maybeOf(context)?.hidden,
+                child: SplashChrome(
+                  child: FocusLabel(
+                    focus: _focused,
+                    daysOf: widget.daysOf,
+                    lifted: DeskDragScope.maybeOf(context)?.hidden,
+                  ),
                 ),
               ),
           ],
@@ -635,19 +663,22 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
             findChildIndexCallback: (key) =>
                 key is ValueKey<String> ? indexByKey[key.value] : null,
             itemBuilder: (context, index) => switch (rows[index]) {
-              (:final book, gap: null) => _Landed(
+              (:final book, gap: null) => SplashRise(
                 key: _keyOf(rows[index]),
-                landing: landing,
-                below: landing == null ? -1 : index - landingRow,
-                restRotation: SpineRestPose.of(book.id).rotation,
-                child: PileSpine(
-                  book: book,
-                  baseLength: baseLength,
-                  age: widget.ageOf(book),
-                  sway: sway,
-                  row: index,
-                  count: rows.length,
-                  focus: focus,
+                row: index,
+                child: _Landed(
+                  landing: landing,
+                  below: landing == null ? -1 : index - landingRow,
+                  restRotation: SpineRestPose.of(book.id).rotation,
+                  child: PileSpine(
+                    book: book,
+                    baseLength: baseLength,
+                    age: widget.ageOf(book),
+                    sway: sway,
+                    row: index,
+                    count: rows.length,
+                    focus: focus,
+                  ),
                 ),
               ),
               _ => SizedBox.shrink(key: _keyOf(rows[index])),
@@ -766,7 +797,6 @@ class _Landed extends StatelessWidget {
     required this.below,
     required this.restRotation,
     required this.child,
-    super.key,
   });
 
   static const _resting = AlwaysStoppedAnimation<double>(0);

@@ -29,7 +29,7 @@ class PileCubit extends Cubit<PileState> {
     _subscriptions = [
       _books.watchPile(_pileId).listen(_pileChanged, onError: _failed),
       _books.watchDesk().listen(
-        (desk) => emit(state.copyWith(desk: desk)),
+        (desk) => emit(state.copyWith(desk: desk, deskLoaded: true)),
         onError: _failed,
       ),
       _piles.watchScatter(_pileId).listen(_scatterChanged, onError: _failed),
