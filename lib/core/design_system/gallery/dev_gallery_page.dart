@@ -193,6 +193,8 @@ class _Colors extends StatelessWidget {
       'color/accent/primary': c.accentPrimary,
       'color/accent/pickle': c.accentPickle,
       'color/state/danger': c.stateDanger,
+      'color/brand/ci': c.brandCi,
+      'color/brand/on-ci': c.brandOnCi,
     };
     return Wrap(
       spacing: spacing.md,

@@ -43,6 +43,8 @@ void main() {
       'color/accent/primary',
       'color/accent/pickle',
       'color/state/danger',
+      'color/brand/ci',
+      'color/brand/on-ci',
       'Display/Hero number',
       'Display/Title',
       'Heading/Book title',

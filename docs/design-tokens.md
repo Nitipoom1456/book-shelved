@@ -1,12 +1,12 @@
 # Design tokens
 
-The visual language of Book Shelved: a warm paper desk, ink type, one tangerine accent, and covers that bring their own color. Figma (`📕 Foundations` page) and `lib/core/design_system/` use the same token names.
+The visual language of Gong Book: a warm paper desk, ink type, one tangerine accent, and covers that bring their own color. The [Gong Book Design System](https://claude.ai/artifact/QtWim6LT7nduyD2V4Xt8G1) and `lib/core/design_system/` use the same token names.
 
-Rows marked **new** are not in Figma yet and must be added there under the same name.
+This file is the source of truth for values in code. The Design System is where people look at and edit the tokens; a change there reaches this file and the code through a sync ticket.
 
 ## Moodboard
 
-What each reference teaches. The image shots go on the Figma `Moodboard` frame.
+What each reference teaches. The image shots are on the `Moodboard` frame of the Figma archive.
 
 | Slot | Reference | What it teaches |
 | -- | -- | -- |
@@ -21,7 +21,7 @@ What each reference teaches. The image shots go on the Figma `Moodboard` frame.
 
 ## Color
 
-Primitives live in the `Primitives` collection with no scopes. Semantic tokens alias them. Light and dark are two collections, `Color · Light` and `Color · Dark`, because the Figma Starter plan allows one mode per collection. In code they are two instances of the same `ThemeExtension`.
+Semantic tokens alias primitives. In code, light and dark are two instances of the same `ThemeExtension` (`AppColors.light` and `AppColors.dark`).
 
 ### Primitives
 
@@ -41,19 +41,19 @@ Primitives live in the `Primitives` collection with no scopes. Semantic tokens a
 | `tangerine/300` | `#F2A57E` |
 | `pickle/500` | `#8BA35A` |
 | `pickle/300` | `#B9CC8C` |
-| `brick/500` **new** | `#B23A2A` |
-| `brick/300` **new** | `#EF8A74` |
+| `brick/500` | `#B23A2A` |
+| `brick/300` | `#EF8A74` |
 | `glass/light` | `#FFFFFF` at 55 % |
 | `glass/dark` | `#26231F` at 55 % |
 | `glass-edge/light` | `#FFFFFF` at 70 % |
 | `glass-edge/dark` | `#FFFFFF` at 12 % |
-| `glass-solid/light` **new** | `#FBF8F3` at 92 % |
-| `glass-solid/dark` **new** | `#26231F` at 92 % |
-| `scrim/light` **new** | `#1C1A17` at 40 % |
-| `scrim/dark` **new** | `#0F0E0C` at 60 % |
-| `paper/aged` **new** | `#E2CC98` |
-| `dust/light` **new** | `#6E675D` at 45 % |
-| `dust/dark` **new** | `#E6DCCB` at 30 % |
+| `glass-solid/light` | `#FBF8F3` at 92 % |
+| `glass-solid/dark` | `#26231F` at 92 % |
+| `scrim/light` | `#1C1A17` at 40 % |
+| `scrim/dark` | `#0F0E0C` at 60 % |
+| `paper/aged` | `#E2CC98` |
+| `dust/light` | `#6E675D` at 45 % |
+| `dust/dark` | `#E6DCCB` at 30 % |
 
 ### Semantic
 
@@ -62,17 +62,28 @@ Primitives live in the `Primitives` collection with no scopes. Semantic tokens a
 | `color/bg/canvas` | `paper/50` | `night/950` | screen background |
 | `color/bg/surface` | `paper/100` | `night/900` | cards, desk, inputs |
 | `color/bg/glass` | `glass/light` | `glass/dark` | glass tint over a blur |
-| `color/bg/glass-solid` **new** | `glass-solid/light` | `glass-solid/dark` | glass without blur (fallback) |
-| `color/bg/scrim` **new** | `scrim/light` | `scrim/dark` | behind sheets and dialogs |
+| `color/bg/glass-solid` | `glass-solid/light` | `glass-solid/dark` | glass without blur (fallback) |
+| `color/bg/scrim` | `scrim/light` | `scrim/dark` | behind sheets and dialogs |
 | `color/border/subtle` | `paper/200` | `night/800` | dividers, empty desk slot (dashed) |
 | `color/border/glass` | `glass-edge/light` | `glass-edge/dark` | 1 px edge on glass |
 | `color/text/primary` | `ink/900` | `paper/50` | titles, body |
 | `color/text/secondary` | `ink/500` | `ink/300` | metadata, captions |
-| `color/text/tertiary` **new** | `ink/300` | `ink/500` | disabled and placeholder only |
-| `color/text/on-accent` **new** | `ink/900` | `ink/900` | text and icons on an accent fill |
+| `color/text/tertiary` | `ink/300` | `ink/500` | disabled and placeholder only |
+| `color/text/on-accent` | `ink/900` | `ink/900` | text and icons on an accent fill |
 | `color/accent/primary` | `tangerine/500` | `tangerine/300` | primary button, add button, desk hover |
 | `color/accent/pickle` | `pickle/500` | `pickle/300` | "finished" and success moments |
-| `color/state/danger` **new** | `brick/500` | `brick/300` | errors, destructive actions |
+| `color/state/danger` | `brick/500` | `brick/300` | errors, destructive actions |
+
+### Brand
+
+The brand color (CI) of the logo, the app icon and the splash. Both tokens are the same in light and dark.
+
+| Token | Light | Dark | Use |
+| -- | -- | -- | -- |
+| `color/brand/ci` | `tangerine/500` | `tangerine/500` | brand fill: app icon, splash background, logo plate |
+| `color/brand/on-ci` | `paper/50` | `paper/50` | the logo mark on `color/brand/ci` |
+
+Logo and graphics only. `brand/on-ci` on `brand/ci` is about 3:1, enough for a large mark but not for text, so never put small text on the brand color. Buttons and UI accents use `color/accent/primary`.
 
 ### Contrast (WCAG 2.1)
 
@@ -84,6 +95,7 @@ Primitives live in the `Primitives` collection with no scopes. Semantic tokens a
 | text/on-accent on accent/primary | 5.4 | 8.7 |
 | state/danger on bg/canvas | 5.6 | 7.9 |
 | text/tertiary on bg/canvas | 2.6 | 3.5 |
+| brand/on-ci on brand/ci (graphics) | 3.0 | 3.0 |
 
 `text/tertiary` fails AA on purpose: use it only for disabled text and placeholders, never for information. White on `tangerine/500` is only 3.0, which is why `text/on-accent` is ink in both modes.
 
@@ -96,8 +108,8 @@ The parts of a spine that are not the cover do come from tokens:
 | Token | Light | Dark | Use |
 | -- | -- | -- | -- |
 | `color/spine/page-block` | `paper/100` | `paper/100` | page block on the right end; also what an aged cover fades toward |
-| `color/spine/page-aged` **new** | `paper/aged` | `paper/aged` | page block of a fully aged book |
-| `color/spine/dust` **new** | `dust/light` | `dust/dark` | dust specks and film on an aged spine |
+| `color/spine/page-aged` | `paper/aged` | `paper/aged` | page block of a fully aged book |
+| `color/spine/dust` | `dust/light` | `dust/dark` | dust specks and film on an aged spine |
 
 ## Typography
 
@@ -133,7 +145,7 @@ Thai rules:
 
 Screen side margin is `spacing/xl`.
 
-## Sizes **new**
+## Sizes
 
 Fixed component sizes. They live on `AppSizes` and do not change with theme or text scale.
 
@@ -147,24 +159,24 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/cover-desk` | 56 | cover in a desk slot (2:3, so 84 tall) |
 | `size/dash` | 6 long, 4 gap | dashed outline of an empty desk slot |
 | `size/hairline` | 1 | dashed outlines, the floor line under the pile |
-| `size/cover-detail` **new** | 200 | cover on the book detail page (2:3, so 300 tall) |
-| `size/drop-target-border` **new** | 2 | desk border while a dragged spine hovers over it |
-| `size/focus-label-max-width` **new** | 220 | widest the focus line label gets; the title wraps to 2 lines, then ellipsis |
-| `size/pile-action-min-width` **new** | 72 | narrowest a pile action button gets; below 4 of these the bar folds into one "Arrange" menu button |
-| `size/pile-action-bar-height` **new** | 56 | the glass pile action bar; the pile starts this much (plus `spacing/sm`) lower |
+| `size/cover-detail` | 200 | cover on the book detail page (2:3, so 300 tall) |
+| `size/drop-target-border` | 2 | desk border while a dragged spine hovers over it |
+| `size/focus-label-max-width` | 220 | widest the focus line label gets; the title wraps to 2 lines, then ellipsis |
+| `size/pile-action-min-width` | 72 | narrowest a pile action button gets; below 4 of these the bar folds into one "Arrange" menu button |
+| `size/pile-action-bar-height` | 56 | the glass pile action bar; the pile starts this much (plus `spacing/sm`) lower |
 
 ## Radii
 
 | Token | Value | Use |
 | -- | -- | -- |
-| `radius/xs` **new** | 4 | spine ends |
+| `radius/xs` | 4 | spine ends |
 | `radius/sm` | 8 | chips, small covers, desk cards |
 | `radius/md` | 16 | glass label, inputs, detail cover |
 | `radius/lg` | 24 | desk, cards |
 | `radius/xl` | 32 | sheets (top corners) |
 | `radius/full` | 999 | pills, add button |
 
-## Elevation **new**
+## Elevation
 
 Shadows are warm ink, never pure black on light. In dark mode shadows barely show, so glass edges do the separating.
 
@@ -174,7 +186,7 @@ Shadows are warm ink, never pure black on light. In dark mode shadows barely sho
 | `elevation/mid` | y 4, blur 12, `ink/900` 12 % | y 4, blur 12, black 40 % | desk, height chip, add button |
 | `elevation/high` | y 12, blur 32, `ink/900` 18 % | y 12, blur 32, black 50 % | lifted spine while dragging (`Spine/Lift`) |
 
-Blur values are Figma blur. In Flutter, `BoxShadow.blurRadius` takes the same number.
+Blur values are the design blur radius. In Flutter, `BoxShadow.blurRadius` takes the same number.
 
 ## Glass surface
 
@@ -182,9 +194,9 @@ Blur values are Figma blur. In Flutter, `BoxShadow.blurRadius` takes the same nu
 
 | Property | Full (`GlassQuality.blur`) | Fallback (`GlassQuality.solid`) |
 | -- | -- | -- |
-| Background | backdrop blur, Figma 24 = `ImageFilter.blur` sigma 12 | none |
+| Background | backdrop blur 24 = `ImageFilter.blur` sigma 12 | none |
 | Tint | `color/bg/glass` | `color/bg/glass-solid` |
-| Color tint **new** | optional: a color (the book's spine color on the detail page) blended at 24 % over the tint | same |
+| Color tint | optional: a color (the book's spine color on the detail page) blended at 24 % over the tint | same |
 | Border | 1 px `color/border/glass`, can be left out for full-screen glass | same |
 | Noise | monochrome grain at 4 % opacity, 128 px tile | none |
 | Shadow | none | `elevation/low` |
@@ -202,9 +214,9 @@ Blur values are Figma blur. In Flutter, `BoxShadow.blurRadius` takes the same nu
 | Title | never on the spine |
 | Ends | `radius/xs` |
 | Shadow | `elevation/low` at rest, so white covers and the page block still read against `color/bg/canvas`. `elevation/high` when lifted. |
-| Aging **new** | grows with dong age (`purchasedAt`, else `addedAt`): clean for 30 days, fully aged at 2 years, eased out so it changes faster early. At full age: the cover fades 35 % toward `color/spine/page-block`, the page block becomes `color/spine/page-aged`, and 40 dust specks (radius 0.4–1 px, seeded by book id) sit in the top 3 px under a 1.5 px dust film at 60 % of `color/spine/dust`. Pile spines only. |
+| Aging | grows with dong age (`purchasedAt`, else `addedAt`): clean for 30 days, fully aged at 2 years, eased out so it changes faster early. At full age: the cover fades 35 % toward `color/spine/page-block`, the page block becomes `color/spine/page-aged`, and 40 dust specks (radius 0.4–1 px, seeded by book id) sit in the top 3 px under a 1.5 px dust film at 60 % of `color/spine/dust`. Pile spines only. |
 
-Four looks to compare (Figma studies to follow on the `📱 Screens` page, next to the `Spine` component):
+Four looks that were compared:
 
 | Variant | Look |
 | -- | -- |
