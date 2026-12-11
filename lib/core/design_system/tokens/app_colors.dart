@@ -97,6 +97,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.spinePageBlock,
     required this.spinePageAged,
     required this.spineDust,
+    required this.brandCi,
+    required this.brandOnCi,
   });
 
   static const light = AppColors(
@@ -117,6 +119,8 @@ class AppColors extends ThemeExtension<AppColors> {
     spinePageBlock: _paper100,
     spinePageAged: _paperAged,
     spineDust: _dustLight,
+    brandCi: _tangerine500,
+    brandOnCi: _paper50,
   );
 
   static const dark = AppColors(
@@ -137,6 +141,8 @@ class AppColors extends ThemeExtension<AppColors> {
     spinePageBlock: _paper100,
     spinePageAged: _paperAged,
     spineDust: _dustDark,
+    brandCi: _tangerine500,
+    brandOnCi: _paper50,
   );
 
   static AppColors of(BuildContext context) =>
@@ -159,6 +165,8 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color spinePageBlock;
   final Color spinePageAged;
   final Color spineDust;
+  final Color brandCi;
+  final Color brandOnCi;
 
   @override
   AppColors copyWith({
@@ -179,6 +187,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? spinePageBlock,
     Color? spinePageAged,
     Color? spineDust,
+    Color? brandCi,
+    Color? brandOnCi,
   }) => AppColors(
     bgCanvas: bgCanvas ?? this.bgCanvas,
     bgSurface: bgSurface ?? this.bgSurface,
@@ -197,6 +207,8 @@ class AppColors extends ThemeExtension<AppColors> {
     spinePageBlock: spinePageBlock ?? this.spinePageBlock,
     spinePageAged: spinePageAged ?? this.spinePageAged,
     spineDust: spineDust ?? this.spineDust,
+    brandCi: brandCi ?? this.brandCi,
+    brandOnCi: brandOnCi ?? this.brandOnCi,
   );
 
   @override
@@ -221,6 +233,8 @@ class AppColors extends ThemeExtension<AppColors> {
       spinePageBlock: mix(spinePageBlock, other.spinePageBlock),
       spinePageAged: mix(spinePageAged, other.spinePageAged),
       spineDust: mix(spineDust, other.spineDust),
+      brandCi: mix(brandCi, other.brandCi),
+      brandOnCi: mix(brandOnCi, other.brandOnCi),
     );
   }
 }

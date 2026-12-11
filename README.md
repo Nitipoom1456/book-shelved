@@ -1,8 +1,10 @@
-# Book Shelved
+# Gong Book (กองบุ๊ค)
 
 [![CI](https://github.com/Nitipoom1456/book-shelved/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/Nitipoom1456/book-shelved/actions/workflows/ci.yaml)
 
 Your unread books ("กองดอง") as a real, wobbly pile of generated spines. Pull a book onto the desk to read it; finish it and it leaves the pile.
+
+The name: กอง (gong) is the pile, and the gong is the celebration when you finish a book. The app was called Book Shelved until December 2026, which is why the repo and the Dart package are still named `book-shelved` / `book_shelved`.
 
 ## Requirements
 
@@ -33,7 +35,7 @@ The design system gallery shows every token and the glass surface in light and d
 flutter run --route=/dev/gallery
 ```
 
-Token values come from `docs/design-tokens.md` and `docs/motion-spec.md`. Fonts are Fraunces and Anuphan, both under the SIL Open Font License (`assets/fonts/`).
+Token values come from `docs/design-tokens.md` and `docs/motion-spec.md`, which mirror the [Gong Book Design System](https://claude.ai/artifact/QtWim6LT7nduyD2V4Xt8G1) in Claude Design. Fonts are Fraunces and Anuphan, both under the SIL Open Font License (`assets/fonts/`).
 
 ## Check
 

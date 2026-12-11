@@ -4,7 +4,7 @@ import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-Map<String, Color> _byFigmaName(AppColors c) => {
+Map<String, Color> _byTokenName(AppColors c) => {
   'color/bg/canvas': c.bgCanvas,
   'color/bg/surface': c.bgSurface,
   'color/bg/glass': c.bgGlass,
@@ -22,6 +22,8 @@ Map<String, Color> _byFigmaName(AppColors c) => {
   'color/spine/page-block': c.spinePageBlock,
   'color/spine/page-aged': c.spinePageAged,
   'color/spine/dust': c.spineDust,
+  'color/brand/ci': c.brandCi,
+  'color/brand/on-ci': c.brandOnCi,
 };
 
 const _light = {
@@ -42,6 +44,8 @@ const _light = {
   'color/spine/page-block': (0xF3EDE3, 1.0),
   'color/spine/page-aged': (0xE2CC98, 1.0),
   'color/spine/dust': (0x6E675D, 0.45),
+  'color/brand/ci': (0xE0703A, 1.0),
+  'color/brand/on-ci': (0xFBF8F3, 1.0),
 };
 
 const _dark = {
@@ -62,6 +66,8 @@ const _dark = {
   'color/spine/page-block': (0xF3EDE3, 1.0),
   'color/spine/page-aged': (0xE2CC98, 1.0),
   'color/spine/dust': (0xE6DCCB, 0.30),
+  'color/brand/ci': (0xE0703A, 1.0),
+  'color/brand/on-ci': (0xFBF8F3, 1.0),
 };
 
 double _luminance(Color c) {
@@ -77,7 +83,7 @@ double _contrast(Color a, Color b) {
 }
 
 void _expectMatches(AppColors colors, Map<String, (int, double)> expected) {
-  final actual = _byFigmaName(colors);
+  final actual = _byTokenName(colors);
   expect(actual.keys, unorderedEquals(expected.keys));
   for (final MapEntry(key: name, value: (rgb, alpha)) in expected.entries) {
     final color = actual[name]!;
@@ -115,6 +121,15 @@ void main() {
     });
   }
 
+  test('the brand mark meets the 3:1 contrast for graphics in both modes', () {
+    for (final colors in [AppColors.light, AppColors.dark]) {
+      expect(
+        _contrast(colors.brandOnCi, colors.brandCi),
+        greaterThanOrEqualTo(3),
+      );
+    }
+  });
+
   test('copyWith replaces only the given color', () {
     final changed = AppColors.light.copyWith(accentPrimary: Colors.blue);
 
@@ -125,10 +140,10 @@ void main() {
 
   test('lerp blends every color between light and dark', () {
     final half = AppColors.light.lerp(AppColors.dark, 0.5);
-    final light = _byFigmaName(AppColors.light);
-    final dark = _byFigmaName(AppColors.dark);
+    final light = _byTokenName(AppColors.light);
+    final dark = _byTokenName(AppColors.dark);
 
-    _byFigmaName(half).forEach((name, color) {
+    _byTokenName(half).forEach((name, color) {
       expect(color, Color.lerp(light[name], dark[name], 0.5), reason: name);
     });
   });

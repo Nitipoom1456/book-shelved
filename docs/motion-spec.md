@@ -1,6 +1,6 @@
 # Motion spec
 
-How every motion in Book Shelved behaves, written as numbers so code can match it. `AppMotion` in `lib/core/design_system/` mirrors the token names below one to one. Feature code uses the tokens, never raw durations, curves or springs.
+How every motion in Gong Book behaves, written as numbers so code can match it. `AppMotion` in `lib/core/design_system/` mirrors the token names below one to one. Feature code uses the tokens, never raw durations, curves or springs.
 
 Physics moments use fake physics: `SpringSimulation` driven by an `AnimationController`, not a physics engine. Smash (moment 8) is the one exception: it runs forge2d for the books on screen.
 

@@ -1,11 +1,15 @@
-# Book Shelved — agent guide
+# Gong Book — agent guide
  
 Flutter app that shows your unread books ("กองดอง", Thai slang for books you bought but never read) as a real, wobbly **pile** of generated spines. Pull a book onto the **desk** to read it; finish it and it leaves the pile. The pile gets shorter over time — that is the core loop.
+
+The app is **Gong Book**, in Thai **กองบุ๊ค**: กอง (gong) is the pile, and the gong is the celebration when you finish a book. It was called Book Shelved until 2026-12-11; the repo keeps that name.
  
 This is a **portfolio + learning** project. Code quality, motion quality, and tests matter more than feature count.
  
-- Linear project: **Book Shelved** (`P-YEY-1`), team `YEY`
-- Figma: https://www.figma.com/design/sqrZoZIrV3fOPkLPvdKZnJ
+- Linear project: **Gong Book** (`P-YEY-1`), team `YEY`
+- Design System (Claude Design): https://claude.ai/artifact/QtWim6LT7nduyD2V4Xt8G1
+- Design canvas (Claude Design): https://claude.ai/artifact/BPpkLEUhhVwZmtzsdHuMNX
+- Figma, read-only archive of the early designs: https://www.figma.com/design/sqrZoZIrV3fOPkLPvdKZnJ
  
 ## How to work in this repo
  
@@ -22,7 +26,7 @@ The owner switches between a Mac and a Windows PC, often mid-ticket. Push before
 - Windows: run shell commands in Git Bash, and put Flutter's `bin` on its `PATH` if `flutter` is missing. There is no Python, so script with perl, sed or Dart. Pass commit messages through a heredoc (`git commit -F -`); PowerShell here-strings break them.
 
 ### Picking a ticket
-1. Use the Linear MCP: list issues in project `Book Shelved` with label **`Agent-ready`**, status `Todo` or `Backlog`.
+1. Use the Linear MCP: list issues in project `Gong Book` with label **`Agent-ready`**, status `Todo` or `Backlog`.
 2. Pick the highest-priority issue whose **blockers are all Done**. Never start a blocked ticket.
 3. Tickets labelled `Design` are the human's by default. Take one when it blocks other work (the owner agreed to this on 2026-12-10), and say so under **Decisions** in the PR.
 4. Move the issue to **In Progress** and work on the branch name Linear gives (`gitBranchName`), branched from an up-to-date `main`. Set the status by its ID from `list_issue_statuses`: Linear ignores a status name without an error.
@@ -37,7 +41,7 @@ The owner switches between a Mac and a Windows PC, often mid-ticket. Push before
 - If you had to make a decision the ticket didn't cover, write it in the PR description under **Decisions**.
  
 ### When something is unclear
-Prefer the ticket, then this file, then the repo docs, then the Figma file. If they disagree or none of them answers, stop and comment on the Linear issue with the question instead of guessing on anything hard to undo.
+Prefer the ticket, then this file, then the repo docs, then the Design System and Design canvas. If they disagree or none of them answers, stop and comment on the Linear issue with the question instead of guessing on anything hard to undo.
  
 ## Product rules (don't break these)
  
@@ -51,6 +55,8 @@ Prefer the ticket, then this file, then the repo docs, then the Figma file. If t
 - **Free vs paid:** never hardcode limits. Ask `EntitlementService` (YEY-32). Free = local only, 1 dong + 1 wish pile, 50 / 30 books per pile, preset themes, seasonal themes in season. Paid = one-time **lifetime** purchase. Never block adding a book: over the cap it rolls onto the floor.
 - **Spine:** color from the cover's dominant color, thickness from page count, **no title on the spine**. The focus line label shows the title.
 - **Add book:** Google Books search or ISBN scan → confirm sheet (price THB, purchase date, pile). Manual fallback: only title is required.
+- **Finishing a book rings the gong** (YEY-72): sound, haptic and a celebration. It is the app's signature reward.
+- **Notifications are local** (YEY-68): scheduled on the device, asked for at first launch, with per-type settings, caps and quiet hours. Server push is paid and comes later (YEY-74).
 - **Language:** TH/EN, EN default. Thai titles must render correctly everywhere.
  
 ## Architecture
@@ -75,10 +81,12 @@ lib/
  
 ## Design system rules
  
+- **UI work (screens, widgets, motion, theming) loads the `taste` skill before writing code.** The skill is installed in the owner's local Claude Code, not in claude.ai. If you can't find it, say so in the PR and carry on with this file's rules.
 - Never use raw colors, sizes, durations, or curves in feature code. Use the tokens in `core/design_system` (`AppColors`, `AppTypography`, `AppSpacing`, `AppRadii`, `AppElevation`, `AppSizes`, `AppMotion`).
-- Token names mirror the Figma variables: `color/bg/canvas`, `color/text/primary`, `spacing/lg`, `radius/md`, etc. Light and dark values are in the Figma collections `Color · Light` and `Color · Dark`.
-- `docs/design-tokens.md` and `docs/motion-spec.md` are the source of truth for values. The Figma MCP is on the Starter plan and runs out of calls fast, so read the docs first and reach for Figma only for what they lack.
-- A token you add goes into `docs/design-tokens.md` marked **new**, meaning it still has to be added to Figma. List those under **Decisions** in the PR, along with any screen designed without a Figma frame.
+- Token names are the same in the Design System, the docs and code: `color/bg/canvas`, `color/text/primary`, `spacing/lg`, `radius/md`, etc.
+- Code reads `docs/design-tokens.md` and `docs/motion-spec.md`: they are the source of truth for values. The Design System is where people look at and edit the design; a change there reaches the code through a sync ticket. Figma is a read-only archive, so don't design or look up values there.
+- A token you add goes into `docs/design-tokens.md` and under **Decisions** in the PR, so it can be synced into the Design System. Also list there any screen designed without a frame on the Design canvas.
+- `color/brand/ci` and `color/brand/on-ci` are for the logo, the splash and brand graphics only (about 3:1), never for small text.
 - Fonts: **Fraunces** (display, numbers, book titles) + **Anuphan** (UI text, Thai + Latin).
 - Glass = `GlassSurface` widget only. It must support the no-blur fallback via `GlassQuality`.
 - Spine colors come from data (book covers), not tokens. That's the one allowed exception.
