@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:book_shelved/app.dart';
 import 'package:book_shelved/core/data/book.dart';
@@ -20,16 +21,32 @@ import '../pile/pile_test_kit.dart';
 
 const _frame = Duration(milliseconds: 16);
 
+class _MockHttpClient extends Mock implements HttpClient;
+
+class _NetworkThatNeverAnswers extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    final client = _MockHttpClient();
+    when(() => client.getUrl(any()))
+        .thenAnswer((_) => Completer<HttpClientRequest>().future);
+    return client;
+  }
+}
+
 Future<void> _launch(
   WidgetTester tester,
   SplashCubit splash, {
   List<Book>? pile,
   Stream<List<Book>>? pileStream,
   List<ScatterPosition> scatter = const [],
+  List<Book> desk = const [],
 }) async {
-  await tester.binding.setSurfaceSize(phone);
-  addTearDown(() => tester.binding.setSurfaceSize(null));
+  tester.view
+    ..physicalSize = phone * 3
+    ..devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
   final deps = AppDependencies();
+  when(deps.books.watchDesk).thenAnswer((_) => Stream.value(desk));
   when(() => deps.books.watchPile(any()))
       .thenAnswer((_) => pileStream ?? Stream.value(pile ?? pileBooks(8)));
   when(() => deps.piles.watchScatter(any()))
@@ -152,6 +169,34 @@ void main() {
     expect(_reveal(tester).timeline.grows, isFalse);
     await _play(tester, AppMotion.splashReduced + _frame);
     expect(splash.state, SplashStage.done);
+  });
+
+  testWidgets('a desk cover still on the network does not hold the splash', (
+    tester,
+  ) async {
+    registerFallbackValue(Uri());
+    final previous = HttpOverrides.current;
+    HttpOverrides.global = _NetworkThatNeverAnswers();
+    addTearDown(() => HttpOverrides.global = previous);
+    final splash = SplashCubit();
+    await _launch(
+      tester,
+      splash,
+      desk: [
+        Book(
+          id: 'reading',
+          title: 'On the desk',
+          authors: const ['Someone'],
+          status: BookStatus.reading,
+          pileId: Pile.defaultId,
+          addedAt: DateTime.utc(2026, 12, 10),
+          coverUrl: 'https://covers.example/reading.jpg',
+        ),
+      ],
+    );
+
+    await tester.pump(AppMotion.splashHoldMin);
+    expect(splash.state, SplashStage.leaving);
   });
 
   testWidgets('a short pile grows only the logo books it has', (tester) async {

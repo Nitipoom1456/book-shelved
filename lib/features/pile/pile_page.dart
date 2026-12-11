@@ -80,15 +80,21 @@ class _PileScreenState extends State<_PileScreen>
     final splash = _splash;
     if (splash == null || _readied) return;
     _readied = true;
-    await Future.wait([
-      for (final book in state.desk)
-        CoverThumbnail.precache(
-          context,
-          width: AppSizes.deskCover,
-          coverUrl: book.coverUrl,
-          coverPath: book.coverPath,
-        ),
-    ]);
+    final onDevice = <Future<void>>[];
+    for (final book in state.desk) {
+      final loading = CoverThumbnail.precache(
+        context,
+        width: AppSizes.deskCover,
+        coverUrl: book.coverUrl,
+        coverPath: book.coverPath,
+      );
+      if (book.coverPath == null) {
+        loading.ignore();
+      } else {
+        onDevice.add(loading);
+      }
+    }
+    await Future.wait(onDevice);
     splash.ready();
   }
 
