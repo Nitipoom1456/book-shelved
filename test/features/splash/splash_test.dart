@@ -11,7 +11,9 @@ import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/pile/widgets/pile_add_button.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
 import 'package:book_shelved/features/splash/splash_overlay.dart';
+import 'package:book_shelved/features/splash/splash_painter.dart';
 import 'package:book_shelved/features/splash/splash_reveal.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -120,6 +122,30 @@ void main() {
     expect(splash.state, SplashStage.done);
     expect(_cover, findsNothing);
     expect(_chromeOpacity(tester), 1);
+  });
+
+  testWidgets('the status bar keeps the native splash icons until the '
+      'background turns', (tester) async {
+    Brightness? icons() => tester
+        .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+          find.descendant(
+            of: find.byType(SplashOverlay),
+            matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+          ),
+        )
+        .value
+        .statusBarIconBrightness;
+    final splash = SplashCubit();
+    await _launch(tester, splash);
+    await tester.pump();
+    expect(icons(), Brightness.light);
+
+    await tester.pump(AppMotion.splashHoldMin);
+    await _play(tester, AppMotion.instant);
+    expect(icons(), Brightness.light);
+
+    await _play(tester, AppMotion.splashBackground - AppMotion.instant);
+    expect(icons(), Brightness.dark);
   });
 
   testWidgets('the exit plays once', (tester) async {
@@ -237,6 +263,36 @@ void main() {
     await tester.pump();
 
     expect(_reveal(tester).timeline.grows, isFalse);
+  });
+
+  testWidgets('in dark mode the splash is the same and fades to the night', (
+    tester,
+  ) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final splash = SplashCubit();
+    await _launch(tester, splash);
+    await tester.pump(AppMotion.splashHoldMin);
+    await tester.pump();
+
+    final painter = tester.widget<CustomPaint>(
+      find.descendant(
+        of: find.byType(SplashOverlay),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    expect(
+      painter.painter,
+      isA<SplashPainter>()
+          .having((it) => it.background, 'background', AppColors.dark.brandCi)
+          .having((it) => it.mark, 'mark', AppColors.dark.brandOnCi),
+    );
+    expect(AppColors.dark.brandCi, AppColors.light.brandCi);
+    expect(_background(tester), AppColors.dark.brandCi);
+
+    await _play(tester, AppMotion.splashExit);
+    expect(splash.state, SplashStage.done);
+    expect(_background(tester), AppColors.dark.bgCanvas);
   });
 
   testWidgets('reduce motion cross-fades', (tester) async {

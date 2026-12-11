@@ -40,5 +40,6 @@ Emulator numbers only compare builds on the same machine. Real devices still nee
 Recorded on the same emulator (`adb shell screenrecord`) and on the iPhone 16 Pro simulator (`xcrun simctl io booted recordVideo`, debug build).
 
 - **Android 12+.** At first the system splash icon faded out and the Flutter mark faded back in: the mark disappeared for about 150 ms. `MainActivity` now removes the system splash view without its exit animation (`setOnExitAnimationListener { it.remove() }`). The mark then stays still from the native splash to the Flutter one.
+- **Android 12+ status bar.** The system splash shows white status bar icons, and the app window showed dark ones from its first frame, so the icons flipped at the handoff. While it holds, the Flutter splash now asks for the same icons as the native splash (`SystemBars.onBrand`: white on Android, the theme's on iOS). It switches to the theme's icons halfway through the background fade (`SystemBars.onCanvas`).
 - **iOS.** The mark stays still from the launch screen to the Flutter splash. Frames from that span differ only by video noise: PSNR 45–65 dB against the first launch-screen frame.
 - **Android 11 and older** (the `launch_background` window background) isn't recorded yet. No emulator image for it is installed here.
