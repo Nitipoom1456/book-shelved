@@ -3,7 +3,7 @@ DART ?= dart
 ADB ?= adb
 DEVICE ?=
 EMULATOR ?= medium_phone
-APP_ID := dev.nitipoom.book_shelved
+APP_ID := com.filloft.gongbook
 DEVICE_FLAG := $(if $(DEVICE),-d $(DEVICE),)
 DEFINES ?= config/dev.json
 DEFINES_FLAG := $(if $(wildcard $(DEFINES)),--dart-define-from-file=$(DEFINES),)

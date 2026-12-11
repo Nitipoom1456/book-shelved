@@ -6,12 +6,17 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>th</string>
+	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Book Shelved uses the camera to scan the barcode on a book and to take cover photos.</string>
+	<string>Gong Book uses the camera to scan the barcode on a book and to take cover photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Book Shelved lets you pick a cover photo from your library.</string>
+	<string>Gong Book lets you pick a cover photo from your library.</string>
 	<key>CFBundleDisplayName</key>
-	<string>Book Shelved</string>
+	<string>Gong Book</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -19,7 +24,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>book_shelved</string>
+	<string>gong_book</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

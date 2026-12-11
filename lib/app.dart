@@ -33,6 +33,7 @@ class _AppState extends State<App> {
   Widget build(BuildContext context) {
     final app = MaterialApp.router(
       routerConfig: _router,
+      onGenerateTitle: (context) => context.l10n.appName,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       builder: (context, child) =>

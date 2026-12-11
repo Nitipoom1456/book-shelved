@@ -1,5 +1,6 @@
 {
   "@@locale": "th",
+  "appName": "กองบุ๊ค",
   "pileTitle": "กองดอง",
   "addBookTitle": "เพิ่มหนังสือ",
   "addBookSearchHint": "ชื่อเรื่อง ผู้แต่ง หรือ ISBN",
