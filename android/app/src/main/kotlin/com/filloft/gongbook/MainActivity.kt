@@ -1,4 +1,4 @@
-package dev.nitipoom.book_shelved
+package com.filloft.gongbook
 
 import io.flutter.embedding.android.FlutterActivity
 

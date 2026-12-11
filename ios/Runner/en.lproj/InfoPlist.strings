@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Gong Book";
+"NSCameraUsageDescription" = "Gong Book uses the camera to scan the barcode on a book and to take cover photos.";
+"NSPhotoLibraryUsageDescription" = "Gong Book lets you pick a cover photo from your library.";

@@ -34,4 +34,16 @@ void main() {
 
     expect(find.text('YOUR PILE'), findsOneWidget);
   });
+
+  testWidgets('English device names the app Gong Book', (tester) async {
+    await _pumpWithDeviceLocales(tester, const [Locale('en', 'US')]);
+
+    expect(tester.widget<Title>(find.byType(Title)).title, 'Gong Book');
+  });
+
+  testWidgets('Thai device names the app in Thai', (tester) async {
+    await _pumpWithDeviceLocales(tester, const [Locale('th', 'TH')]);
+
+    expect(tester.widget<Title>(find.byType(Title)).title, 'กองบุ๊ค');
+  });
 }

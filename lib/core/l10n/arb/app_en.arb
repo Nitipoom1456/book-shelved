@@ -1,5 +1,9 @@
 {
   "@@locale": "en",
+  "appName": "Gong Book",
+  "@appName": {
+    "description": "Name of the app, shown by the system in the app switcher."
+  },
   "pileTitle": "Your pile",
   "@pileTitle": {
     "description": "Title of the pile screen, which lists unread books."
