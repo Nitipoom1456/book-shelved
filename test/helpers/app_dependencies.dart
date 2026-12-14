@@ -5,6 +5,8 @@ import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
+import 'package:book_shelved/core/entitlement/entitlement_service.dart';
+import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -65,6 +67,7 @@ class AppDependencies {
   final catalog = MockBookCatalog();
   final covers = MockCoverPhotoStore();
   final spineColors = MockSpineColorService();
+  final entitlements = LocalEntitlementService();
 
   List<RepositoryProvider<Object>> get providers => [
     RepositoryProvider<BookRepository>.value(value: books),
@@ -72,6 +75,7 @@ class AppDependencies {
     RepositoryProvider<BookCatalog>.value(value: catalog),
     RepositoryProvider<CoverPhotoStore>.value(value: covers),
     RepositoryProvider<SpineColorService>.value(value: spineColors),
+    RepositoryProvider<EntitlementService>.value(value: entitlements),
   ];
 
   NewBook get savedBook =>

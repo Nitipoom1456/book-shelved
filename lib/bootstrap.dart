@@ -10,6 +10,8 @@ import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
+import 'package:book_shelved/core/entitlement/entitlement_service.dart';
+import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart';
@@ -44,6 +46,9 @@ Future<void> bootstrap({
         ),
         RepositoryProvider<CoverPhotoStore>.value(
           value: ImagePickerCoverPhotoStore(),
+        ),
+        RepositoryProvider<EntitlementService>.value(
+          value: LocalEntitlementService.fromEnvironment(),
         ),
       ],
     ),
