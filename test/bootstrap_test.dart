@@ -9,6 +9,9 @@ import 'package:book_shelved/core/data/demo/demo_library.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
+import 'package:book_shelved/core/entitlement/entitlement.dart';
+import 'package:book_shelved/core/entitlement/entitlement_service.dart';
+import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -48,18 +51,27 @@ void main() {
     expect(find.byType(App), findsOneWidget);
   });
 
-  bootstrapTest('bootstrap provides the repositories and the book catalog', (
-    tester,
-  ) async {
-    await bootstrapAndReadBooks(tester, seedDemoData: false);
+  bootstrapTest(
+    'bootstrap provides the repositories, the book catalog and entitlements',
+    (tester) async {
+      await bootstrapAndReadBooks(tester, seedDemoData: false);
 
-    final context = tester.element(find.byType(PilePage));
-    expect(context.read<BookRepository>(), isNotNull);
-    expect(context.read<PileRepository>(), isNotNull);
-    expect(context.read<BookCatalog>(), isA<GoogleBooksCatalog>());
-    expect(context.read<SpineColorService>(), isNotNull);
-    expect(context.read<CoverPhotoStore>(), isA<ImagePickerCoverPhotoStore>());
-  });
+      final context = tester.element(find.byType(PilePage));
+      expect(context.read<BookRepository>(), isNotNull);
+      expect(context.read<PileRepository>(), isNotNull);
+      expect(context.read<BookCatalog>(), isA<GoogleBooksCatalog>());
+      expect(context.read<SpineColorService>(), isNotNull);
+      expect(
+        context.read<CoverPhotoStore>(),
+        isA<ImagePickerCoverPhotoStore>(),
+      );
+      expect(
+        context.read<EntitlementService>(),
+        isA<LocalEntitlementService>(),
+      );
+      expect(context.read<EntitlementService>().current, Entitlement.free);
+    },
+  );
 
   bootstrapTest('bootstrap seeds demo data when asked', (tester) async {
     final books = await bootstrapAndReadBooks(tester, seedDemoData: true);
