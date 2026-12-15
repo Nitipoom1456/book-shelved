@@ -100,8 +100,6 @@ void main() {
   test('keepOnly downloads missing covers and deletes the rest', () async {
     final covers = await open();
     await covers.bytesOf(_other);
-    File('${folder.path}/left-over.part').writeAsBytesSync([1]);
-
     await covers.keepOnly({_url});
 
     expect(covers.isKept(_url), isTrue);
@@ -109,6 +107,36 @@ void main() {
     expect(folder.listSync().map((entry) => entry.uri.pathSegments.last), [
       FileCoverCache.nameOf(_url),
     ]);
+  });
+
+  test('a left-over partial download is cleared on open', () async {
+    File('${folder.path}/left-over.part').writeAsBytesSync([1]);
+
+    await open();
+
+    expect(folder.listSync(), isEmpty);
+  });
+
+  test('keepOnly shares a download already in progress', () async {
+    final answer = Completer<http.Response>();
+    final covers = await FileCoverCache.open(
+      MockClient((request) {
+        requests.add(request.url);
+        return answer.future;
+      }),
+      folder: folder,
+    );
+
+    final shown = covers.bytesOf(_url);
+    await pumpEventQueue();
+    final keeping = covers.keepOnly({_url});
+    await pumpEventQueue();
+    answer.complete(http.Response.bytes(_png, 200));
+
+    expect(await shown, _png);
+    await keeping;
+    expect(covers.isKept(_url), isTrue);
+    expect(requests, hasLength(1));
   });
 
   testWidgets('serves a kept cover as an image', (tester) async {

@@ -20,15 +20,20 @@ class FileCoverCache implements CoverCache {
         folder ??
         Directory('${(await getApplicationSupportDirectory()).path}/covers');
     await covers.create(recursive: true);
-    final kept = await covers
-        .list()
-        .where((entry) => entry is File && !entry.path.endsWith(_partial))
-        .map((entry) => entry.uri.pathSegments.last)
-        .toSet();
+    final kept = <String>{};
+    await for (final entry in covers.list()) {
+      if (entry is! File) continue;
+      if (entry.path.endsWith(_partial)) {
+        await _delete(entry);
+      } else {
+        kept.add(entry.uri.pathSegments.last);
+      }
+    }
     return FileCoverCache._(covers, client, kept);
   }
 
   static const _partial = '.part';
+  static const timeout = Duration(seconds: 20);
 
   final Directory _folder;
   final http.Client _client;
@@ -62,6 +67,7 @@ class FileCoverCache implements CoverCache {
     await for (final entry in _folder.list()) {
       final name = entry.uri.pathSegments.last;
       if (entry is! File || wanted.contains(name)) continue;
+      if (name.endsWith(_partial)) continue;
       _kept.remove(name);
       await _delete(entry);
     }
@@ -90,7 +96,7 @@ class FileCoverCache implements CoverCache {
   Future<Uint8List?> _fetch(String url) async {
     final http.Response response;
     try {
-      response = await _client.get(Uri.parse(url));
+      response = await _client.get(Uri.parse(url)).timeout(timeout);
     } on Exception {
       return null;
     }
