@@ -5,9 +5,9 @@ import 'package:book_shelved/core/design_system/themes/background_painter.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _duskRose = Color(0x8CC96A7A);
-const _duskAmber = Color(0x59E0A35A);
-const _duskTeal = Color(0x733E7F8C);
+const _duskRose = Color(0x40C96A7A);
+const _duskAmber = Color(0x33E0A35A);
+const _duskTeal = Color(0x403E7F8C);
 const _rainWindowLow = Color(0xFF1B262E);
 const _rainStreak = Color(0xFFCFE0EA);
 const _lampGlow = Color(0x38F2B66B);
@@ -107,10 +107,7 @@ final class RainBackground extends BackgroundPainter {
   }
 
   @override
-  List<Color> tones(AppColors colors) => [
-    colors.bgCanvas,
-    _over(_rainStreak.withValues(alpha: 0.2), _rainWindowLow),
-  ];
+  List<Color> tones(AppColors colors) => [colors.bgCanvas, _rainWindowLow];
 }
 
 final class CozyLibraryBackground extends BackgroundPainter {
@@ -154,7 +151,7 @@ final class CozyLibraryBackground extends BackgroundPainter {
   @override
   List<Color> tones(AppColors colors) => [
     colors.bgCanvas,
-    _over(_lampDust.withValues(alpha: 0.45), _over(_lampGlow, colors.bgCanvas)),
+    _over(_lampGlow, colors.bgCanvas),
   ];
 }
 
@@ -195,7 +192,7 @@ final class ChristmasBackground extends BackgroundPainter {
   }
 
   void _paintLights(Canvas canvas, Size size, double seconds) {
-    final top = size.height * 0.02;
+    final top = size.height * 0.07;
     final sag = size.height * 0.03;
     Offset at(double t) => Offset(t * size.width, top + sag * sin(pi * t));
     final wire = Path()..moveTo(0, top);
@@ -216,8 +213,5 @@ final class ChristmasBackground extends BackgroundPainter {
   }
 
   @override
-  List<Color> tones(AppColors colors) => [
-    colors.bgCanvas,
-    _over(_snow.withValues(alpha: 0.8), colors.bgCanvas),
-  ];
+  List<Color> tones(AppColors colors) => [colors.bgCanvas];
 }

@@ -5,6 +5,7 @@ const _paper100 = Color(0xFFF3EDE3);
 const _paper200 = Color(0xFFE6DCCB);
 const _ink900 = Color(0xFF1C1A17);
 const _ink500 = Color(0xFF6E675D);
+const _ink200 = Color(0xFFB8B0A4);
 const _ink300 = Color(0xFFA39B8F);
 const _night950 = Color(0xFF0F0E0C);
 const _night900 = Color(0xFF1A1815);
@@ -172,6 +173,7 @@ class AppColors extends ThemeExtension<AppColors> {
         borderSubtle: border,
         bgGlass: surface.withValues(alpha: _glassDark.a),
         bgGlassSolid: surface.withValues(alpha: _glassSolidDark.a),
+        textSecondary: _ink200,
       );
 
   static AppColors of(BuildContext context) =>

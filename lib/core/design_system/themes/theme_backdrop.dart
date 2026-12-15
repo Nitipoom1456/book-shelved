@@ -49,6 +49,7 @@ class _ThemeBackdropState extends State<ThemeBackdrop>
   void _refresh() {
     _calm =
         widget.still ||
+        !(ModalRoute.of(context)?.isCurrent ?? true) ||
         MediaQuery.disableAnimationsOf(context) ||
         GlassQualityScope.of(context) != GlassQuality.blur;
     _prepare();
