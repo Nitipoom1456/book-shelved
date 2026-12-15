@@ -12,6 +12,8 @@ import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
+import 'package:book_shelved/core/design_system/glass/auto_glass_quality.dart';
+import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:book_shelved/core/notifications/notification_scheduler.dart';
@@ -28,6 +30,7 @@ import 'package:material_ui/material_ui.dart';
 
 const _loadDemoData = bool.fromEnvironment('LOAD_DEMO_DATA');
 const _googleBooksApiKey = String.fromEnvironment('GOOGLE_BOOKS_API_KEY');
+const _glassQuality = String.fromEnvironment('GLASS_QUALITY');
 
 Future<void> bootstrap({
   AppDatabase? database,
@@ -50,6 +53,7 @@ Future<void> bootstrap({
   runApp(
     App(
       splash: splash,
+      glassQuality: _glass(splash),
       repositories: [
         RepositoryProvider<BookRepository>.value(value: books),
         RepositoryProvider<PileRepository>.value(value: piles),
@@ -70,4 +74,21 @@ Future<void> bootstrap({
       ],
     ),
   );
+}
+
+ValueListenable<GlassQuality> _glass(SplashCubit splash) {
+  if (GlassQuality.values.asNameMap()[_glassQuality] case final forced?) {
+    return ValueNotifier(forced);
+  }
+  final refreshRate =
+      PlatformDispatcher.instance.implicitView?.display.refreshRate ?? 60;
+  final auto = AutoGlassQuality(FrameBudget.forRefreshRate(refreshRate));
+  if (!kDebugMode) {
+    unawaited(
+      splash.stream
+          .firstWhere((stage) => stage == SplashStage.done)
+          .then((_) => auto.watch()),
+    );
+  }
+  return auto;
 }

@@ -218,7 +218,7 @@ void main() {
       await tester.pumpWidget(
         App(
           repositories: AppDependencies().providers,
-          glassQuality: GlassQuality.solid,
+          glassQuality: ValueNotifier(GlassQuality.solid),
         ),
       );
       await tester.pumpAndSettle();
