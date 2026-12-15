@@ -89,7 +89,9 @@ class _ThemeTile extends StatelessWidget {
                       fit: StackFit.expand,
                       children: [
                         Theme(
-                          data: theme.data(Theme.of(context).brightness),
+                          data: theme.data(
+                            MediaQuery.platformBrightnessOf(context),
+                          ),
                           child: ThemeBackdrop(still: !selected),
                         ),
                         if (locked)

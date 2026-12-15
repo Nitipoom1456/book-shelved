@@ -4,6 +4,7 @@ ADB ?= adb
 DEVICE ?=
 EMULATOR ?= medium_phone
 GLASS ?= blur
+THEME ?=
 APP_ID := com.filloft.gongbook
 DEVICE_FLAG := $(if $(DEVICE),-d $(DEVICE),)
 DEFINES ?= config/dev.json
@@ -25,7 +26,7 @@ help:
 	$(info make check         format-check, analyze and test, same as CI)
 	$(info make run           run in debug, demo data loads on first launch)
 	$(info make run-demo      run a release build with demo data)
-	$(info make perf          profile traces of the main flows into build/perf, GLASS=blur|solid|auto)
+	$(info make perf          profile traces of the main flows into build/perf, GLASS=blur|solid|auto, THEME=rain and so on)
 	$(info make devices       list connected devices)
 	$(info make emulator      start the Android emulator EMULATOR=$(EMULATOR))
 	$(info make apk           build a debug APK)
@@ -66,7 +67,7 @@ run-demo:
 	$(FLUTTER) run --release --dart-define=LOAD_DEMO_DATA=true $(DEFINES_FLAG) $(DEVICE_FLAG)
 
 perf:
-	$(FLUTTER) drive --profile --no-dds --endless-trace-buffer $(DEVICE_FLAG) --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart --dart-define=GLASS_QUALITY=$(GLASS)
+	$(FLUTTER) drive --profile --no-dds --endless-trace-buffer $(DEVICE_FLAG) --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart --dart-define=GLASS_QUALITY=$(GLASS) --dart-define=THEME=$(THEME)
 
 devices:
 	$(FLUTTER) devices

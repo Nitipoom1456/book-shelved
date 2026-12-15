@@ -192,8 +192,8 @@ final class ChristmasBackground extends BackgroundPainter {
   }
 
   void _paintLights(Canvas canvas, Size size, double seconds) {
-    final top = size.height * 0.07;
-    final sag = size.height * 0.03;
+    final top = size.height * 0.01;
+    final sag = size.height * 0.05;
     Offset at(double t) => Offset(t * size.width, top + sag * sin(pi * t));
     final wire = Path()..moveTo(0, top);
     for (var step = 1; step <= 24; step++) {
@@ -206,9 +206,9 @@ final class ChristmasBackground extends BackgroundPainter {
       final color = _lights[i % _lights.length];
       final twinkle = 0.6 + 0.4 * sin(seconds * 1.5 + i * 1.3);
       _dot.color = color.withValues(alpha: 0.25 * twinkle);
-      canvas.drawCircle(center, 10, _dot);
+      canvas.drawCircle(center, size.width * 0.024, _dot);
       _dot.color = color.withValues(alpha: twinkle);
-      canvas.drawCircle(center, 3, _dot);
+      canvas.drawCircle(center, size.width * 0.0075, _dot);
     }
   }
 
