@@ -1,3 +1,5 @@
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/covers/cover_cache.dart';
 import 'package:book_shelved/core/design_system/brand/brand_mark.dart';
 import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
@@ -80,6 +82,12 @@ class _PileScreenState extends State<_PileScreen>
     final splash = _splash;
     if (splash == null || _readied) return;
     _readied = true;
+    final covers = context.read<CoverCache>();
+    bool kept(Book book) => switch ((book.coverPath, book.coverUrl)) {
+      (_?, _) => true,
+      (_, final url?) => covers.isKept(url),
+      _ => false,
+    };
     final onDevice = <Future<void>>[];
     for (final book in state.desk) {
       final loading = CoverThumbnail.precache(
@@ -88,10 +96,10 @@ class _PileScreenState extends State<_PileScreen>
         coverUrl: book.coverUrl,
         coverPath: book.coverPath,
       );
-      if (book.coverPath == null) {
-        loading.ignore();
-      } else {
+      if (kept(book)) {
         onDevice.add(loading);
+      } else {
+        loading.ignore();
       }
     }
     await Future.wait(onDevice);
