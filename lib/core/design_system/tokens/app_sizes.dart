@@ -15,4 +15,6 @@ abstract final class AppSizes {
   static const pileActionMinWidth = 72.0;
   static const pileActionBarHeight = 56.0;
   static const splashMark = 216.0;
+  static const gongRingStroke = 2.0;
+  static const glassIconButton = 44.0;
 }

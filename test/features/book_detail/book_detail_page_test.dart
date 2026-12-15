@@ -10,6 +10,7 @@ import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
 import 'package:book_shelved/features/book_detail/widgets/review_section.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -73,6 +74,7 @@ void main() {
     WidgetTester tester, {
     Book? initial,
     Locale locale = const Locale('en'),
+    bool reduceMotion = false,
   }) async {
     tester.view
       ..physicalSize = _phone * 3
@@ -86,6 +88,11 @@ void main() {
           locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(disableAnimations: reduceMotion),
+            child: child!,
+          ),
           home: BookDetailPage(bookId: 'dune', initial: initial),
         ),
       ),
@@ -325,6 +332,116 @@ void main() {
       await unmount(tester);
 
       verify(() => deps.books.saveNotes('dune', 'Half a thought')).called(1);
+    });
+  });
+
+  group('the gong', () {
+    late List<Object?> haptics;
+
+    Book reading() => _book(
+      status: BookStatus.reading,
+      startedAt: DateTime.now().subtract(const Duration(days: 2)),
+    );
+    Book finished({int? rating}) => _book(
+      status: BookStatus.finished,
+      finishedAt: DateTime.now(),
+      rating: rating,
+    );
+
+    setUp(() {
+      haptics = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method == 'HapticFeedback.vibrate') {
+              haptics.add(call.arguments);
+            }
+            return null;
+          });
+      when(() => deps.books.changeStatus('dune', BookStatus.finished))
+          .thenAnswer((_) async => finished());
+    });
+
+    tearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    Future<void> finishIt(WidgetTester tester) async {
+      await tester.tap(find.text('Finished it'));
+      for (var frame = 0; frame < 90; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('rings once, with a heavy haptic, when a book is finished', (
+      tester,
+    ) async {
+      await pumpDetail(tester, initial: reading());
+
+      await finishIt(tester);
+      book.add(finished());
+      await tester.pumpAndSettle();
+
+      expect(deps.gong.plays, 1);
+      expect(haptics, ['HapticFeedbackType.heavyImpact']);
+      expect(find.textContaining('Finished'), findsOneWidget);
+      expect(find.text('Give up (DNF)'), findsNothing);
+      expect(find.byType(ReviewSection), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('stays quiet when rating after finishing', (tester) async {
+      when(() => deps.books.rate('dune', 5))
+          .thenAnswer((_) async => finished(rating: 5));
+      await pumpDetail(tester, initial: reading());
+      await finishIt(tester);
+
+      await tester.tap(find.byTooltip('5 stars'));
+      await tester.pumpAndSettle();
+
+      expect(deps.gong.plays, 1);
+      expect(haptics, hasLength(1));
+    });
+
+    testWidgets('stays quiet when opening a finished book', (tester) async {
+      await pumpDetail(tester, initial: finished());
+      book.add(finished());
+      await tester.pumpAndSettle();
+
+      expect(deps.gong.plays, 0);
+      expect(haptics, isEmpty);
+    });
+
+    testWidgets('stays quiet when finishing fails', (tester) async {
+      when(() => deps.books.changeStatus('dune', BookStatus.finished))
+          .thenThrow(Exception('disk full'));
+      await pumpDetail(tester, initial: reading());
+
+      await finishIt(tester);
+
+      expect(deps.gong.plays, 0);
+      expect(haptics, isEmpty);
+      expect(find.text('Finished it'), findsOneWidget);
+    });
+
+    testWidgets('keeps the haptic when the sound is off', (tester) async {
+      deps.gong.soundOn = false;
+      await pumpDetail(tester, initial: reading());
+
+      await finishIt(tester);
+
+      expect(deps.gong.plays, 0);
+      expect(haptics, ['HapticFeedbackType.heavyImpact']);
+    });
+
+    testWidgets('still rings with reduce motion', (tester) async {
+      await pumpDetail(tester, initial: reading(), reduceMotion: true);
+
+      await finishIt(tester);
+
+      expect(deps.gong.plays, 1);
+      expect(haptics, ['HapticFeedbackType.heavyImpact']);
+      expect(find.byType(ReviewSection), findsOneWidget);
     });
   });
 }

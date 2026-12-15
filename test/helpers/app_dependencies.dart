@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
@@ -7,6 +9,7 @@ import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
+import 'package:book_shelved/core/sound/gong.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -19,6 +22,30 @@ class MockBookCatalog extends Mock implements BookCatalog;
 class MockCoverPhotoStore extends Mock implements CoverPhotoStore;
 
 class MockSpineColorService extends Mock implements SpineColorService;
+
+final class FakeGong extends Gong {
+  @override
+  bool soundOn = true;
+
+  int plays = 0;
+
+  final _changes = StreamController<bool>.broadcast();
+
+  @override
+  Stream<bool> watchSoundOn() async* {
+    yield soundOn;
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<void> setSoundOn({required bool on}) async {
+    soundOn = on;
+    _changes.add(on);
+  }
+
+  @override
+  Future<void> play() async => plays++;
+}
 
 final mainPile = Pile(
   id: Pile.defaultId,
@@ -68,6 +95,7 @@ class AppDependencies {
   final covers = MockCoverPhotoStore();
   final spineColors = MockSpineColorService();
   final entitlements = LocalEntitlementService();
+  final gong = FakeGong();
 
   List<RepositoryProvider<Object>> get providers => [
     RepositoryProvider<BookRepository>.value(value: books),
@@ -76,6 +104,7 @@ class AppDependencies {
     RepositoryProvider<CoverPhotoStore>.value(value: covers),
     RepositoryProvider<SpineColorService>.value(value: spineColors),
     RepositoryProvider<EntitlementService>.value(value: entitlements),
+    RepositoryProvider<Gong>.value(value: gong),
   ];
 
   NewBook get savedBook =>

@@ -1,26 +1,109 @@
+import 'dart:async';
+
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
+import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/book_detail/book_detail_cubit.dart';
+import 'package:book_shelved/features/book_detail/widgets/rise_in.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-class DetailActions extends StatelessWidget {
-  const new({required this.book, super.key});
+class DetailActions extends StatefulWidget {
+  const new({required this.book, this.struck = false, super.key});
 
   final Book book;
+  final bool struck;
+
+  @override
+  State<DetailActions> createState() => _DetailActionsState();
+}
+
+class _DetailActionsState extends State<DetailActions>
+    with SingleTickerProviderStateMixin {
+  static final Duration _leaveDuration =
+      AppMotion.gongButtonsDelay + AppMotion.gongButtonsFade;
+
+  late final _leave = AnimationController(
+    vsync: this,
+    duration: _leaveDuration,
+  );
+  late final _leaveOpacity = ReverseAnimation(
+    CurvedAnimation(
+      parent: _leave,
+      curve: Interval(
+        AppMotion.gongButtonsDelay.inMicroseconds /
+            _leaveDuration.inMicroseconds,
+        1,
+        curve: AppMotion.exitCurve,
+      ),
+    ),
+  );
+  Book? _leaving;
+
+  @override
+  void didUpdateWidget(DetailActions oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.struck &&
+        !oldWidget.struck &&
+        oldWidget.book.status == BookStatus.reading &&
+        !AppMotion.reduceMotion(context)) {
+      _leaving = oldWidget.book;
+      unawaited(
+        _leave.forward(from: 0).whenComplete(() {
+          if (mounted) setState(() => _leaving = null);
+        }),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _leave.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (busy, deskFull) = context.select<BookDetailCubit, (bool, bool)>(
+      (c) => (c.state.busy, c.state.deskFull),
+    );
+    final leaving = _leaving;
+    return Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        RiseIn(
+          enabled: widget.struck,
+          delay: AppMotion.gongChipDelay,
+          child: _Actions(book: widget.book, busy: busy, deskFull: deskFull),
+        ),
+        if (leaving != null)
+          IgnorePointer(
+            child: FadeTransition(
+              opacity: _leaveOpacity,
+              child: _Actions(book: leaving, busy: true, deskFull: deskFull),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Actions extends StatelessWidget {
+  const new({required this.book, required this.busy, required this.deskFull});
+
+  final Book book;
+  final bool busy;
+  final bool deskFull;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cubit = context.read<BookDetailCubit>();
-    final (busy, deskFull) = context.select<BookDetailCubit, (bool, bool)>(
-      (c) => (c.state.busy, c.state.deskFull),
-    );
     final spacing = AppSpacing.of(context);
     final date = DateFormat.yMMMd(
       Localizations.localeOf(context).toLanguageTag(),

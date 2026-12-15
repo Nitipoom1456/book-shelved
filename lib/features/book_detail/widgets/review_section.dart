@@ -1,33 +1,50 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
+import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/book_detail/book_detail_cubit.dart';
+import 'package:book_shelved/features/book_detail/widgets/rise_in.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ReviewSection extends StatelessWidget {
-  const new({required this.book, super.key});
+  const new({required this.book, this.rise = false, super.key});
 
   final Book book;
+  final bool rise;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = AppColors.of(context);
     final typography = AppTypography.of(context);
+    final spacing = AppSpacing.of(context).sm;
     final label = typography
         .labelCapsFor(Localizations.localeOf(context))
         .copyWith(color: colors.textSecondary);
+    Widget group(Duration delay, List<Widget> children) => RiseIn(
+      enabled: rise,
+      delay: delay,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: spacing,
+        children: children,
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.of(context).sm,
+      spacing: spacing,
       children: [
-        Text(l10n.detailRating.toUpperCase(), style: label),
-        _Stars(rating: book.rating),
-        Text(l10n.detailNotes.toUpperCase(), style: label),
-        NotesField(notes: book.notes),
+        group(AppMotion.gongRatingDelay, [
+          Text(l10n.detailRating.toUpperCase(), style: label),
+          _Stars(rating: book.rating),
+        ]),
+        group(AppMotion.gongNotesDelay, [
+          Text(l10n.detailNotes.toUpperCase(), style: label),
+          NotesField(notes: book.notes),
+        ]),
       ],
     );
   }
