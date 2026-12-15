@@ -61,6 +61,19 @@ void main() {
     expect(deps.gong.plays, 1);
   });
 
+  testWidgets('gives each row its own accessibility target', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpSettings(tester);
+
+    final hear = tester.getSemantics(find.text('Hear the gong'));
+    expect(hear.label, 'Hear the gong');
+    expect(
+      hear.rect.height,
+      tester.getSize(find.widgetWithText(ListTile, 'Hear the gong')).height,
+    );
+    semantics.dispose();
+  });
+
   testWidgets('reads in Thai', (tester) async {
     await pumpSettings(tester, locale: const Locale('th'));
 

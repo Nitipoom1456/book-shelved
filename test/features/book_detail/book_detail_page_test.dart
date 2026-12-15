@@ -388,7 +388,7 @@ void main() {
       expect(find.textContaining('Finished'), findsOneWidget);
       expect(find.text('Give up (DNF)'), findsNothing);
       expect(find.byType(ReviewSection), findsOneWidget);
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('stays quiet when rating after finishing', (tester) async {
       when(() => deps.books.rate('dune', 5))

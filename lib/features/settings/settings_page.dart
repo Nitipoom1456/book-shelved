@@ -52,10 +52,13 @@ class _SettingsView extends StatelessWidget {
                     title: Text(l10n.settingsGongSound),
                     subtitle: Text(l10n.settingsGongSoundHint),
                   ),
-                  ListTile(
-                    leading: const Icon(Icons.play_arrow_rounded),
-                    title: Text(l10n.settingsHearGong),
-                    onTap: cubit.hearGong,
+                  Semantics(
+                    container: true,
+                    child: ListTile(
+                      leading: const Icon(Icons.play_arrow_rounded),
+                      title: Text(l10n.settingsHearGong),
+                      onTap: cubit.hearGong,
+                    ),
                   ),
                 ],
               ),
