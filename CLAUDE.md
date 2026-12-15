@@ -81,7 +81,7 @@ lib/
  
 ## Design system rules
  
-- **UI work (screens, widgets, motion, theming) loads the `taste` skill before writing code.** The skill is installed in the owner's local Claude Code, not in claude.ai. If you can't find it, say so in the PR and carry on with this file's rules.
+- **UI work (screens, widgets, motion, theming) loads the `taste` skill before writing code.** The skill is installed in the owner's local Claude Code, not in claude.ai. When it doesn't fit (the installed `taste-skill` builds websites), load `ui-ux-pro-max:design` instead (the owner's choice, 2026-12-15). If neither is there, say so in the PR and carry on with this file's rules.
 - Never use raw colors, sizes, durations, or curves in feature code. Use the tokens in `core/design_system` (`AppColors`, `AppTypography`, `AppSpacing`, `AppRadii`, `AppElevation`, `AppSizes`, `AppMotion`).
 - Token names are the same in the Design System, the docs and code: `color/bg/canvas`, `color/text/primary`, `spacing/lg`, `radius/md`, etc.
 - Code reads `docs/design-tokens.md` and `docs/motion-spec.md`: they are the source of truth for values. The Design System is where people look at and edit the design; a change there reaches the code through a sync ticket. Figma is a read-only archive, so don't design or look up values there.
@@ -100,7 +100,7 @@ Signature moments, in order of importance: spine → detail hero, drag to desk, 
  
 - `bloc_test` for every Cubit/Bloc.
 - **Golden tests** for `BookSpine`. They are generated and compared on Linux only (CI runs on ubuntu) and skip on other systems. To regenerate, push the branch, run `make goldens` (the `update-goldens` workflow), then `gh run download <run-id> -n goldens` and commit the images.
-- Widget tests that pump `App` pass `AppDependencies().providers` from `test/helpers/app_dependencies.dart`, which stubs every repository.
+- Widget tests that pump `App` pass `AppDependencies().providers` from `test/helpers/app_dependencies.dart`, which stubs every repository. Its `FakeCoverCache` stands in for `CoverCache`: every online cover goes through `CoverCache`, never a bare `NetworkImage`.
 - Widget tests over a real Drift database leave a timer pending unless every stream subscription is cancelled. Cancel them together (`Future.wait`), then unmount and pump once.
 - A fresh ticker reads 0 ms on its first frame, so one long `pump(duration)` never moves it: pump many short frames instead. The re-arrange jiggle repeats forever, so `pumpAndSettle` times out while re-arranging. Pile widget tests share `test/features/pile/pile_test_kit.dart`.
 - The l10n output (`lib/core/l10n/gen/`) is generated, not committed: run `flutter gen-l10n` after editing ARB files before `flutter analyze`.
