@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/platform/haptics.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
@@ -239,7 +240,21 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     final book = row == null ? null : rows[row].book;
     final previous = _focused.value;
     if (previous != null && book != null && previous.id != book.id) _tick();
+    if (row != null && book?.id != previous?.id) _precacheAround(rows, row);
     _focused.value = book;
+  }
+
+  void _precacheAround(List<_Row> rows, int row) {
+    for (var i = row - 1; i <= row + 1; i++) {
+      if (i < 0 || i >= rows.length || rows[i].gap != null) continue;
+      final book = rows[i].book;
+      CoverThumbnail.precache(
+        context,
+        width: AppSizes.coverDetail,
+        coverUrl: book.coverUrl,
+        coverPath: book.coverPath,
+      ).ignore();
+    }
   }
 
   void _tick() {

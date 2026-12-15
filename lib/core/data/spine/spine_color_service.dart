@@ -6,10 +6,18 @@ import 'dart:ui' as ui;
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
+import 'package:book_shelved/core/data/covers/cover_cache.dart';
 import 'package:book_shelved/core/data/spine/dominant_color.dart';
 import 'package:flutter/painting.dart';
 
 typedef CoverImageResolver = ImageProvider? Function(Book book);
+
+CoverImageResolver coverImagesFrom(CoverCache covers) =>
+    (book) => switch ((book.coverPath, book.coverUrl)) {
+      (final path?, _) => FileImage(File(path)),
+      (_, final url?) => covers.imageOf(url),
+      _ => null,
+    };
 
 ImageProvider? coverImageOf(Book book) {
   if (book.coverPath case final path?) return FileImage(File(path));

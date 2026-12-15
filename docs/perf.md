@@ -19,7 +19,7 @@ What this shows:
 
 - Local data is fast enough that the hold always ends at the 600 ms brand minimum, never at the 1.2 s cap.
 - Being offline doesn't slow the start.
-- A desk cover on the network is not waited for. `NetworkImage` has no disk cache, so on every cold start that cover comes from the network. When the splash waited for it, it always hit the 1.2 s cap. Its precache now starts in the background, and the cover fades in when it arrives.
+- A desk cover on the network is not waited for. `NetworkImage` has no disk cache, so on every cold start that cover comes from the network. When the splash waited for it, it always hit the 1.2 s cap. Its precache now starts in the background, and the cover fades in when it arrives. (Until YEY-75. Covers are now kept on disk, see Covers below.)
 
 ### How to measure again
 
@@ -34,6 +34,25 @@ adb shell am start -W -n com.filloft.gongbook/.MainActivity   # TotalTime
 For the splash times, print `Stopwatch` times in `SplashCubit.ready`, `_leave` and `left` and read them with `adb logcat`.
 
 Emulator numbers only compare builds on the same machine. Real devices still need measuring: an Android phone, and an iPhone (`flutter run --profile --trace-startup` writes `build/start_up_info.json`). The iOS simulator can't run profile or release builds.
+
+## Covers
+
+Measured 2026-12-16 for YEY-75, on the same emulator, with release APKs with the demo library. Each build got one first launch (seeding, and with YEY-75 downloading the covers), then three cold starts online and three in airplane mode. The time is from `bootstrap` starting to the first desk cover frame on screen, read from two temporary log lines (in `bootstrap` and in the cover fade-in) that aren't in the code.
+
+| Build | Online | Offline |
+| -- | -- | -- |
+| Before (`main`, `NetworkImage`) | 3885–4695 ms | never: the title card stays |
+| After (`FileCoverCache`) | 101–245 ms | 92–115 ms |
+
+What changed:
+
+- **Downloaded once, kept on disk.** `FileCoverCache` (`core/data/covers/`) keeps each online cover in the app support folder (`covers/`), named by a hash of its address. Every cover on every screen takes its image from there: desk, detail, hero, search, confirm step, drag, and the spine color extraction.
+- **The library decides what is kept.** `CoverKeeper` watches the library's cover addresses. It downloads any that are missing, one at a time, and deletes files no book uses anymore, so a deleted book's cover goes with it. A screen that needs a cover before its turn downloads it at once, and the cache never asks the network for the same address twice at the same time.
+- **The splash waits for kept covers.** A desk cover already on disk counts as on the device, so it is decoded before the splash ends. Covers kept on disk show at about 100 ms, inside the 600 ms brand minimum.
+- **The hero has its cover.** Touching a spine decodes its cover at the detail size, about 100 ms before the tap opens the page, so the flight starts with the cover in memory. Moving the focus line does the same for the focused book and the one on each side of it.
+- **Late covers fade in.** `BookCover` fades in with `AppMotion.coverFade`, like `CoverThumbnail` already did, instead of popping in.
+
+The first launch after installing still downloads every cover. The time that takes depends on the network and isn't measured here.
 
 ## Splash handoff
 

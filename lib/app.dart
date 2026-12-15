@@ -1,3 +1,4 @@
+import 'package:book_shelved/core/data/covers/cover_keeper.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
@@ -45,12 +46,14 @@ class _AppState extends State<App> {
     if (widget.repositories.isEmpty) return _app(AppTheme.paper);
     return MultiRepositoryProvider(
       providers: widget.repositories,
-      child: BlocProvider(
-        create: (context) =>
-            ThemeCubit(context.read(), context.read(), now: widget.now),
-        child: BlocBuilder<ThemeCubit, ThemeState>(
-          buildWhen: (previous, next) => previous.active != next.active,
-          builder: (context, state) => _app(state.active),
+      child: CoverKeeper(
+        child: BlocProvider(
+          create: (context) =>
+              ThemeCubit(context.read(), context.read(), now: widget.now),
+          child: BlocBuilder<ThemeCubit, ThemeState>(
+            buildWhen: (previous, next) => previous.active != next.active,
+            builder: (context, state) => _app(state.active),
+          ),
         ),
       ),
     );

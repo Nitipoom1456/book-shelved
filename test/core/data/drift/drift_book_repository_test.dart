@@ -761,6 +761,25 @@ void main() {
     });
   });
 
+  group('watchCoverUrls', () {
+    test('lists each cover address once and follows deletes', () async {
+      const a = 'https://covers.example/a.jpg';
+      const b = 'https://covers.example/b.jpg';
+      await repository.addBook(const NewBook(title: 'A', coverUrl: a));
+      await repository.addBook(const NewBook(title: 'A again', coverUrl: a));
+      await repository.addBook(const NewBook(title: 'No cover'));
+      final wish = await repository.addBook(
+        const NewBook(title: 'B', coverUrl: b, pileId: Pile.defaultWishId),
+      );
+
+      expect(await repository.watchCoverUrls().first, {a, b});
+
+      await repository.deleteWish(wish.id);
+
+      expect(await repository.watchCoverUrls().first, {a});
+    });
+  });
+
   group('placement', () {
     test('in default order a new book has no sortOrder', () async {
       final book = await repository.addBook(const NewBook(title: 'A'));

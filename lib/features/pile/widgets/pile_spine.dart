@@ -1,7 +1,9 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
+import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/drag/grip.dart';
@@ -68,6 +70,13 @@ class _PileSpineState extends State<PileSpine> {
     }
   }
 
+  void _precacheCover(PointerDownEvent event) => CoverThumbnail.precache(
+    context,
+    width: AppSizes.coverDetail,
+    coverUrl: widget.book.coverUrl,
+    coverPath: widget.book.coverPath,
+  ).ignore();
+
   @override
   Widget build(BuildContext context) {
     final book = widget.book;
@@ -79,25 +88,28 @@ class _PileSpineState extends State<PileSpine> {
       baseLength: widget.baseLength,
       age: widget.age,
     );
-    final spine = RepaintBoundary(
-      child: FlightHidden(
-        bookId: book.id,
-        child: MergeSemantics(
-          child: Semantics(
-            button: true,
-            child: widget.liftable
-                ? Grip(
-                    book: book,
-                    source: DragSource.pile,
-                    rotation: rest.rotation,
-                    onTap: onTap,
-                    action: GripAction(
-                      label: context.l10n.pileStartReading,
-                      onInvoke: _startReading,
-                    ),
-                    child: face,
-                  )
-                : GestureDetector(onTap: onTap, child: face),
+    final spine = Listener(
+      onPointerDown: _precacheCover,
+      child: RepaintBoundary(
+        child: FlightHidden(
+          bookId: book.id,
+          child: MergeSemantics(
+            child: Semantics(
+              button: true,
+              child: widget.liftable
+                  ? Grip(
+                      book: book,
+                      source: DragSource.pile,
+                      rotation: rest.rotation,
+                      onTap: onTap,
+                      action: GripAction(
+                        label: context.l10n.pileStartReading,
+                        onInvoke: _startReading,
+                      ),
+                      child: face,
+                    )
+                  : GestureDetector(onTap: onTap, child: face),
+            ),
           ),
         ),
       ),

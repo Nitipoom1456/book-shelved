@@ -47,6 +47,17 @@ class DriftBookRepository implements BookRepository {
       _database.tableUpdates(TableUpdateQuery.onTable(_books)).map((_) {});
 
   @override
+  Stream<Set<String>> watchCoverUrls() {
+    final url = _books.coverUrl;
+    final query = _database.selectOnly(_books, distinct: true)
+      ..addColumns([url])
+      ..where(url.isNotNull());
+    return query.watch().map(
+      (rows) => {for (final row in rows) row.read(url)!},
+    );
+  }
+
+  @override
   Future<Book?> getBook(String id) async {
     final row = await _findRow(id);
     return row == null ? null : _toBook(row);

@@ -1,7 +1,5 @@
-import 'dart:io';
-
+import 'package:book_shelved/core/design_system/covers/cover_image.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
-import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,40 +25,14 @@ class CoverThumbnail extends StatelessWidget {
     String? coverUrl,
     String? coverPath,
   }) async {
-    final provider = _provider(context, width, coverUrl, coverPath);
+    final provider = coverImage(
+      context,
+      width: width,
+      coverUrl: coverUrl,
+      coverPath: coverPath,
+    );
     if (provider == null) return;
     await precacheImage(provider, context, onError: (_, _) {});
-  }
-
-  static ImageProvider? _provider(
-    BuildContext context,
-    double width,
-    String? coverUrl,
-    String? coverPath,
-  ) {
-    final cacheWidth = (width * MediaQuery.devicePixelRatioOf(context)).ceil();
-    ImageProvider resized(ImageProvider source) =>
-        ResizeImage.resizeIfNeeded(cacheWidth, null, source);
-    return switch ((coverPath, coverUrl)) {
-      (final path?, _) => resized(FileImage(File(path))),
-      (_, final url?) => resized(NetworkImage(url)),
-      _ => null,
-    };
-  }
-
-  static Widget _fadeIn(
-    BuildContext context,
-    Widget child,
-    int? frame,
-    bool wasSynchronouslyLoaded,
-  ) {
-    if (wasSynchronouslyLoaded) return child;
-    return AnimatedOpacity(
-      opacity: frame == null ? 0 : 1,
-      duration: AppMotion.coverFade,
-      curve: AppMotion.coverFadeCurve,
-      child: child,
-    );
   }
 
   @override
@@ -68,7 +40,12 @@ class CoverThumbnail extends StatelessWidget {
     final placeholder = ColoredBox(color: SpineColors.coverlessFor(seed));
     Widget failed(BuildContext context, Object error, StackTrace? stack) =>
         placeholder;
-    final provider = _provider(context, width, coverUrl, coverPath);
+    final provider = coverImage(
+      context,
+      width: width,
+      coverUrl: coverUrl,
+      coverPath: coverPath,
+    );
     final image = provider == null
         ? placeholder
         : Stack(
@@ -79,7 +56,7 @@ class CoverThumbnail extends StatelessWidget {
                 image: provider,
                 fit: BoxFit.cover,
                 errorBuilder: failed,
-                frameBuilder: _fadeIn,
+                frameBuilder: fadeInCover,
               ),
             ],
           );
