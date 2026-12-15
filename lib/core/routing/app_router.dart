@@ -5,6 +5,7 @@ import 'package:book_shelved/core/routing/sheet_page.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
+import 'package:book_shelved/features/settings/settings_page.dart';
 import 'package:go_router/go_router.dart';
 
 GoRouter createAppRouter() {
@@ -27,6 +28,10 @@ GoRouter createAppRouter() {
                 },
               ),
             ),
+          ),
+          GoRoute(
+            path: 'settings',
+            builder: (context, state) => const SettingsPage(),
           ),
           GoRoute(
             path: 'add',

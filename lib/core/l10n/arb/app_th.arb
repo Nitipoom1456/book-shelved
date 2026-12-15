@@ -87,5 +87,11 @@
   "pileRearrangeHint": "ลากหนังสือขึ้นหรือลง",
   "pileGatherHint": "แตะเล่มที่พื้นเพื่อวางคืนกอง",
   "pileMoveUp": "เลื่อนขึ้น",
-  "pileMoveDown": "เลื่อนลง"
+  "pileMoveDown": "เลื่อนลง",
+  "pileSettings": "การตั้งค่า",
+  "settingsTitle": "การตั้งค่า",
+  "settingsSound": "เสียง",
+  "settingsGongSound": "ตีฆ้องเมื่ออ่านจบ",
+  "settingsGongSoundHint": "ดังเมื่อแตะ “อ่านจบแล้ว” โหมดเงียบของโทรศัพท์จะปิดเสียงนี้",
+  "settingsHearGong": "ฟังเสียงฆ้อง"
 }

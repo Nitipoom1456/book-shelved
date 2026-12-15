@@ -143,6 +143,23 @@ abstract final class AppMotion {
   static const Duration splashReduced = standard;
   static const Curve splashReducedCurve = standardCurve;
 
+  static const gongStrikeScale = 0.97;
+  static const Duration gongStrike = instant;
+  static const gongSwingDegrees = 2.0;
+  static const gongRings = 3;
+  static const gongRingStagger = Duration(milliseconds: 120);
+  static const Duration gongRing = slow;
+  static const gongRingScale = 1.5;
+  static const gongRingOpacity = 0.7;
+  static const gongButtonsDelay = Duration(milliseconds: 150);
+  static const Duration gongButtonsFade = quick;
+  static const gongChipDelay = Duration(milliseconds: 400);
+  static const gongRatingDelay = Duration(milliseconds: 440);
+  static const gongNotesDelay = Duration(milliseconds: 480);
+  static const Duration gongRise = standard;
+  static const gongRiseOffset = 16.0;
+  static const Duration gongReduced = standard;
+
   static const Duration coverFade = quick;
   static const Curve coverFadeCurve = standardCurve;
 

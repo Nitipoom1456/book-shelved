@@ -1,16 +1,19 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
+import 'package:book_shelved/core/design_system/platform/haptics.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/core/sound/gong.dart';
 import 'package:book_shelved/features/book_detail/book_detail_cubit.dart';
 import 'package:book_shelved/features/book_detail/widgets/book_facts.dart';
 import 'package:book_shelved/features/book_detail/widgets/cover_hero.dart';
 import 'package:book_shelved/features/book_detail/widgets/days_in_pile.dart';
 import 'package:book_shelved/features/book_detail/widgets/detail_actions.dart';
+import 'package:book_shelved/features/book_detail/widgets/gong_cover.dart';
 import 'package:book_shelved/features/book_detail/widgets/review_section.dart';
 import 'package:book_shelved/features/book_detail/widgets/staggered_entrance.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -86,13 +89,33 @@ class _BookDetailView extends StatelessWidget {
   }
 }
 
-class _Detail extends StatelessWidget {
+class _Detail extends StatefulWidget {
   const new({required this.book});
 
   final Book book;
 
   @override
+  State<_Detail> createState() => _DetailState();
+}
+
+class _DetailState extends State<_Detail> {
+  bool _struck = false;
+
+  @override
+  void didUpdateWidget(_Detail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_struck &&
+        oldWidget.book.status == BookStatus.reading &&
+        widget.book.status == BookStatus.finished) {
+      _struck = true;
+      Haptics.of(context).heavy().ignore();
+      context.read<Gong>().ring().ignore();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final book = widget.book;
     final spacing = AppSpacing.of(context);
     final typography = AppTypography.of(context);
     final colors = AppColors.of(context);
@@ -105,7 +128,12 @@ class _Detail extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(spacing.xl, 0, spacing.xl, spacing.xxxl),
       children: [
         const _TopBar(),
-        Center(child: CoverHero(book: book)),
+        Center(
+          child: GongCover(
+            struck: _struck,
+            child: CoverHero(book: book),
+          ),
+        ),
         SizedBox(height: spacing.xl),
         StaggeredEntrance(
           spacing: spacing.xl,
@@ -135,8 +163,9 @@ class _Detail extends StatelessWidget {
             ),
             DaysInPile(book: book),
             BookFacts(book: book),
-            DetailActions(book: book),
-            if (book.status == BookStatus.finished) ReviewSection(book: book),
+            DetailActions(book: book, struck: _struck),
+            if (book.status == BookStatus.finished)
+              ReviewSection(book: book, rise: _struck),
           ],
         ),
       ],

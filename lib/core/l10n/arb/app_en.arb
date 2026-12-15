@@ -461,5 +461,29 @@
   "pileMoveDown": "Move down",
   "@pileMoveDown": {
     "description": "Screen reader action on a book while re-arranging: moves it one place down the pile."
+  },
+  "pileSettings": "Settings",
+  "@pileSettings": {
+    "description": "Tooltip and screen reader label of the settings button in the pile header."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the settings page."
+  },
+  "settingsSound": "Sound",
+  "@settingsSound": {
+    "description": "Settings section heading for sounds."
+  },
+  "settingsGongSound": "Ring the gong when you finish",
+  "@settingsGongSound": {
+    "description": "Settings switch: play the gong sound when a book is marked finished."
+  },
+  "settingsGongSoundHint": "Plays on Finished it. Silent mode mutes it.",
+  "@settingsGongSoundHint": {
+    "description": "Caption under the gong switch. 'Finished it' is the detail page button label."
+  },
+  "settingsHearGong": "Hear the gong",
+  "@settingsHearGong": {
+    "description": "Settings button that plays the gong sound once."
   }
 }

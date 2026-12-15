@@ -12,16 +12,32 @@ import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
+import 'package:book_shelved/core/sound/audio_gong.dart';
+import 'package:book_shelved/core/sound/gong.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 void main() {
   late AppDatabase database;
 
-  setUp(() => database = AppDatabase(NativeDatabase.memory()));
+  setUp(() {
+    database = AppDatabase(NativeDatabase.memory());
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    for (final channel in [
+      'xyz.luan/audioplayers',
+      'xyz.luan/audioplayers.global',
+    ]) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(MethodChannel(channel), (_) async => null);
+    }
+  });
 
   tearDown(() => database.close());
 
@@ -52,7 +68,7 @@ void main() {
   });
 
   bootstrapTest(
-    'bootstrap provides the repositories, the book catalog and entitlements',
+    'bootstrap provides the repositories, entitlements and the gong',
     (tester) async {
       await bootstrapAndReadBooks(tester, seedDemoData: false);
 
@@ -70,6 +86,8 @@ void main() {
         isA<LocalEntitlementService>(),
       );
       expect(context.read<EntitlementService>().current, Entitlement.free);
+      expect(context.read<Gong>(), isA<AudioGong>());
+      expect(context.read<Gong>().soundOn, isTrue);
     },
   );
 

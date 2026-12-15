@@ -12,6 +12,8 @@ import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
+import 'package:book_shelved/core/sound/audio_gong.dart';
+import 'package:book_shelved/core/sound/gong.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart';
@@ -32,6 +34,7 @@ Future<void> bootstrap({
   final books = DriftBookRepository(db);
   final piles = DriftPileRepository(db);
   if (seedDemoData) await DemoSeeder(books).seedIfEmpty();
+  final gong = await AudioGong.load();
   runApp(
     App(
       splash: splash,
@@ -50,6 +53,7 @@ Future<void> bootstrap({
         RepositoryProvider<EntitlementService>.value(
           value: LocalEntitlementService.fromEnvironment(),
         ),
+        RepositoryProvider<Gong>.value(value: gong),
       ],
     ),
   );

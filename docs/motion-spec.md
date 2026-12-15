@@ -143,7 +143,7 @@ A book is no longer in the pile once it's on the desk. Finishing or DNF removes 
 
 | Property | Value |
 | -- | -- |
-| Finished | desk card lifts (scale 1.05, `quick`), then flies up and fades out: y −48 px, opacity 1 → 0, `emphasized`, `exit`. `Haptics.medium`. |
+| Finished | the gong (moment 11) plays on the detail page, on the tap. Back on the pile, the desk card lifts (scale 1.05, `quick`, `enter`), then from 150 ms flies up and fades out: y −48 px, opacity 1 → 0, `emphasized`, `exit`. No haptic or sound here: the gong already played them. |
 | DNF | desk card sinks and fades: y +24 px, opacity 1 → 0, `standard`, `exit`. No haptic. |
 | Desk | remaining desk cards close the gap with `springSoft`. The empty slot fades in with `quick`. |
 | Counters | "finished" count rolls with `slow` |
@@ -214,6 +214,23 @@ The native splash and the first Flutter frame look the same: `color/brand/ci` wi
 | Covers | a desk cover that arrives after the hold fades in over its placeholder, `quick`, `standard` curve (`AppMotion.coverFade`). A cover already in the cache shows at once. |
 
 In code: `AppMotion.splash*`, `AppMotion.coverFade*`, `SplashCubit` (hold), `SplashTimeline` (every track above as a function of time), `SplashReveal`, `SplashOverlay`, `SplashPainter`, `BrandMark`. The native splash comes from `flutter_native_splash.yaml`; its images are drawn by `BrandMarkPainter` with `flutter test tool/render_brand_images.dart` (also run by `make icons`), then `dart run flutter_native_splash:create`; it re-indents `ios/Runner/Info.plist` and adds `UIStatusBarHidden`, so revert that file.
+
+### 11. Finish a book: the gong
+
+The app's signature reward. t = 0 is the tap on "Finished it"; the gong rings once the book is saved as finished, so a failed save rings nothing. Opening a book that is already finished never rings.
+
+| Property | Value |
+| -- | -- |
+| 0 ms | `Haptics.heavy` and the gong sound (moment 11 sound, below). The sound peaks within 20 ms. |
+| Cover strike | the cover dips to scale 0.97 over `instant` (`exit`), then springs back to 1 with `springBouncy` |
+| Swing | the cover rotates around the middle of its top edge: a `springWobble` impulse that peaks at 2° |
+| Rings | 3 rings, `size/gong-ring-stroke` (2 px) in `color/accent/pickle`, the cover's shape. Each grows from scale 1 to 1.5 and fades from 0.7 to 0, `slow`, `enter`, starting at 0, 120 and 240 ms. |
+| Buttons | "Finished it" and "Give up" fade out from 150 ms, `quick`, `exit` |
+| Finished date | from 400 ms, rises 16 px and fades in, `standard`, `enter`. Rating from 440 ms, Notes from 480 ms. |
+| Sound | `assets/audio/gong.m4a`, 0.95 s, ambient audio session: the silent switch mutes it and other audio keeps playing. Settings › Sound turns it off; the haptic and the animation still play. Source: `docs/sound.md`. |
+| Reduce motion | no strike, swing or rings. The content cross-fades with `standard`. Haptic and sound still play. |
+
+In code: `AppMotion.gong*`, `GongCover` (strike, swing, rings), `RiseIn`, `DetailActions`; the detail page rings `Gong` when the book goes from reading to finished.
 
 ## Checking motion in code
 
