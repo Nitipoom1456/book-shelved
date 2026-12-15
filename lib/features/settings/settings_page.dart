@@ -6,6 +6,7 @@ import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
 import 'package:book_shelved/features/settings/settings_cubit.dart';
+import 'package:book_shelved/features/settings/widgets/theme_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,6 +41,10 @@ class _SettingsView extends StatelessWidget {
           _Heading(l10n.settingsSound),
           SizedBox(height: spacing.sm),
           const _Sound(),
+          SizedBox(height: spacing.xl),
+          _Heading(l10n.settingsTheme),
+          SizedBox(height: spacing.sm),
+          const ThemePicker(),
         ],
       ),
     );

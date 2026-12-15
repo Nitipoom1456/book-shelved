@@ -2,6 +2,7 @@ import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
+import 'package:book_shelved/core/themes/theme_cubit.dart';
 import 'package:book_shelved/features/settings/settings_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,12 +22,15 @@ void main() {
     await tester.pumpWidget(
       MultiRepositoryProvider(
         providers: deps.providers,
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const SettingsPage(),
+        child: BlocProvider(
+          create: (_) => ThemeCubit(deps.themes, deps.entitlements),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            locale: locale,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const SettingsPage(),
+          ),
         ),
       ),
     );

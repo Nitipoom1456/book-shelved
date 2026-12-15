@@ -20,6 +20,7 @@ import 'package:book_shelved/features/pile/widgets/pile_action_bar.dart';
 import 'package:book_shelved/features/pile/widgets/pile_add_button.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
+import 'package:book_shelved/features/pile/widgets/season_theme_card.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
 import 'package:book_shelved/features/splash/splash_overlay.dart';
 import 'package:book_shelved/features/splash/splash_painter.dart';
@@ -167,6 +168,7 @@ class _PileScreenState extends State<_PileScreen>
             padding: margin.copyWith(top: spacing.lg, bottom: spacing.lg),
             child: const SplashChrome(child: PileHeader()),
           ),
+          Padding(padding: margin, child: const SeasonThemeCard()),
           Padding(
             padding: margin,
             child: const SplashChrome(child: Desk()),

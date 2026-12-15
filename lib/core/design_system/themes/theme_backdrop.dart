@@ -7,9 +7,10 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ThemeBackdrop extends StatefulWidget {
-  const new({super.key, this.painter});
+  const new({super.key, this.painter, this.still = false});
 
   final BackgroundPainter? painter;
+  final bool still;
 
   @override
   State<ThemeBackdrop> createState() => _ThemeBackdropState();
@@ -36,16 +37,20 @@ class _ThemeBackdropState extends State<ThemeBackdrop>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _calm =
-        MediaQuery.disableAnimationsOf(context) ||
-        GlassQualityScope.of(context) != GlassQuality.blur;
-    _prepare();
-    _sync();
+    _refresh();
   }
 
   @override
   void didUpdateWidget(ThemeBackdrop oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _refresh();
+  }
+
+  void _refresh() {
+    _calm =
+        widget.still ||
+        MediaQuery.disableAnimationsOf(context) ||
+        GlassQualityScope.of(context) != GlassQuality.blur;
     _prepare();
     _sync();
   }

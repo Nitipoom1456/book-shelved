@@ -53,6 +53,7 @@ final class FakeThemeStore extends ThemeStore {
   String? themeId;
 
   final seen = <String>{};
+  bool announceSeasons = false;
   final _changes = StreamController<String?>.broadcast();
 
   @override
@@ -65,7 +66,7 @@ final class FakeThemeStore extends ThemeStore {
   }
 
   @override
-  bool announced(String key) => seen.contains(key);
+  bool announced(String key) => !announceSeasons || seen.contains(key);
 
   @override
   Future<void> markAnnounced(String key) async => seen.add(key);
