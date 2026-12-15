@@ -16,6 +16,18 @@ const _pickle300 = Color(0xFFB9CC8C);
 const _brick500 = Color(0xFFB23A2A);
 const _brick300 = Color(0xFFEF8A74);
 const _paperAged = Color(0xFFE2CC98);
+const _dusk950 = Color(0xFF161827);
+const _dusk900 = Color(0xFF1F2236);
+const _dusk800 = Color(0xFF2C3048);
+const _rain950 = Color(0xFF11171C);
+const _rain900 = Color(0xFF1A2229);
+const _rain800 = Color(0xFF27313A);
+const _lamp950 = Color(0xFF1B130E);
+const _lamp900 = Color(0xFF261B14);
+const _lamp800 = Color(0xFF36281D);
+const _pine950 = Color(0xFF0E1A15);
+const _pine900 = Color(0xFF16261F);
+const _pine800 = Color(0xFF22382D);
 const _dustLight = Color.from(
   alpha: 0.45,
   red: 110 / 255,
@@ -144,6 +156,23 @@ class AppColors extends ThemeExtension<AppColors> {
     brandCi: _tangerine500,
     brandOnCi: _paper50,
   );
+
+  static final AppColors dusk = _darkWith(_dusk950, _dusk900, _dusk800);
+
+  static final AppColors rain = _darkWith(_rain950, _rain900, _rain800);
+
+  static final AppColors cozyLibrary = _darkWith(_lamp950, _lamp900, _lamp800);
+
+  static final AppColors christmas = _darkWith(_pine950, _pine900, _pine800);
+
+  static AppColors _darkWith(Color canvas, Color surface, Color border) =>
+      dark.copyWith(
+        bgCanvas: canvas,
+        bgSurface: surface,
+        borderSubtle: border,
+        bgGlass: surface.withValues(alpha: _glassDark.a),
+        bgGlassSolid: surface.withValues(alpha: _glassSolidDark.a),
+      );
 
   static AppColors of(BuildContext context) =>
       Theme.of(context).extension<AppColors>()!;

@@ -90,8 +90,13 @@ bool _reaches(WidgetTester tester, Finder target) {
       .any((entry) => entry.target == box);
 }
 
-Color _background(WidgetTester tester) =>
-    tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor!;
+Color _background(WidgetTester tester) {
+  final scaffold = find.byType(Scaffold).first;
+  return Color.alphaBlend(
+    tester.widget<Scaffold>(scaffold).backgroundColor!,
+    AppColors.of(tester.element(scaffold)).bgCanvas,
+  );
+}
 
 void main() {
   testWidgets('holds for the minimum, then the pile grows out of the logo', (

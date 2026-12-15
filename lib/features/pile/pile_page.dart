@@ -2,6 +2,7 @@ import 'package:book_shelved/core/design_system/brand/brand_mark.dart';
 import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
+import 'package:book_shelved/core/design_system/themes/theme_backdrop.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
@@ -176,7 +177,7 @@ class _PileScreenState extends State<_PileScreen>
         ],
       ),
     );
-    Widget scaffold(Color? background) => Scaffold(
+    Widget scaffold(Color background) => Scaffold(
       backgroundColor: background,
       floatingActionButton: const SplashChrome(child: PileAddButton()),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
@@ -188,21 +189,21 @@ class _PileScreenState extends State<_PileScreen>
       drag: _drag,
       child: PileFlightScope(
         flight: _flight,
-        child: reveal == null
-            ? scaffold(null)
-            : ListenableBuilder(
+        child: Stack(
+          children: [
+            const Positioned.fill(child: ThemeBackdrop()),
+            if (reveal == null)
+              scaffold(Colors.transparent)
+            else
+              ListenableBuilder(
                 listenable: reveal,
-                builder: (context, _) {
-                  final colors = AppColors.of(context);
-                  return scaffold(
-                    Color.lerp(
-                      colors.brandCi,
-                      colors.bgCanvas,
-                      reveal.background,
-                    ),
-                  );
-                },
+                builder: (context, _) => scaffold(
+                  AppColors.of(context).brandCi
+                      .withValues(alpha: 1 - reveal.background),
+                ),
               ),
+          ],
+        ),
       ),
     );
     if (reveal == null || splash == null) return page;

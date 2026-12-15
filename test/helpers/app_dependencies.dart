@@ -13,6 +13,7 @@ import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
 import 'package:book_shelved/core/sound/gong.dart';
+import 'package:book_shelved/core/themes/theme_store.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -45,6 +46,29 @@ final class FakeGong extends Gong {
 
   @override
   Future<void> play() async => plays++;
+}
+
+final class FakeThemeStore extends ThemeStore {
+  @override
+  String? themeId;
+
+  final seen = <String>{};
+  final _changes = StreamController<String?>.broadcast();
+
+  @override
+  Stream<String?> watchThemeId() => watchValue(() => themeId, _changes.stream);
+
+  @override
+  Future<void> setThemeId(String id) async {
+    themeId = id;
+    _changes.add(id);
+  }
+
+  @override
+  bool announced(String key) => seen.contains(key);
+
+  @override
+  Future<void> markAnnounced(String key) async => seen.add(key);
 }
 
 final mainPile = Pile(
@@ -159,6 +183,7 @@ class AppDependencies {
   final entitlements = LocalEntitlementService();
   final gong = FakeGong();
   final notifications = FakeNotifications();
+  final themes = FakeThemeStore();
 
   List<RepositoryProvider<Object>> get providers => [
     RepositoryProvider<BookRepository>.value(value: books),
@@ -169,6 +194,7 @@ class AppDependencies {
     RepositoryProvider<EntitlementService>.value(value: entitlements),
     RepositoryProvider<Gong>.value(value: gong),
     RepositoryProvider<Notifications>.value(value: notifications),
+    RepositoryProvider<ThemeStore>.value(value: themes),
   ];
 
   NewBook get savedBook =>

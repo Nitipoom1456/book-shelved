@@ -21,6 +21,8 @@ import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/plugin_local_notifier.dart';
 import 'package:book_shelved/core/sound/audio_gong.dart';
 import 'package:book_shelved/core/sound/gong.dart';
+import 'package:book_shelved/core/themes/prefs_theme_store.dart';
+import 'package:book_shelved/core/themes/theme_store.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart';
@@ -43,6 +45,7 @@ Future<void> bootstrap({
   final piles = DriftPileRepository(db);
   if (seedDemoData) await DemoSeeder(books).seedIfEmpty();
   final gong = await AudioGong.load();
+  final themes = await PrefsThemeStore.load();
   final notifications = NotificationScheduler(
     notifier: PluginLocalNotifier(),
     prefs: await NotificationScheduler.preferences(),
@@ -70,6 +73,7 @@ Future<void> bootstrap({
           value: LocalEntitlementService.fromEnvironment(),
         ),
         RepositoryProvider<Gong>.value(value: gong),
+        RepositoryProvider<ThemeStore>.value(value: themes),
         RepositoryProvider<Notifications>.value(value: notifications),
       ],
     ),

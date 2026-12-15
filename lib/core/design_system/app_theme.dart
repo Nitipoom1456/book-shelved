@@ -1,29 +1,103 @@
+import 'package:book_shelved/core/design_system/themes/app_background.dart';
+import 'package:book_shelved/core/design_system/themes/background_painter.dart';
+import 'package:book_shelved/core/design_system/themes/scene_backgrounds.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
 import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
+import 'package:book_shelved/core/entitlement/theme_kind.dart';
 import 'package:material_ui/material_ui.dart';
 
-abstract final class AppTheme {
-  static ThemeData light() => _build(
-    Brightness.light,
-    AppColors.light,
-    AppElevation.light,
-    inverseAccent: AppColors.dark.accentPrimary,
+final class AppTheme {
+  const new({
+    required this.id,
+    required this.kind,
+    required this.background,
+    this.palette,
+  });
+
+  static const paper = AppTheme(
+    id: 'paper',
+    kind: PresetTheme(),
+    background: PaperBackground(),
   );
 
-  static ThemeData dark() => _build(
-    Brightness.dark,
-    AppColors.dark,
-    AppElevation.dark,
-    inverseAccent: AppColors.dark.textOnAccent,
+  static final dusk = AppTheme(
+    id: 'dusk',
+    kind: const PresetTheme(),
+    background: DuskBackground(),
+    palette: AppColors.dusk,
   );
 
-  static ThemeData _build(
+  static final rain = AppTheme(
+    id: 'rain',
+    kind: const PresetTheme(),
+    background: RainBackground(),
+    palette: AppColors.rain,
+  );
+
+  static final cozyLibrary = AppTheme(
+    id: 'cozy_library',
+    kind: const PresetTheme(),
+    background: CozyLibraryBackground(),
+    palette: AppColors.cozyLibrary,
+  );
+
+  static final christmas = AppTheme(
+    id: 'christmas',
+    kind: const SeasonalTheme(
+      Season(startMonth: 12, startDay: 1, endMonth: 12, endDay: 31),
+    ),
+    background: ChristmasBackground(),
+    palette: AppColors.christmas,
+  );
+
+  static final List<AppTheme> all = [paper, dusk, rain, cozyLibrary, christmas];
+
+  static AppTheme byId(String? id) =>
+      all.firstWhere((theme) => theme.id == id, orElse: () => paper);
+
+  static ThemeData light() => paper.data(Brightness.light);
+
+  static ThemeData dark() => paper.data(Brightness.dark);
+
+  final String id;
+  final ThemeKind kind;
+  final BackgroundPainter background;
+  final AppColors? palette;
+
+  ThemeMode get mode => palette == null ? ThemeMode.system : ThemeMode.dark;
+
+  Season? get season => switch (kind) {
+    SeasonalTheme(:final season) => season,
+    PresetTheme() => null,
+  };
+
+  ThemeData data(Brightness brightness) => switch ((palette, brightness)) {
+    (final palette?, _) => _build(Brightness.dark, palette),
+    (null, Brightness.light) => _build(Brightness.light, AppColors.light),
+    (null, Brightness.dark) => _build(Brightness.dark, AppColors.dark),
+  };
+
+  ThemeData _build(Brightness brightness, AppColors colors) {
+    final light = brightness == Brightness.light;
+    return _theme(
+      brightness,
+      colors,
+      light ? AppElevation.light : AppElevation.dark,
+      AppBackground(background),
+      inverseAccent: light
+          ? AppColors.dark.accentPrimary
+          : AppColors.dark.textOnAccent,
+    );
+  }
+
+  static ThemeData _theme(
     Brightness brightness,
     AppColors colors,
-    AppElevation elevation, {
+    AppElevation elevation,
+    AppBackground background, {
     required Color inverseAccent,
   }) => ThemeData(
     brightness: brightness,
@@ -56,6 +130,7 @@ abstract final class AppTheme {
     extensions: [
       colors,
       elevation,
+      background,
       AppTypography.standard,
       AppSpacing.standard,
       AppRadii.standard,
