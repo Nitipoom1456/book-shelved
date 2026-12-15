@@ -1,9 +1,13 @@
+import 'dart:io';
+
 import 'package:book_shelved/app.dart';
 import 'package:book_shelved/bootstrap.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/google_books_catalog.dart';
+import 'package:book_shelved/core/data/covers/cover_cache.dart';
 import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
+import 'package:book_shelved/core/data/covers/file_cover_cache.dart';
 import 'package:book_shelved/core/data/covers/image_picker_cover_photo_store.dart';
 import 'package:book_shelved/core/data/demo/demo_library.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
@@ -22,6 +26,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -39,6 +45,16 @@ void main() {
     ]) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(MethodChannel(channel), (_) async => null);
+    }
+    for (final events in [
+      'xyz.luan/audioplayers/events/gong',
+      'xyz.luan/audioplayers.global/events',
+    ]) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockStreamHandler(
+            EventChannel(events),
+            MockStreamHandler.inline(onListen: (_, _) {}),
+          );
     }
     AndroidFlutterLocalNotificationsPlugin.registerWith();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -73,7 +89,12 @@ void main() {
     required bool seedDemoData,
   }) async {
     await tester.runAsync(
-      () => bootstrap(database: database, seedDemoData: seedDemoData),
+      () => bootstrap(
+        database: database,
+        seedDemoData: seedDemoData,
+        client: MockClient((_) async => http.Response('', 404)),
+        coverFolder: Directory.systemTemp.createTempSync('covers'),
+      ),
     );
     await tester.pumpAndSettle();
     return tester.element(find.byType(PilePage)).read<BookRepository>();
@@ -95,6 +116,7 @@ void main() {
       expect(context.read<PileRepository>(), isNotNull);
       expect(context.read<BookCatalog>(), isA<GoogleBooksCatalog>());
       expect(context.read<SpineColorService>(), isNotNull);
+      expect(context.read<CoverCache>(), isA<FileCoverCache>());
       expect(
         context.read<CoverPhotoStore>(),
         isA<ImagePickerCoverPhotoStore>(),

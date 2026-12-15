@@ -17,7 +17,7 @@ final class AudioGong extends Gong {
         allowList: {_soundOnKey},
       ),
     );
-    return AudioGong(prefs, AudioPlayer())..preload().ignore();
+    return AudioGong(prefs, AudioPlayer(playerId: 'gong'))..preload().ignore();
   }
 
   final SharedPreferencesWithCache _prefs;

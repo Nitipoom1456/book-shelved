@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
+import 'package:book_shelved/core/data/covers/cover_cache.dart';
 import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
@@ -13,6 +14,7 @@ import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
 import 'package:book_shelved/core/sound/gong.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -25,6 +27,19 @@ class MockBookCatalog extends Mock implements BookCatalog;
 class MockCoverPhotoStore extends Mock implements CoverPhotoStore;
 
 class MockSpineColorService extends Mock implements SpineColorService;
+
+class FakeCoverCache implements CoverCache {
+  final kept = <String>{};
+
+  @override
+  ImageProvider imageOf(String url) => NetworkImage(url);
+
+  @override
+  bool isKept(String url) => kept.contains(url);
+
+  @override
+  Future<void> keepOnly(Set<String> urls) async {}
+}
 
 final class FakeGong extends Gong {
   @override
@@ -142,6 +157,7 @@ class AppDependencies {
     when(books.watchDesk).thenAnswer((_) => Stream.value([]));
     when(() => books.watchBook(any())).thenAnswer((_) => Stream.value(null));
     when(books.watchLibrary).thenAnswer((_) => const Stream.empty());
+    when(books.watchCoverUrls).thenAnswer((_) => const Stream.empty());
     when(() => catalog.search(any())).thenAnswer((_) async => []);
     when(() => catalog.lookupIsbn(any())).thenAnswer((_) async => []);
     when(() => books.addBook(any())).thenAnswer(
@@ -156,6 +172,7 @@ class AppDependencies {
   final catalog = MockBookCatalog();
   final covers = MockCoverPhotoStore();
   final spineColors = MockSpineColorService();
+  final coverCache = FakeCoverCache();
   final entitlements = LocalEntitlementService();
   final gong = FakeGong();
   final notifications = FakeNotifications();
@@ -165,6 +182,7 @@ class AppDependencies {
     RepositoryProvider<PileRepository>.value(value: piles),
     RepositoryProvider<BookCatalog>.value(value: catalog),
     RepositoryProvider<CoverPhotoStore>.value(value: covers),
+    RepositoryProvider<CoverCache>.value(value: coverCache),
     RepositoryProvider<SpineColorService>.value(value: spineColors),
     RepositoryProvider<EntitlementService>.value(value: entitlements),
     RepositoryProvider<Gong>.value(value: gong),

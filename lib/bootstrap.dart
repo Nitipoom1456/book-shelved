@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:book_shelved/app.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/google_books_catalog.dart';
+import 'package:book_shelved/core/data/covers/cover_cache.dart';
 import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
+import 'package:book_shelved/core/data/covers/file_cover_cache.dart';
 import 'package:book_shelved/core/data/covers/image_picker_cover_photo_store.dart';
 import 'package:book_shelved/core/data/demo/demo_seeder.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
@@ -35,6 +38,8 @@ const _glassQuality = String.fromEnvironment('GLASS_QUALITY');
 Future<void> bootstrap({
   AppDatabase? database,
   bool seedDemoData = kDebugMode || _loadDemoData,
+  http.Client? client,
+  Directory? coverFolder,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
   final splash = SplashCubit();
@@ -50,6 +55,8 @@ Future<void> bootstrap({
     libraryChanges: books.watchLibrary(),
   );
   unawaited(notifications.start());
+  final web = client ?? http.Client();
+  final covers = await FileCoverCache.open(web, folder: coverFolder);
   runApp(
     App(
       splash: splash,
@@ -57,11 +64,12 @@ Future<void> bootstrap({
       repositories: [
         RepositoryProvider<BookRepository>.value(value: books),
         RepositoryProvider<PileRepository>.value(value: piles),
+        RepositoryProvider<CoverCache>.value(value: covers),
         RepositoryProvider<SpineColorService>.value(
-          value: SpineColorService(books),
+          value: SpineColorService(books, coverImage: coverImagesFrom(covers)),
         ),
         RepositoryProvider<BookCatalog>.value(
-          value: GoogleBooksCatalog(http.Client(), apiKey: _googleBooksApiKey),
+          value: GoogleBooksCatalog(web, apiKey: _googleBooksApiKey),
         ),
         RepositoryProvider<CoverPhotoStore>.value(
           value: ImagePickerCoverPhotoStore(),

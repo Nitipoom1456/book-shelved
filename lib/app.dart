@@ -1,3 +1,4 @@
+import 'package:book_shelved/core/data/covers/cover_keeper.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
@@ -58,6 +59,9 @@ class _AppState extends State<App> {
       supportedLocales: AppLocalizations.supportedLocales,
     );
     if (widget.repositories.isEmpty) return app;
-    return MultiRepositoryProvider(providers: widget.repositories, child: app);
+    return MultiRepositoryProvider(
+      providers: widget.repositories,
+      child: CoverKeeper(child: app),
+    );
   }
 }

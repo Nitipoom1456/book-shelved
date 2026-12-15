@@ -42,12 +42,14 @@ Future<void> _launch(
   Stream<List<Book>>? pileStream,
   List<ScatterPosition> scatter = const [],
   List<Book> desk = const [],
+  Set<String> keptCovers = const {},
 }) async {
   tester.view
     ..physicalSize = phone * 3
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final deps = AppDependencies();
+  deps.coverCache.kept.addAll(keptCovers);
   when(deps.books.watchDesk).thenAnswer((_) => Stream.value(desk));
   when(() => deps.books.watchPile(any()))
       .thenAnswer((_) => pileStream ?? Stream.value(pile ?? pileBooks(8)));
@@ -222,6 +224,37 @@ void main() {
     );
 
     await tester.pump(AppMotion.splashHoldMin);
+    expect(splash.state, SplashStage.leaving);
+  });
+
+  testWidgets('a desk cover kept on the device holds the splash', (
+    tester,
+  ) async {
+    const url = 'https://covers.example/reading.jpg';
+    final previous = HttpOverrides.current;
+    HttpOverrides.global = _NetworkThatNeverAnswers();
+    addTearDown(() => HttpOverrides.global = previous);
+    final splash = SplashCubit();
+    await _launch(
+      tester,
+      splash,
+      keptCovers: {url},
+      desk: [
+        Book(
+          id: 'reading',
+          title: 'On the desk',
+          authors: const ['Someone'],
+          status: BookStatus.reading,
+          pileId: Pile.defaultId,
+          addedAt: DateTime.utc(2026, 12, 10),
+          coverUrl: url,
+        ),
+      ],
+    );
+
+    await tester.pump(AppMotion.splashHoldMin);
+    expect(splash.state, SplashStage.holding);
+    await tester.pump(AppMotion.splashHoldMax - AppMotion.splashHoldMin);
     expect(splash.state, SplashStage.leaving);
   });
 
