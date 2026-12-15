@@ -9,6 +9,8 @@ import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/pile_spine.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
 import 'package:drift/native.dart';
+import 'package:flutter_driver/flutter_driver.dart'
+    show Timeline, TimelineSummary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,9 +27,12 @@ void main() {
       await tester.pump();
     }
 
-    Future<void> trace(String name, Future<void> Function() action) {
+    Future<void> trace(String name, Future<void> Function() action) async {
       debugPrint('perf: $name');
-      return binding.traceAction(action, reportKey: name);
+      final timeline = await binding.traceTimeline(action);
+      (binding.reportData ??= {})[name] = TimelineSummary.summarize(
+        Timeline.fromJson(timeline.toJson()),
+      ).summaryJson;
     }
 
     Finder spine() {
@@ -40,11 +45,8 @@ void main() {
     for (var i = 0; i < _pileSize; i++) {
       await books.addBook(demoLibrary[i % demoLibrary.length].book);
     }
-    debugPrint('perf: seeded');
     await bootstrap(database: database, seedDemoData: false);
-    debugPrint('perf: booted');
     await wait(3000);
-    debugPrint('perf: waited');
     if (find.text('Not now').evaluate().isNotEmpty) {
       await tester.tap(find.text('Not now'));
       await wait(1500);
