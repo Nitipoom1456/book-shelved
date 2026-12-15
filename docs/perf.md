@@ -83,6 +83,22 @@ What this shows:
 - **The solid outliers** (433 ms in `focus_line`, 218 ms in `detail_scroll`) are single frames. They don't repeat in the blur run, so they aren't glass. The summary doesn't say what caused them.
 - **Auto stays on blur here.** A third run with `GLASS=auto` ended with `glass blur` (the test logs the quality at the end), and its numbers match the blur rows. The emulator never misses 1.5 intervals often enough to trip the fallback.
 
+### The book detail glass
+
+The detail page sits on one full-screen `GlassSurface` over the pile, and the book scrolls over it. That is the full-screen blur behind scrolling content that YEY-23 asks to remove. It is also the costliest glass in the table above. It is not removed yet, because every cheap fix changes how the page looks:
+
+| Blur (today) | Solid fallback |
+| -- | -- |
+| ![Detail with blur](perf/detail-blur.png) | ![Detail with the solid fallback](perf/detail-solid.png) |
+
+The solid fallback (`color/bg/glass-solid`, 92 %) lets the pile's text show through sharp: the header, the desk and the focus label read behind the book, and the label runs into `BOUGHT`. (The cover is still loading in the right-hand shot.) Ways forward, for the owner to pick:
+
+- an opaque background tinted with the spine color: cheapest, but the page stops being glass;
+- blur the pile once into an image when the detail opens, and show that image: keeps today's look, and the blur no longer runs every frame;
+- keep the live blur and rely on the glass fallback on slow devices.
+
+Until then, a device that janks on the detail page drops to solid with every other glass, through the fallback below.
+
 Real devices still need measuring with the same command: a mid-range Android phone (Vulkan or GLES, 60 or 90/120 Hz) and an iPhone. No device was connected for YEY-23.
 
 ## Glass fallback
