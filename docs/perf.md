@@ -83,6 +83,30 @@ What this shows:
 - **The solid outliers** (433 ms in `focus_line`, 218 ms in `detail_scroll`) are single frames. They don't repeat in the blur run, so they aren't glass. The summary doesn't say what caused them.
 - **Auto stays on blur here.** A third run with `GLASS=auto` ended with `glass blur` (the test logs the quality at the end), and its numbers match the blur rows. The emulator never misses 1.5 intervals often enough to trip the fallback.
 
+### Theme backgrounds
+
+Measured 2026-12-16 for YEY-34, same emulator and method, `GLASS=auto`, one run each, back to back in one session (`make perf THEME=rain` and `THEME=paper`).
+
+| Flow | Theme | Frames | Build avg / p99 (ms) | Raster avg / p99 / worst (ms) |
+| -- | -- | --: | --: | --: |
+| `pile_scroll` | Paper | 644 | 5.9 / 35.5 | 20.8 / 102.1 / 139.4 |
+| `pile_scroll` | Rain | 690 | 5.4 / 30.2 | 17.6 / 58.3 / 140.7 |
+| `focus_line` | Paper | 1010 | 1.9 / 8 | 11.7 / 21.8 / 34.2 |
+| `focus_line` | Rain | 1003 | 2.3 / 16 | 9.1 / 24.7 / 65.2 |
+| `hero_to_detail` | Paper | 544 | 0.5 / 2.9 | 16.4 / 19.4 / 36.8 |
+| `hero_to_detail` | Rain | 542 | 0.6 / 5.5 | 16.4 / 20.7 / 40.4 |
+| `detail_scroll` | Paper | 486 | 0.3 / 1.5 | 10.2 / 19.5 / 99.4 |
+| `detail_scroll` | Rain | 486 | 0.3 / 1.6 | 16.5 / 18.9 / 20 |
+| `drag_to_desk` | Paper | 315 | 1 / 3.9 | 3.6 / 5.5 / 6.5 |
+| `drag_to_desk` | Rain | 311 | 1.4 / 11.3 | 7.5 / 27.3 / 50.1 |
+| `smash` | Paper | 241 | 3 / 9.1 | 14.5 / 18.6 / 19.6 |
+| `smash` | Rain | 211 | 5 / 35.5 | 17.3 / 74.4 / 99.1 |
+
+- **Both runs ended on solid glass.** In this session the emulator was slower than on 2026-12-15: Paper's pile scroll alone missed enough frames to trip the automatic fallback, which it did not do for YEY-23. So these runs can't show whether an animated background trips it sooner.
+- **The two themes are mixed.** Rain's pile scroll is lighter than Paper's, and its focus line, drag to desk and Smash have heavier p99 and worst frames. Smash is the one flow where the background, the falling books and forge2d all move at once. With one run each in a noisy session, none of these gaps is clearly beyond noise.
+- **Once glass is solid, the background holds still** (by design), so later flows in the Rain run mostly measure a still frame.
+- A real phone is needed to settle the cost. Until then, an animated theme on a weak GPU falls back the same way Paper does: solid glass and a still background.
+
 ### The book detail glass
 
 The detail page sits on one full-screen `GlassSurface` over the pile, and the book scrolls over it. That is the full-screen blur behind scrolling content that YEY-23 asks to remove. It is also the costliest glass in the table above. It is not removed yet, because every cheap fix changes how the page looks:
