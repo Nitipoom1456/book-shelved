@@ -859,4 +859,13 @@ void main() {
       expect(await scatteredBookIds(), isEmpty);
     });
   });
+
+  test('watchLibrary fires when a book changes', () async {
+    final changes = repository.watchLibrary();
+    final next = expectLater(changes, emits(anything));
+
+    await repository.addBook(const NewBook(title: 'Dune'));
+
+    await next;
+  });
 }

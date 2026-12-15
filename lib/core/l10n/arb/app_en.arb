@@ -485,5 +485,81 @@
   "settingsHearGong": "Hear the gong",
   "@settingsHearGong": {
     "description": "Settings button that plays the gong sound once."
+  },
+  "notificationsTitle": "Notifications",
+  "@notificationsTitle": {
+    "description": "Settings section heading, and the Android notification settings group."
+  },
+  "notificationsAnniversaries": "Pile anniversaries",
+  "@notificationsAnniversaries": {
+    "description": "Settings switch and Android channel name: a book has waited 100 days, a year…"
+  },
+  "notificationsAnniversariesHint": "After 100 days, a year, two…",
+  "@notificationsAnniversariesHint": {
+    "description": "Caption under the anniversaries switch."
+  },
+  "notificationsMonthly": "Monthly summary",
+  "@notificationsMonthly": {
+    "description": "Settings switch and Android channel name: the recap on the 1st of the month."
+  },
+  "notificationsMonthlyHint": "How your pile changed, on the 1st",
+  "@notificationsMonthlyHint": {
+    "description": "Caption under the monthly summary switch."
+  },
+  "notificationsWrapped": "Wrapped is ready",
+  "@notificationsWrapped": {
+    "description": "Settings switch and Android channel name: the yearly Wrapped has opened."
+  },
+  "notificationsWrappedHint": "Your year of books, in December",
+  "@notificationsWrappedHint": {
+    "description": "Caption under the Wrapped switch."
+  },
+  "notificationsQuiet": "Quiet 22:00–08:00: anything due then waits until 09:00. One a day at most, four a week.",
+  "@notificationsQuiet": {
+    "description": "The notification rules, under the switches."
+  },
+  "notificationsOffTitle": "Notifications are off",
+  "@notificationsOffTitle": {
+    "description": "Settings card after the person chose Not now."
+  },
+  "notificationsOffBody": "Turn them on for anniversaries, your month and your Wrapped.",
+  "@notificationsOffBody": {
+    "description": "Body of the Notifications are off card."
+  },
+  "notificationsTurnOn": "Turn on notifications",
+  "@notificationsTurnOn": {
+    "description": "Button that shows the system notification dialog."
+  },
+  "notificationsBlockedTitle": "Your phone has them turned off",
+  "@notificationsBlockedTitle": {
+    "description": "Settings card when the phone blocks notifications for the app."
+  },
+  "notificationsBlockedBody": "Turn on notifications for Gong Book in the phone’s settings, then come back.",
+  "@notificationsBlockedBody": {
+    "description": "Body of the blocked card."
+  },
+  "notificationsOpenPhoneSettings": "Open phone settings",
+  "@notificationsOpenPhoneSettings": {
+    "description": "Button that opens the app's page in the phone's settings."
+  },
+  "notificationsAskTitle": "Want a nudge when a book turns 100 days?",
+  "@notificationsAskTitle": {
+    "description": "Heading of the first-launch notification sheet."
+  },
+  "notificationsAskBody": "We’ll tell you when a book has waited 100 days or a year, show you how the pile changed each month, and ring when your Wrapped is ready.",
+  "@notificationsAskBody": {
+    "description": "Body of the first-launch notification sheet."
+  },
+  "notificationsAskCap": "One a day at most, four a week",
+  "@notificationsAskCap": {
+    "description": "First promise on the notification sheet."
+  },
+  "notificationsAskQuiet": "Never between 22:00 and 08:00",
+  "@notificationsAskQuiet": {
+    "description": "Second promise on the notification sheet."
+  },
+  "notificationsNotNow": "Not now",
+  "@notificationsNotNow": {
+    "description": "Sheet button: don't turn on notifications. The app never asks again on its own."
   }
 }

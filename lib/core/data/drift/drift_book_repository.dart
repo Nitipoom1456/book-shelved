@@ -43,6 +43,10 @@ class DriftBookRepository implements BookRepository {
   }
 
   @override
+  Stream<void> watchLibrary() =>
+      _database.tableUpdates(TableUpdateQuery.onTable(_books)).map((_) {});
+
+  @override
   Future<Book?> getBook(String id) async {
     final row = await _findRow(id);
     return row == null ? null : _toBook(row);

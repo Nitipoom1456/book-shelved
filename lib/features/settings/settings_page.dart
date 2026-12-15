@@ -3,6 +3,8 @@ import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/core/notifications/notifications.dart';
+import 'package:book_shelved/core/notifications/reminder.dart';
 import 'package:book_shelved/features/settings/settings_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +15,7 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => SettingsCubit(context.read()),
+      create: (context) => SettingsCubit(context.read(), context.read()),
       child: const _SettingsView(),
     );
   }
@@ -26,45 +28,190 @@ class _SettingsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final spacing = AppSpacing.of(context);
-    final colors = AppColors.of(context);
-    final cubit = context.read<SettingsCubit>();
-    final soundOn = context.select<SettingsCubit, bool>((c) => c.state.soundOn);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
         padding: EdgeInsets.all(spacing.screenMargin),
         children: [
-          Text(
-            l10n.settingsSound.toUpperCase(),
-            style: AppTypography.of(context)
-                .labelCapsFor(Localizations.localeOf(context))
-                .copyWith(color: colors.textSecondary),
-          ),
+          _Heading(l10n.notificationsTitle),
           SizedBox(height: spacing.sm),
-          GlassSurface(
-            child: Material(
-              type: MaterialType.transparency,
-              child: Column(
-                children: [
+          const _Notifications(),
+          SizedBox(height: spacing.xl),
+          _Heading(l10n.settingsSound),
+          SizedBox(height: spacing.sm),
+          const _Sound(),
+        ],
+      ),
+    );
+  }
+}
+
+class _Notifications extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final spacing = AppSpacing.of(context);
+    final colors = AppColors.of(context);
+    final cubit = context.read<SettingsCubit>();
+    final settings = context.select<SettingsCubit, NotificationSettings>(
+      (c) => c.state.notifications,
+    );
+    final rows = [
+      (
+        ReminderKind.anniversary,
+        l10n.notificationsAnniversaries,
+        l10n.notificationsAnniversariesHint,
+      ),
+      (
+        ReminderKind.monthly,
+        l10n.notificationsMonthly,
+        l10n.notificationsMonthlyHint,
+      ),
+      (
+        ReminderKind.wrapped,
+        l10n.notificationsWrapped,
+        l10n.notificationsWrappedHint,
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: spacing.sm,
+      children: [
+        if (!settings.allowed)
+          Semantics(
+            container: true,
+            child: _AccessCard(access: settings.access),
+          ),
+        GlassSurface(
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              children: [
+                for (final (kind, title, hint) in rows)
                   SwitchListTile.adaptive(
-                    value: soundOn,
-                    onChanged: (on) => cubit.setSoundOn(on: on),
-                    title: Text(l10n.settingsGongSound),
-                    subtitle: Text(l10n.settingsGongSoundHint),
+                    value: settings.allowed && settings.enabled.contains(kind),
+                    onChanged: settings.allowed
+                        ? (on) => cubit.setReminder(kind, on: on)
+                        : null,
+                    title: Text(title),
+                    subtitle: Text(hint),
                   ),
-                  Semantics(
-                    container: true,
-                    child: ListTile(
-                      leading: const Icon(Icons.play_arrow_rounded),
-                      title: Text(l10n.settingsHearGong),
-                      onTap: cubit.hearGong,
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
-        ],
+        ),
+        Text(
+          l10n.notificationsQuiet,
+          style: AppTypography.of(context).bodySecondary
+              .copyWith(color: colors.textSecondary),
+        ),
+      ],
+    );
+  }
+}
+
+class _AccessCard extends StatelessWidget {
+  const new({required this.access});
+
+  final NotificationAccess access;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final spacing = AppSpacing.of(context);
+    final colors = AppColors.of(context);
+    final typography = AppTypography.of(context);
+    final cubit = context.read<SettingsCubit>();
+    final blocked = access == NotificationAccess.denied;
+    return GlassSurface(
+      tint: colors.accentPrimary,
+      child: Padding(
+        padding: EdgeInsets.all(spacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: spacing.sm,
+          children: [
+            Text(
+              blocked
+                  ? l10n.notificationsBlockedTitle
+                  : l10n.notificationsOffTitle,
+              style: typography.labelMedium.copyWith(color: colors.textPrimary),
+            ),
+            Text(
+              blocked
+                  ? l10n.notificationsBlockedBody
+                  : l10n.notificationsOffBody,
+              style: typography.bodySecondary.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+            FilledButton(
+              onPressed: blocked
+                  ? cubit.openPhoneSettings
+                  : cubit.turnOnNotifications,
+              child: Text(
+                blocked
+                    ? l10n.notificationsOpenPhoneSettings
+                    : l10n.notificationsTurnOn,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Sound extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final cubit = context.read<SettingsCubit>();
+    final soundOn = context.select<SettingsCubit, bool>((c) => c.state.soundOn);
+    return GlassSurface(
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            SwitchListTile.adaptive(
+              value: soundOn,
+              onChanged: (on) => cubit.setSoundOn(on: on),
+              title: Text(l10n.settingsGongSound),
+              subtitle: Text(l10n.settingsGongSoundHint),
+            ),
+            Semantics(
+              container: true,
+              child: ListTile(
+                leading: const Icon(Icons.play_arrow_rounded),
+                title: Text(l10n.settingsHearGong),
+                onTap: cubit.hearGong,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const new(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      header: true,
+      child: Text(
+        text.toUpperCase(),
+        style: AppTypography.of(context)
+            .labelCapsFor(Localizations.localeOf(context))
+            .copyWith(color: AppColors.of(context).textSecondary),
       ),
     );
   }

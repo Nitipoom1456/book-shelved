@@ -4,6 +4,7 @@ import 'package:book_shelved/core/design_system/platform/over_page.dart';
 import 'package:book_shelved/core/routing/sheet_page.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
+import 'package:book_shelved/features/notifications/notification_gate.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/settings/settings_page.dart';
 import 'package:go_router/go_router.dart';
@@ -13,7 +14,7 @@ GoRouter createAppRouter() {
     routes: [
       GoRoute(
         path: '/',
-        builder: (context, state) => const PilePage(),
+        builder: (context, state) => const NotificationGate(child: PilePage()),
         routes: [
           GoRoute(
             path: 'book/:id',

@@ -30,7 +30,8 @@ Launch does the following, in order:
 3. Installs the APK.
 4. Wipes the app's data on this throwaway instance only (`pm clear`).
 5. Starts `MainActivity`.
-6. Waits until `YOUR PILE` and the `N books waiting` count are on screen.
+6. Waits for the first-launch notifications sheet and taps `Not now`, so notifications stay off.
+7. Waits until `YOUR PILE` and the `N books waiting` count are on screen.
 
 Because the database is empty, the debug build seeds the demo library (`lib/core/data/demo/demo_library.dart`). The starting state is:
 
@@ -42,6 +43,7 @@ Because the database is empty, the debug build seeds the demo library (`lib/core
 **Timing.** The first build takes a few minutes. After that, launch takes about 20 s. Set `VERIFY_SKIP_BUILD=1` to reuse the APK already in `build/app/outputs/flutter-apk/`.
 
 **Settings:**
+- `VERIFY_KEEP_ASK=1` stops at the notifications sheet instead of tapping `Not now`, to drive the sheet itself (`Turn on notifications` opens the system dialog: `Allow` / `Don't allow`).
 - `VERIFY_AVD` picks another AVD. List them with `emulator -list-avds`.
 - `VERIFY_PORT` picks another even port.
 
@@ -100,6 +102,7 @@ The tables are `books` (`id`, `title`, `authors`, `status`, `pile_id`, `sort_ord
 | Pile actions | `Smash`, `Default`, `Shuffle`, `Re-arrange`, `Done`, `Add a book` |
 | Detail | `Start reading`, `Finished it`, `Give up (DNF)`, `Back` |
 | Add book | `Add manually`, `Scan ISBN`, `Onto the pile`, `Dismiss` |
+| Notifications | `Not now`, `Turn on notifications`, `Open phone settings`, `NOTIFICATIONS`, `Pile anniversaries`, `Monthly summary`, `Wrapped is ready` |
 
 The feature map in `features/` gives the journey for each feature.
 

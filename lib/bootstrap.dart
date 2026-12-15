@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:book_shelved/app.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
@@ -12,6 +14,9 @@ import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
+import 'package:book_shelved/core/notifications/notification_scheduler.dart';
+import 'package:book_shelved/core/notifications/notifications.dart';
+import 'package:book_shelved/core/notifications/plugin_local_notifier.dart';
 import 'package:book_shelved/core/sound/audio_gong.dart';
 import 'package:book_shelved/core/sound/gong.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
@@ -35,6 +40,13 @@ Future<void> bootstrap({
   final piles = DriftPileRepository(db);
   if (seedDemoData) await DemoSeeder(books).seedIfEmpty();
   final gong = await AudioGong.load();
+  final notifications = NotificationScheduler(
+    notifier: PluginLocalNotifier(),
+    prefs: await NotificationScheduler.preferences(),
+    sources: const [],
+    libraryChanges: books.watchLibrary(),
+  );
+  unawaited(notifications.start());
   runApp(
     App(
       splash: splash,
@@ -54,6 +66,7 @@ Future<void> bootstrap({
           value: LocalEntitlementService.fromEnvironment(),
         ),
         RepositoryProvider<Gong>.value(value: gong),
+        RepositoryProvider<Notifications>.value(value: notifications),
       ],
     ),
   );
