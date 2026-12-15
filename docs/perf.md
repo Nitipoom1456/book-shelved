@@ -43,3 +43,31 @@ Recorded on the same emulator (`adb shell screenrecord`) and on the iPhone 16 Pr
 - **Android 12+ status bar.** The system splash shows white status bar icons, and the app window showed dark ones from its first frame, so the icons flipped at the handoff. While it holds, the Flutter splash now asks for the same icons as the native splash (`SystemBars.onBrand`: white on Android, the theme's on iOS). It switches to the theme's icons halfway through the background fade (`SystemBars.onCanvas`).
 - **iOS.** The mark stays still from the launch screen to the Flutter splash. Frames from that span differ only by video noise: PSNR 45–65 dB against the first launch-screen frame.
 - **Android 11 and older** (the `launch_background` window background) isn't recorded yet. No emulator image for it is installed here.
+
+## Frame times
+
+Measured 2026-12-15 for YEY-23, on the same emulator. A profile build of `integration_test/perf_test.dart` seeds 100 books into an in-memory database (the demo library four times, with network covers), boots the real app through `bootstrap`, and traces each flow with `traceAction`. `test_driver/perf_driver.dart` writes one `TimelineSummary` per flow to `build/perf/<flow>.timeline_summary.json`. The display runs at 60 Hz, so the frame budget is 16.7 ms.
+
+| Flow | What the test does |
+| -- | -- |
+| `pile_scroll` | 4 fast flings up and down the pile: scrolling, wobble and the focus line together |
+| `focus_line` | 6 slow 2 s drags, so the focus label changes title many times |
+| `hero_to_detail` | Taps a spine and goes back, 3 times: the hero flight both ways |
+| `detail_scroll` | Flings the book detail list 6 times, over the full-screen glass |
+| `drag_to_desk` | Lifts a spine (700 ms hold) and drags it onto the desk, twice |
+| `smash` | Taps Smash on the 100-book pile and waits 4 s while the books on screen fall |
+
+FRAME_TABLE
+
+### How to measure again
+
+```sh
+make emulator   # or any Android device; profile builds need a physical device or an arm64 emulator
+flutter drive --profile -d <device> \
+  --driver=test_driver/perf_driver.dart \
+  --target=integration_test/perf_test.dart \
+  --dart-define=GLASS_QUALITY=blur          # or solid, to compare
+jq '{frames: .frame_count, build_avg: .average_frame_build_time_millis, build_p99: .99th_percentile_frame_build_time_millis, raster_avg: .average_frame_rasterizer_time_millis, raster_p99: .99th_percentile_frame_rasterizer_time_millis, missed_build: .missed_frame_build_budget_count, missed_raster: .missed_frame_rasterizer_budget_count}' build/perf/*.timeline_summary.json
+```
+
+`GLASS_QUALITY=blur` or `solid` forces the glass quality. Without it a release or profile build starts with blur and drops to solid on its own (below). Load a summary's `.timeline.json` into `chrome://tracing` or Perfetto to see a single frame.

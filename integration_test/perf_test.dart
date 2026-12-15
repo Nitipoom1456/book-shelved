@@ -5,6 +5,7 @@ import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/pile_spine.dart';
+import 'package:book_shelved/features/pile/widgets/pile_view.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -22,8 +23,10 @@ void main() {
       await tester.pump();
     }
 
-    Future<void> trace(String name, Future<void> Function() action) =>
-        binding.traceAction(action, reportKey: name);
+    Future<void> trace(String name, Future<void> Function() action) {
+      debugPrint('perf: $name');
+      return binding.traceAction(action, reportKey: name);
+    }
 
     Finder spine() {
       final spines = find.byType(PileSpine).hitTestable();
@@ -35,8 +38,11 @@ void main() {
     for (var i = 0; i < _pileSize; i++) {
       await books.addBook(demoLibrary[i % demoLibrary.length].book);
     }
+    debugPrint('perf: seeded');
     await bootstrap(database: database, seedDemoData: false);
+    debugPrint('perf: booted');
     await wait(3000);
+    debugPrint('perf: waited');
     if (find.text('Not now').evaluate().isNotEmpty) {
       await tester.tap(find.text('Not now'));
       await wait(1500);
@@ -45,13 +51,13 @@ void main() {
     await trace('pile_scroll', () async {
       for (var i = 0; i < 4; i++) {
         await tester.fling(
-          find.byType(PileSpine).first,
+          find.byKey(PileView.scrollKey),
           const Offset(0, -600),
           2500,
         );
         await wait(1200);
         await tester.fling(
-          find.byType(PileSpine).first,
+          find.byKey(PileView.scrollKey),
           const Offset(0, 600),
           2500,
         );
