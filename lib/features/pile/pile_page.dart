@@ -168,7 +168,10 @@ class _PileScreenState extends State<_PileScreen>
             padding: margin.copyWith(top: spacing.lg, bottom: spacing.lg),
             child: const SplashChrome(child: PileHeader()),
           ),
-          Padding(padding: margin, child: const SeasonThemeCard()),
+          Padding(
+            padding: margin,
+            child: const SplashChrome(child: SeasonThemeCard()),
+          ),
           Padding(
             padding: margin,
             child: const SplashChrome(child: Desk()),

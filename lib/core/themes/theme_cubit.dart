@@ -34,6 +34,10 @@ class ThemeCubit extends Cubit<ThemeState> {
 
   Future<bool> choose(AppTheme theme) async {
     if (state.locked.contains(theme)) return false;
+    final now = _now();
+    if (theme.season?.contains(now) ?? false) {
+      await _store.markAnnounced(_announcementKey(theme, now));
+    }
     await _store.setThemeId(theme.id);
     return true;
   }

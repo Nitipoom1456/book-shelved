@@ -112,6 +112,19 @@ void main() {
     );
 
     blocTest<ThemeCubit, ThemeState>(
+      'picking the theme in Settings counts as seeing the card',
+      build: () => cubit(december),
+      act: (cubit) async {
+        await cubit.choose(AppTheme.christmas);
+        await cubit.choose(AppTheme.paper);
+      },
+      verify: (cubit) {
+        expect(cubit.state.active, AppTheme.paper);
+        expect(cubit.state.announce, isNull);
+      },
+    );
+
+    blocTest<ThemeCubit, ThemeState>(
       'Use it switches to the theme and closes the card',
       build: () => cubit(december),
       act: (cubit) => cubit.useAnnounced(),

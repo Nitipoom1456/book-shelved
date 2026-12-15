@@ -42,19 +42,27 @@ Future<void> _launch(
   Stream<List<Book>>? pileStream,
   List<ScatterPosition> scatter = const [],
   List<Book> desk = const [],
+  bool announceSeasons = false,
 }) async {
   tester.view
     ..physicalSize = phone * 3
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final deps = AppDependencies();
+  deps.themes.announceSeasons = announceSeasons;
   when(deps.books.watchDesk).thenAnswer((_) => Stream.value(desk));
   when(() => deps.books.watchPile(any()))
       .thenAnswer((_) => pileStream ?? Stream.value(pile ?? pileBooks(8)));
   when(() => deps.piles.watchScatter(any()))
       .thenAnswer((_) => Stream.value(scatter));
   addTearDown(splash.close);
-  await tester.pumpWidget(App(repositories: deps.providers, splash: splash));
+  await tester.pumpWidget(
+    App(
+      repositories: deps.providers,
+      splash: splash,
+      now: () => DateTime(2026, 12, 16),
+    ),
+  );
 }
 
 Future<void> _play(WidgetTester tester, Duration length) async {
@@ -322,5 +330,32 @@ void main() {
     expect(find.byType(PilePage), findsOneWidget);
     expect(find.byType(SplashOverlay), findsNothing);
     expect(find.byType(SplashRevealScope), findsNothing);
+  });
+
+  testWidgets('the seasonal theme card waits for the splash like the chrome', (
+    tester,
+  ) async {
+    double cardOpacity() => tester
+        .widget<Opacity>(
+          find
+              .ancestor(
+                of: find.text('The Christmas theme is here'),
+                matching: find.byType(Opacity),
+              )
+              .first,
+        )
+        .opacity;
+    final splash = SplashCubit();
+    await _launch(tester, splash, announceSeasons: true);
+    await tester.pump();
+    await tester.pump(AppMotion.splashHoldMin);
+    await tester.pump();
+
+    expect(cardOpacity(), 0);
+
+    await _play(tester, AppMotion.splashExit);
+
+    expect(splash.state, SplashStage.done);
+    expect(cardOpacity(), 1);
   });
 }
