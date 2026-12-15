@@ -232,6 +232,25 @@ The app's signature reward. t = 0 is the tap on "Finished it"; the gong rings on
 
 In code: `AppMotion.gong*`, `GongCover` (strike, swing, rings), `RiseIn`, `DetailActions`; the detail page rings `Gong` when the book goes from reading to finished.
 
+### 12. Theme backgrounds
+
+The background behind the pile (YEY-34). It is ambient: slow, quiet, and never in the way of the books.
+
+| Theme | Motion |
+| -- | -- |
+| Paper | none |
+| Dusk | three glows drift on slow sine paths, one loop about every 2 minutes (time × 0.05 in the shader) |
+| Rain | each streak falls at 35–60 % of the screen height a second, leaning 6 % to the right |
+| Cozy Library | motes rise 1–3 % of the screen a second, sway 12 px on a 20 s sine and twinkle |
+| Christmas | flakes fall 3–7 % of the screen a second and sway 6–18 px; the lights twinkle on a 4 s sine |
+
+- **Stops** (holds its current frame) with reduce motion, when the app is not in the foreground, when glass is `solid` (YEY-23), and while another page is on top of the pile, the see-through book detail page included. It picks up where it stopped.
+- In the Settings theme picker only the chosen tile moves; the others show their first frame.
+- Particles are a fixed list made once per theme (90 streaks, 40 motes, 110 flakes). Their positions are worked out from the time, so a frame allocates no particles.
+- Switching theme cross-fades the palette with the theme animation; the background swaps halfway through.
+
+In code: `ThemeBackdrop` (the clock and the stop rules), `BackgroundPainter` and its themes in `core/design_system/themes/`. The per-theme numbers live in the painters, next to the drawing they belong to.
+
 ## Checking motion in code
 
 - Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.
