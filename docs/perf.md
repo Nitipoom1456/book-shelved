@@ -62,12 +62,11 @@ FRAME_TABLE
 ### How to measure again
 
 ```sh
-make emulator   # or any Android device; profile builds need a physical device or an arm64 emulator
-flutter drive --profile -d <device> \
-  --driver=test_driver/perf_driver.dart \
-  --target=integration_test/perf_test.dart \
-  --dart-define=GLASS_QUALITY=blur          # or solid, to compare
+make emulator                   # or a phone; profile builds need a physical device or an arm64 emulator
+make perf DEVICE=<id> GLASS=blur  # or GLASS=solid to compare, GLASS=auto for the shipping behaviour
 jq '{frames: .frame_count, build_avg: .average_frame_build_time_millis, build_p99: .99th_percentile_frame_build_time_millis, raster_avg: .average_frame_rasterizer_time_millis, raster_p99: .99th_percentile_frame_rasterizer_time_millis, missed_build: .missed_frame_build_budget_count, missed_raster: .missed_frame_rasterizer_budget_count}' build/perf/*.timeline_summary.json
 ```
+
+`make perf` runs `flutter drive --profile --no-dds --endless-trace-buffer`. The default trace buffer is a ring that keeps only the last second or two of each flow. Without `--no-dds`, `traceAction` on the device is sent to the DDS port on the host, which it cannot reach, and the test fails. The first profile build takes a long time (15 to 55 min here, mostly Gradle).
 
 `GLASS_QUALITY=blur` or `solid` forces the glass quality. Without it a release or profile build starts with blur and drops to solid on its own (below). Load a summary's `.timeline.json` into `chrome://tracing` or Perfetto to see a single frame.

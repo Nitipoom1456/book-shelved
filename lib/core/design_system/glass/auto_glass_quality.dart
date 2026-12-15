@@ -9,8 +9,9 @@ class FrameBudget {
 
   factory forRefreshRate(double hertz) => FrameBudget(
     budget: Duration(
-      microseconds: (Duration.microsecondsPerSecond / (hertz > 0 ? hertz : 60))
-          .round(),
+      microseconds:
+          (1.5 * Duration.microsecondsPerSecond / (hertz > 0 ? hertz : 60))
+              .round(),
     ),
   );
 

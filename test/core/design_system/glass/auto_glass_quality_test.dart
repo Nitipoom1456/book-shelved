@@ -19,18 +19,18 @@ FrameTiming _frame(Duration raster) => FrameTiming(
 
 void main() {
   group('FrameBudget', () {
-    test('budget follows the refresh rate', () {
+    test('a slow frame takes one and a half refresh intervals', () {
       expect(
         FrameBudget.forRefreshRate(60).budget,
-        const Duration(microseconds: 16667),
+        const Duration(milliseconds: 25),
       );
       expect(
         FrameBudget.forRefreshRate(120).budget,
-        const Duration(microseconds: 8333),
+        const Duration(microseconds: 12500),
       );
       expect(
         FrameBudget.forRefreshRate(0).budget,
-        const Duration(microseconds: 16667),
+        const Duration(milliseconds: 25),
       );
     });
 

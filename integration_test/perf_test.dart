@@ -2,7 +2,9 @@ import 'package:book_shelved/bootstrap.dart';
 import 'package:book_shelved/core/data/demo/demo_library.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
+import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
+import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/pile_spine.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
@@ -125,9 +127,13 @@ void main() {
       }
     });
 
+    final onScreen = find.byType(PileSpine).hitTestable().evaluate().length;
+    debugPrint('perf: $onScreen spines on screen');
     await trace('smash', () async {
       await tester.tap(find.text('Smash'));
       await wait(4000);
     });
+    final glass = GlassQualityScope.of(tester.element(find.byType(PilePage)));
+    debugPrint('perf: glass ${glass.name}');
   });
 }
