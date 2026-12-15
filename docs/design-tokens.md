@@ -54,6 +54,11 @@ Semantic tokens alias primitives. In code, light and dark are two instances of t
 | `paper/aged` | `#E2CC98` |
 | `dust/light` | `#6E675D` at 45 % |
 | `dust/dark` | `#E6DCCB` at 30 % |
+| `ink/200` | `#B8B0A4` |
+| `dusk/950`, `dusk/900`, `dusk/800` | `#161827`, `#1F2236`, `#2C3048` |
+| `rain/950`, `rain/900`, `rain/800` | `#11171C`, `#1A2229`, `#27313A` |
+| `lamp/950`, `lamp/900`, `lamp/800` | `#1B130E`, `#261B14`, `#36281D` |
+| `pine/950`, `pine/900`, `pine/800` | `#0E1A15`, `#16261F`, `#22382D` |
 
 ### Semantic
 
@@ -126,6 +131,31 @@ The parts of a spine that are not the cover do come from tokens:
 | `color/spine/page-aged` | `paper/aged` | `paper/aged` | page block of a fully aged book |
 | `color/spine/dust` | `dust/light` | `dust/dark` | dust specks and film on an aged spine |
 
+### Themes
+
+A theme is a palette plus a background behind the pile (`AppTheme`, YEY-34). **Paper** is the look above and follows the phone's light or dark mode. The other themes are always dark. Their palette is `color/*` dark with these changes:
+
+| Theme | `bg/canvas` | `bg/surface` | `border/subtle` | `bg/glass`, `bg/glass-solid` | `text/secondary` |
+| -- | -- | -- | -- | -- | -- |
+| Dusk | `dusk/950` | `dusk/900` | `dusk/800` | `dusk/900` at 55 %, 92 % | `ink/200` |
+| Rain | `rain/950` | `rain/900` | `rain/800` | `rain/900` at 55 %, 92 % | `ink/200` |
+| Cozy Library | `lamp/950` | `lamp/900` | `lamp/800` | `lamp/900` at 55 %, 92 % | `ink/200` |
+| Christmas | `pine/950` | `pine/900` | `pine/800` | `pine/900` at 55 %, 92 % | `ink/200` |
+
+The palettes are placeholders until the themes are designed in the Design System.
+
+Background colors:
+
+| Theme | Background | Colors |
+| -- | -- | -- |
+| Paper | flat `bg/canvas` | none |
+| Dusk | three soft glows drifting over `bg/canvas` (fragment shader `shaders/dusk.frag`) | rose `#C96A7A`, amber `#E0A35A`, teal `#3E7F8C`, each at 20–25 % |
+| Rain | 90 streaks falling down a window, `bg/canvas` to `#1B262E` from top to bottom | streaks `#CFE0EA` at 6–20 % |
+| Cozy Library | a lamp glow from the top left and 40 dust motes rising | glow `#F2B66B` at 22 %, motes `#F6D9A8` at 15–45 % |
+| Christmas | 110 snowflakes and a string of 9 lights | snow `#F4F1EA` at 30–80 %, wire `#0A120E`, lights `#E0553F`, `#F2C14E`, `#7FBF6A` |
+
+`text/primary` and `text/secondary` on `bg/glass` pass 4.5:1 over every background tone. Tones are the large areas a line of text can sit on: glows count, single particles do not. `test/core/design_system/app_theme_test.dart` checks this.
+
 ## Typography
 
 Fraunces for display, numbers and book titles. Anuphan for UI text, Thai and Latin. Fraunces has no Thai glyphs, so every Fraunces style falls back to Anuphan for Thai characters (`fontFamilyFallback: ['Anuphan']`), which keeps mixed titles like "ฆาตกรรมกลางกรุง · The Midnight Library" on one baseline.
@@ -182,6 +212,8 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/splash-mark` | 216 | the logo mark on the splash, centred on the whole screen (not the safe area). The native splash uses the same size: 216 pt on iOS, 216 dp on Android, and a 288 dp Android 12 icon with the mark in its 192 dp circle |
 | `size/gong-ring-stroke` | 2 | stroke of the rings around the cover when the gong rings |
 | `size/glass-icon-button` | 44 | round glass icon button, such as Settings in the pile header |
+| `size/theme-preview` | 88 × 120 | a theme tile in the Settings theme picker |
+| `size/selected-ring` | 2 | ring around the chosen theme tile |
 
 ## Radii
 

@@ -17,4 +17,7 @@ abstract final class AppSizes {
   static const splashMark = 216.0;
   static const gongRingStroke = 2.0;
   static const glassIconButton = 44.0;
+  static const themePreviewWidth = 88.0;
+  static const themePreviewHeight = 120.0;
+  static const selectedRing = 2.0;
 }

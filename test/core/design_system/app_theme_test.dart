@@ -133,4 +133,53 @@ void main() {
     expect(app.darkTheme?.extension<AppColors>(), same(AppColors.dark));
     expect(app.themeMode, ThemeMode.system);
   });
+
+  group('every theme', () {
+    for (final theme in AppTheme.all) {
+      final brightnesses = theme.palette == null
+          ? Brightness.values
+          : [Brightness.dark];
+      for (final brightness in brightnesses) {
+        final colors = theme.data(brightness).extension<AppColors>()!;
+        test('${theme.id} ${brightness.name}: text on glass meets WCAG AA', () {
+          for (final tone in theme.background.tones(colors)) {
+            final glass = Color.alphaBlend(colors.bgGlass, tone);
+            expect(
+              _contrast(colors.textPrimary, glass),
+              greaterThanOrEqualTo(4.5),
+              reason: 'primary over $tone',
+            );
+            expect(
+              _contrast(colors.textSecondary, glass),
+              greaterThanOrEqualTo(4.5),
+              reason: 'secondary over $tone',
+            );
+          }
+        });
+      }
+    }
+
+    test('a fixed palette is always dark', () {
+      for (final theme in AppTheme.all.where((t) => t.palette != null)) {
+        expect(theme.mode, ThemeMode.dark);
+        expect(theme.data(Brightness.light).brightness, Brightness.dark);
+      }
+    });
+
+    test('ids are unique and found again', () {
+      for (final theme in AppTheme.all) {
+        expect(AppTheme.byId(theme.id), same(theme));
+      }
+    });
+  });
+
+  testWidgets('App applies the saved theme', (tester) async {
+    final deps = AppDependencies();
+    deps.themes.themeId = 'rain';
+    await tester.pumpWidget(App(repositories: deps.providers));
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.darkTheme?.extension<AppColors>(), same(AppColors.rain));
+    expect(app.themeMode, ThemeMode.dark);
+  });
 }

@@ -112,5 +112,17 @@
   "notificationsAskBody": "เราจะบอกเมื่อหนังสือรอครบ 100 วันหรือครบปี สรุปให้ดูว่ากองดองเปลี่ยนไปแค่ไหนทุกเดือน และแจ้งเมื่อ Wrapped ของคุณพร้อม",
   "notificationsAskCap": "วันละไม่เกิน 1 ครั้ง สัปดาห์ละไม่เกิน 4",
   "notificationsAskQuiet": "ไม่ส่งช่วง 22:00–08:00",
-  "notificationsNotNow": "ไว้ทีหลัง"
+  "notificationsNotNow": "ไว้ทีหลัง",
+  "settingsTheme": "ธีม",
+  "themePaper": "กระดาษ",
+  "themeDusk": "พลบค่ำ",
+  "themeRain": "ฝนพรำ",
+  "themeCozyLibrary": "ห้องสมุดอุ่นๆ",
+  "themeChristmas": "คริสต์มาส",
+  "themeFreeInDecember": "ฟรีเดือนธันวาคม",
+  "themeLocked": "{theme} ใช้ฟรีในเดือนธันวาคม ซื้อ Lifetime เพื่อใช้ได้ทั้งปี",
+  "themeAnnounceTitle": "ธีม{theme}มาแล้ว",
+  "themeAnnounceBody": "ใช้ฟรีตลอดเดือนธันวาคม",
+  "themeAnnounceUse": "ใช้เลย",
+  "themeAnnounceDismiss": "ปิด"
 }

@@ -3,6 +3,7 @@ import 'package:book_shelved/core/data/demo/demo_library.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
 import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
+import 'package:book_shelved/core/themes/prefs_theme_store.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
@@ -16,6 +17,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _pileSize = 100;
+const _theme = String.fromEnvironment('THEME');
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized()
@@ -44,6 +46,9 @@ void main() {
     final books = DriftBookRepository(database);
     for (var i = 0; i < _pileSize; i++) {
       await books.addBook(demoLibrary[i % demoLibrary.length].book);
+    }
+    if (_theme.isNotEmpty) {
+      await (await PrefsThemeStore.load()).setThemeId(_theme);
     }
     await bootstrap(database: database, seedDemoData: false);
     await wait(3000);

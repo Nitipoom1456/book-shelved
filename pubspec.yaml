@@ -57,6 +57,8 @@ flutter:
   assets:
     - assets/audio/
     - assets/textures/
+  shaders:
+    - shaders/dusk.frag
   fonts:
     - family: Fraunces
       fonts:

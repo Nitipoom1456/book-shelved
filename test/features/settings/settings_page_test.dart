@@ -2,7 +2,9 @@ import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
+import 'package:book_shelved/core/themes/theme_cubit.dart';
 import 'package:book_shelved/features/settings/settings_page.dart';
+import 'package:book_shelved/features/settings/widgets/theme_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,16 +19,24 @@ void main() {
   Future<void> pumpSettings(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
+    DateTime? now,
   }) async {
     await tester.pumpWidget(
       MultiRepositoryProvider(
         providers: deps.providers,
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const SettingsPage(),
+        child: BlocProvider(
+          create: (_) => ThemeCubit(
+            deps.themes,
+            deps.entitlements,
+            now: () => now ?? DateTime(2027, 1, 5),
+          ),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            locale: locale,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const SettingsPage(),
+          ),
         ),
       ),
     );
@@ -173,5 +183,63 @@ void main() {
     expect(find.text('การตั้งค่า'), findsOneWidget);
     expect(find.text('ตีฆ้องเมื่ออ่านจบ'), findsOneWidget);
     expect(find.text('ฟังเสียงฆ้อง'), findsOneWidget);
+  });
+
+  group('theme', () {
+    Future<void> showThemes(WidgetTester tester) async {
+      await tester.ensureVisible(find.byType(ThemePicker));
+      await tester.pump();
+    }
+
+    testWidgets('picks a theme', (tester) async {
+      await pumpSettings(tester);
+      await showThemes(tester);
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Paper')),
+        isSemantics(isSelected: true, isButton: true),
+      );
+
+      await tester.tap(find.text('Rain'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(deps.themes.themeId, 'rain');
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Rain')),
+        isSemantics(isSelected: true, isButton: true),
+      );
+    });
+
+    testWidgets('a seasonal theme is locked out of season', (tester) async {
+      await pumpSettings(tester);
+      await showThemes(tester);
+
+      expect(find.text('Free in December'), findsOneWidget);
+
+      await tester.tap(find.text('Christmas'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(deps.themes.themeId, isNull);
+      expect(
+        find.text(
+          'Christmas is free in December. Lifetime unlocks it all year.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Christmas is open in December', (tester) async {
+      await pumpSettings(tester, now: DateTime(2026, 12, 16));
+      await showThemes(tester);
+
+      expect(find.text('Free in December'), findsNothing);
+
+      await tester.tap(find.text('Christmas'));
+      await tester.pump();
+
+      expect(deps.themes.themeId, 'christmas');
+    });
   });
 }
