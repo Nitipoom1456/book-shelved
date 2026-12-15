@@ -49,7 +49,7 @@ What changed:
 - **Downloaded once, kept on disk.** `FileCoverCache` (`core/data/covers/`) keeps each online cover in the app support folder (`covers/`), named by a hash of its address. Every cover on every screen takes its image from there: desk, detail, hero, search, confirm step, drag, and the spine color extraction.
 - **The library decides what is kept.** `CoverKeeper` watches the library's cover addresses. It downloads any that are missing, one at a time, and deletes files no book uses anymore, so a deleted book's cover goes with it. A screen that needs a cover before its turn downloads it at once, and the cache never asks the network for the same address twice at the same time.
 - **The splash waits for kept covers.** A desk cover already on disk counts as on the device, so it is decoded before the splash ends. Covers kept on disk show at about 100 ms, inside the 600 ms brand minimum.
-- **The hero has its cover.** Touching a spine decodes its cover at the detail size, about 100 ms before the tap opens the page, so the flight starts with the cover in memory.
+- **The hero has its cover.** Touching a spine decodes its cover at the detail size, about 100 ms before the tap opens the page, so the flight starts with the cover in memory. Moving the focus line does the same for the focused book and the one on each side of it.
 - **Late covers fade in.** `BookCover` fades in with `AppMotion.coverFade`, like `CoverThumbnail` already did, instead of popping in.
 
 The first launch after installing still downloads every cover. The time that takes depends on the network and isn't measured here.
