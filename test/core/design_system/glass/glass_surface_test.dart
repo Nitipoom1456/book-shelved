@@ -218,10 +218,25 @@ void main() {
       await tester.pumpWidget(
         App(
           repositories: AppDependencies().providers,
-          glassQuality: GlassQuality.solid,
+          glassQuality: ValueNotifier(GlassQuality.solid),
         ),
       );
       await tester.pumpAndSettle();
+
+      final context = tester.element(find.byType(PilePage));
+      expect(GlassQualityScope.of(context), GlassQuality.solid);
+    });
+
+    testWidgets('App follows the glass quality as it changes', (tester) async {
+      final quality = ValueNotifier(GlassQuality.blur);
+      addTearDown(quality.dispose);
+      await tester.pumpWidget(
+        App(repositories: AppDependencies().providers, glassQuality: quality),
+      );
+      await tester.pumpAndSettle();
+
+      quality.value = GlassQuality.solid;
+      await tester.pump();
 
       final context = tester.element(find.byType(PilePage));
       expect(GlassQualityScope.of(context), GlassQuality.solid);

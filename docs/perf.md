@@ -43,3 +43,78 @@ Recorded on the same emulator (`adb shell screenrecord`) and on the iPhone 16 Pr
 - **Android 12+ status bar.** The system splash shows white status bar icons, and the app window showed dark ones from its first frame, so the icons flipped at the handoff. While it holds, the Flutter splash now asks for the same icons as the native splash (`SystemBars.onBrand`: white on Android, the theme's on iOS). It switches to the theme's icons halfway through the background fade (`SystemBars.onCanvas`).
 - **iOS.** The mark stays still from the launch screen to the Flutter splash. Frames from that span differ only by video noise: PSNR 45–65 dB against the first launch-screen frame.
 - **Android 11 and older** (the `launch_background` window background) isn't recorded yet. No emulator image for it is installed here.
+
+## Frame times
+
+Measured 2026-12-15 for YEY-23, on the same emulator. A profile build of `integration_test/perf_test.dart` seeds 100 books into an in-memory database (the demo library four times, with network covers), boots the real app through `bootstrap`, and records each flow with `traceTimeline`. The test summarizes each flow on the device with `TimelineSummary`, and `test_driver/perf_driver.dart` writes the summaries to `build/perf/<flow>.json`. (Sending whole timelines back ran the app out of memory.) The display runs at 60 Hz, so the frame budget is 16.7 ms.
+
+| Flow | What the test does |
+| -- | -- |
+| `pile_scroll` | 4 fast flings up and down the pile: scrolling, wobble and the focus line together |
+| `focus_line` | 6 slow 2 s drags, so the focus label changes title many times |
+| `hero_to_detail` | Taps a spine and goes back, 3 times: the hero flight both ways |
+| `detail_scroll` | Flings the book detail list 6 times, over the full-screen glass |
+| `drag_to_desk` | Lifts a spine (700 ms hold) and drags it onto the desk, twice |
+| `smash` | Taps Smash on the 100-book pile and waits 4 s while the books on screen fall |
+
+| Flow | Glass | Frames | Build avg / p99 (ms) | Raster avg / p99 / worst (ms) | Dropped |
+| -- | -- | --: | --: | --: | --: |
+| `pile_scroll` | blur | 767 | 2.2 / 6.1 | 16.5 / 21.1 / 112.3 | 5 |
+| `pile_scroll` | solid | 775 | 2.2 / 5.5 | 16.2 / 19.2 / 20.4 | 0 |
+| `focus_line` | blur | 1020 | 1.4 / 4.1 | 15.4 / 19.8 / 26.1 | 5 |
+| `focus_line` | solid | 994 | 1.5 / 4.9 | 5.6 / 17.9 / 433.7 | 6 |
+| `hero_to_detail` | blur | 532 | 0.5 / 3 | 16.9 / 29.8 / 80.5 | 16 |
+| `hero_to_detail` | solid | 547 | 0.4 / 2.9 | 8 / 19 / 19.7 | 0 |
+| `detail_scroll` | blur | 475 | 0.3 / 1.5 | 17.1 / 28 / 126.7 | 11 |
+| `detail_scroll` | solid | 463 | 0.3 / 2.4 | 9.7 / 30.9 / 217.8 | 9 |
+| `drag_to_desk` | blur | 312 | 1.1 / 4.7 | 16.5 / 28.8 / 43.7 | 3 |
+| `drag_to_desk` | solid | 316 | 1.1 / 4.3 | 3.7 / 6.6 / 8.4 | 0 |
+| `smash` | blur | 241 | 1.9 / 8 | 15.9 / 18.6 / 19 | 0 |
+| `smash` | solid | 240 | 1.9 / 7.4 | 16.1 / 19.8 / 25.4 | 1 |
+
+Smash ran with 17 books on screen. Smash only turns the books on screen into bodies, so the 50 books the ticket names never fall at once on this screen. **Dropped** counts gaps of 25–100 ms between frame starts while the flow is moving, meaning at least one missed vsync. Gaps over 100 ms are pauses in the test and aren't counted. Each flow is a single run, so read differences of a few frames as noise.
+
+What this shows:
+
+- **The emulator can't measure GPU cost.** Its GPU is the Mac's, through OpenGLES (Impeller logs `Using the Impeller rendering backend (OpenGLES)`). Raster time includes the swap waiting for vsync, so it sits near 16 ms even when no frame drops, and `missed_frame_rasterizer_budget_count` counts those frames as misses. Use the dropped column and the blur-vs-solid difference, not the raster budget count.
+- **The UI thread is never the problem.** Build p99 stays under 8.2 ms in every flow, Smash and its forge2d step included.
+- **The full-screen glass behind the book detail costs the most.** With blur, the hero flight and the detail scroll drop 16 and 11 frames and raster averages 17 ms. With solid, the same flows average 8–10 ms and the hero drops none. Drag to desk shows the same raster gap (16.5 ms against 3.7 ms) with few drops either way. The summary doesn't show which glass region causes it.
+- **The pile's own glass doesn't drop frames.** Pile scroll, focus line and Smash drop about as many frames with blur as with solid. The action bar, the settings button and the focus label are small regions. Blur still raises the focus-line raster average from 5.6 to 15.4 ms, so a weaker GPU could feel it there first.
+- **The solid outliers** (433 ms in `focus_line`, 218 ms in `detail_scroll`) are single frames. They don't repeat in the blur run, so they aren't glass. The summary doesn't say what caused them.
+- **Auto stays on blur here.** A third run with `GLASS=auto` ended with `glass blur` (the test logs the quality at the end), and its numbers match the blur rows. The emulator never misses 1.5 intervals often enough to trip the fallback.
+
+### The book detail glass
+
+The detail page sits on one full-screen `GlassSurface` over the pile, and the book scrolls over it. That is the full-screen blur behind scrolling content that YEY-23 asks to remove. It is also the costliest glass in the table above. It is not removed yet, because every cheap fix changes how the page looks:
+
+| Blur (today) | Solid fallback |
+| -- | -- |
+| ![Detail with blur](perf/detail-blur.png) | ![Detail with the solid fallback](perf/detail-solid.png) |
+
+The solid fallback (`color/bg/glass-solid`, 92 %) lets the pile's text show through sharp: the header, the desk and the focus label read behind the book, and the label runs into `BOUGHT`. (The cover is still loading in the right-hand shot.) Ways forward, for the owner to pick:
+
+- an opaque background tinted with the spine color: cheapest, but the page stops being glass;
+- blur the pile once into an image when the detail opens, and show that image: keeps today's look, and the blur no longer runs every frame;
+- keep the live blur and rely on the glass fallback on slow devices.
+
+Until then, a device that janks on the detail page drops to solid with every other glass, through the fallback below.
+
+Real devices still need measuring with the same command: a mid-range Android phone (Vulkan or GLES, 60 or 90/120 Hz) and an iPhone. No device was connected for YEY-23.
+
+## Glass fallback
+
+`AutoGlassQuality` (`core/design_system/glass/auto_glass_quality.dart`) starts watching frame timings once the splash is done. A frame is slow when its raster phase takes more than 1.5 refresh intervals (25 ms at 60 Hz, 12.5 ms at 120 Hz), the same as missing at least one vsync. When more than 30 of the last 120 frames are slow, every `GlassSurface` switches to the solid fallback for the rest of the session. Only raster time counts, because blur costs GPU time, and dropping it does nothing for a slow build. Debug builds never switch, because their frames are always slow.
+
+The 1.5 interval threshold comes from the emulator: with a threshold of one interval, the swap waiting for vsync alone (raster p99 about 21 ms with no dropped frame) would have switched glass off on a device that isn't janking.
+
+### How to measure again
+
+```sh
+make emulator                   # or a phone; profile builds need a physical device or an arm64 emulator
+make perf DEVICE=<id> GLASS=blur  # or GLASS=solid to compare, GLASS=auto for the shipping behaviour
+jq -r '"\(input_filename): \(.frame_count) frames, build p99 \(."99th_percentile_frame_build_time_millis") ms, raster p99 \(."99th_percentile_frame_rasterizer_time_millis") ms"' build/perf/*.json
+```
+
+`make perf` runs `flutter drive --profile --no-dds --endless-trace-buffer`. The default trace buffer is a ring that keeps only the last second or two of each flow. Without `--no-dds`, `traceTimeline` on the device is sent to the DDS port on the host, which it cannot reach, and the test fails. The first profile build takes a long time (15 to 55 min here, mostly Gradle).
+
+`GLASS_QUALITY=blur` or `solid` forces the glass quality. Without it a release or profile build starts with blur and drops to solid on its own (see Glass fallback above).

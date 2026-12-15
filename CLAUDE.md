@@ -104,6 +104,7 @@ Signature moments, in order of importance: spine → detail hero, drag to desk, 
 - Widget tests over a real Drift database leave a timer pending unless every stream subscription is cancelled. Cancel them together (`Future.wait`), then unmount and pump once.
 - A fresh ticker reads 0 ms on its first frame, so one long `pump(duration)` never moves it: pump many short frames instead. The re-arrange jiggle repeats forever, so `pumpAndSettle` times out while re-arranging. Pile widget tests share `test/features/pile/pile_test_kit.dart`.
 - The l10n output (`lib/core/l10n/gen/`) is generated, not committed: run `flutter gen-l10n` after editing ARB files before `flutter analyze`.
+- Profile traces of the main flows: `make perf` (`integration_test/perf_test.dart`), method and numbers in `docs/perf.md`. Glass quality is forced with `--dart-define=GLASS_QUALITY=blur|solid`.
 - Widget test for the Add book flow.
 - Never hit the real Google Books API in tests. Mock HTTP.
 - Repository rules (transitions, desk limit, default pile) have unit tests.

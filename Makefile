@@ -3,6 +3,7 @@ DART ?= dart
 ADB ?= adb
 DEVICE ?=
 EMULATOR ?= medium_phone
+GLASS ?= blur
 APP_ID := com.filloft.gongbook
 DEVICE_FLAG := $(if $(DEVICE),-d $(DEVICE),)
 DEFINES ?= config/dev.json
@@ -11,7 +12,7 @@ BRANCH = $(shell git branch --show-current)
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup gen schema format format-check analyze test check run run-demo devices emulator apk reset-app goldens icons clean
+.PHONY: help setup gen schema format format-check analyze test check run run-demo perf devices emulator apk reset-app goldens icons clean
 
 help:
 	$(info make setup         flutter pub get, also generates l10n)
@@ -24,6 +25,7 @@ help:
 	$(info make check         format-check, analyze and test, same as CI)
 	$(info make run           run in debug, demo data loads on first launch)
 	$(info make run-demo      run a release build with demo data)
+	$(info make perf          profile traces of the main flows into build/perf, GLASS=blur|solid|auto)
 	$(info make devices       list connected devices)
 	$(info make emulator      start the Android emulator EMULATOR=$(EMULATOR))
 	$(info make apk           build a debug APK)
@@ -62,6 +64,9 @@ run:
 
 run-demo:
 	$(FLUTTER) run --release --dart-define=LOAD_DEMO_DATA=true $(DEFINES_FLAG) $(DEVICE_FLAG)
+
+perf:
+	$(FLUTTER) drive --profile --no-dds --endless-trace-buffer $(DEVICE_FLAG) --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart --dart-define=GLASS_QUALITY=$(GLASS)
 
 devices:
 	$(FLUTTER) devices
