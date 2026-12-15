@@ -106,6 +106,12 @@ cmd_launch() {
   "$ADB" -s "$s" install -r "$apk" >"$run/install.log" 2>&1 || die "install failed: see $run/install.log"
   "$ADB" -s "$s" shell pm clear "$APP_ID" >/dev/null
   "$ADB" -s "$s" shell am start -W -n "$APP_ID/.MainActivity" >/dev/null
+  wait_for '^Not now$' 60 || die "the notifications sheet never appeared: see cmd_doctor"
+  if [[ "${VERIFY_KEEP_ASK:-0}" == 1 ]]; then
+    echo "ready: $s, notifications sheet open, evidence in $run"
+    return
+  fi
+  cmd_tap '^Not now$'
   wait_for '^YOUR PILE$' 60 || die "the pile never appeared: see cmd_doctor"
   wait_for 'books? waiting|Nothing waiting' 30 || die "the pile never loaded"
   echo "ready: $s, evidence in $run"

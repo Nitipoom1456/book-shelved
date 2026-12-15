@@ -7,8 +7,11 @@ import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
+import 'package:book_shelved/core/data/watch_value.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
+import 'package:book_shelved/core/notifications/notifications.dart';
+import 'package:book_shelved/core/notifications/reminder.dart';
 import 'package:book_shelved/core/sound/gong.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
@@ -32,10 +35,7 @@ final class FakeGong extends Gong {
   final _changes = StreamController<bool>.broadcast();
 
   @override
-  Stream<bool> watchSoundOn() async* {
-    yield soundOn;
-    yield* _changes.stream;
-  }
+  Stream<bool> watchSoundOn() => watchValue(() => soundOn, _changes.stream);
 
   @override
   Future<void> setSoundOn({required bool on}) async {
@@ -70,6 +70,67 @@ Book storedBook(NewBook book, {String id = 'new-id'}) => Book(
   purchasedAt: book.purchasedAt,
 );
 
+final class FakeNotifications extends Notifications {
+  @override
+  NotificationSettings settings = const NotificationSettings(
+    access: NotificationAccess.allowed,
+  );
+
+  bool ask = false;
+  String? launchRoute;
+  int permissionRequests = 0;
+  int settingsOpened = 0;
+  final _settings = StreamController<NotificationSettings>.broadcast();
+  final tapped = StreamController<String>.broadcast();
+
+  @override
+  Stream<NotificationSettings> watchSettings() =>
+      watchValue(() => settings, _settings.stream);
+
+  @override
+  Future<bool> shouldAsk() async => ask;
+
+  @override
+  Future<void> allow() async {
+    permissionRequests++;
+    _set(NotificationAccess.allowed);
+  }
+
+  @override
+  Future<void> notNow() async => _set(NotificationAccess.later);
+
+  @override
+  Future<void> openPhoneSettings() async => settingsOpened++;
+
+  @override
+  Future<void> setEnabled(ReminderKind kind, {required bool on}) async {
+    settings = NotificationSettings(
+      access: settings.access,
+      enabled: on ? {...settings.enabled, kind} : {...settings.enabled}
+        ..remove(kind),
+    );
+    _settings.add(settings);
+  }
+
+  @override
+  Stream<String> get taps => tapped.stream;
+
+  @override
+  Future<String?> takeLaunchRoute() async {
+    final route = launchRoute;
+    launchRoute = null;
+    return route;
+  }
+
+  @override
+  Future<void> refresh() async {}
+
+  void _set(NotificationAccess access) {
+    settings = NotificationSettings(access: access, enabled: settings.enabled);
+    _settings.add(settings);
+  }
+}
+
 class AppDependencies {
   new() {
     registerFallbackValue(const NewBook(title: 'fallback'));
@@ -80,6 +141,7 @@ class AppDependencies {
     when(() => books.watchPile(any())).thenAnswer((_) => Stream.value([]));
     when(books.watchDesk).thenAnswer((_) => Stream.value([]));
     when(() => books.watchBook(any())).thenAnswer((_) => Stream.value(null));
+    when(books.watchLibrary).thenAnswer((_) => const Stream.empty());
     when(() => catalog.search(any())).thenAnswer((_) async => []);
     when(() => catalog.lookupIsbn(any())).thenAnswer((_) async => []);
     when(() => books.addBook(any())).thenAnswer(
@@ -96,6 +158,7 @@ class AppDependencies {
   final spineColors = MockSpineColorService();
   final entitlements = LocalEntitlementService();
   final gong = FakeGong();
+  final notifications = FakeNotifications();
 
   List<RepositoryProvider<Object>> get providers => [
     RepositoryProvider<BookRepository>.value(value: books),
@@ -105,6 +168,7 @@ class AppDependencies {
     RepositoryProvider<SpineColorService>.value(value: spineColors),
     RepositoryProvider<EntitlementService>.value(value: entitlements),
     RepositoryProvider<Gong>.value(value: gong),
+    RepositoryProvider<Notifications>.value(value: notifications),
   ];
 
   NewBook get savedBook =>

@@ -7,6 +7,8 @@ abstract interface class BookRepository {
 
   Stream<Book?> watchBook(String id);
 
+  Stream<void> watchLibrary();
+
   Future<Book?> getBook(String id);
 
   Future<Book> addBook(NewBook book);

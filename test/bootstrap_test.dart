@@ -12,12 +12,15 @@ import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
+import 'package:book_shelved/core/notifications/notification_scheduler.dart';
+import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/sound/audio_gong.dart';
 import 'package:book_shelved/core/sound/gong.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -37,6 +40,21 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(MethodChannel(channel), (_) async => null);
     }
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('dexterous.com/flutter/local_notifications'),
+          (call) async => switch (call.method) {
+            'initialize' => true,
+            'areNotificationsEnabled' => false,
+            _ => null,
+          },
+        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('flutter_timezone'),
+          (_) async => {'identifier': 'Asia/Bangkok'},
+        );
   });
 
   tearDown(() => database.close());
@@ -68,7 +86,7 @@ void main() {
   });
 
   bootstrapTest(
-    'bootstrap provides the repositories, entitlements and the gong',
+    'bootstrap provides the repositories, entitlements, gong and notifications',
     (tester) async {
       await bootstrapAndReadBooks(tester, seedDemoData: false);
 
@@ -88,6 +106,7 @@ void main() {
       expect(context.read<EntitlementService>().current, Entitlement.free);
       expect(context.read<Gong>(), isA<AudioGong>());
       expect(context.read<Gong>().soundOn, isTrue);
+      expect(context.read<Notifications>(), isA<NotificationScheduler>());
     },
   );
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:book_shelved/core/data/watch_value.dart';
 import 'package:book_shelved/core/sound/gong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -43,10 +44,7 @@ final class AudioGong extends Gong {
   bool get soundOn => _prefs.getBool(_soundOnKey) ?? true;
 
   @override
-  Stream<bool> watchSoundOn() async* {
-    yield soundOn;
-    yield* _changes.stream;
-  }
+  Stream<bool> watchSoundOn() => watchValue(() => soundOn, _changes.stream);
 
   @override
   Future<void> setSoundOn({required bool on}) async {

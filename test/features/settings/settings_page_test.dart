@@ -1,5 +1,7 @@
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/core/notifications/notifications.dart';
+import 'package:book_shelved/core/notifications/reminder.dart';
 import 'package:book_shelved/features/settings/settings_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,7 +40,14 @@ void main() {
 
     expect(find.text('Ring the gong when you finish'), findsOneWidget);
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      tester
+          .widget<SwitchListTile>(
+            find.widgetWithText(
+              SwitchListTile,
+              'Ring the gong when you finish',
+            ),
+          )
+          .value,
       isTrue,
     );
 
@@ -47,7 +56,14 @@ void main() {
 
     expect(deps.gong.soundOn, isFalse);
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      tester
+          .widget<SwitchListTile>(
+            find.widgetWithText(
+              SwitchListTile,
+              'Ring the gong when you finish',
+            ),
+          )
+          .value,
       isFalse,
     );
   });
@@ -72,6 +88,83 @@ void main() {
       tester.getSize(find.widgetWithText(ListTile, 'Hear the gong')).height,
     );
     semantics.dispose();
+  });
+
+  testWidgets('reads the off card apart from the quiet hours', (tester) async {
+    final semantics = tester.ensureSemantics();
+    deps.notifications.settings = const NotificationSettings(
+      access: NotificationAccess.denied,
+    );
+    await pumpSettings(tester);
+
+    final card = tester.getSemantics(
+      find.text('Your phone has them turned off'),
+    );
+    expect(card.label, isNot(contains('Quiet')));
+    semantics.dispose();
+  });
+
+  SwitchListTile toggle(WidgetTester tester, String title) =>
+      tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, title));
+
+  testWidgets('every reminder type is on by default and can be turned off', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+
+    for (final title in [
+      'Pile anniversaries',
+      'Monthly summary',
+      'Wrapped is ready',
+    ]) {
+      expect(toggle(tester, title).value, isTrue, reason: title);
+    }
+    expect(find.textContaining('Quiet 22:00–08:00'), findsOneWidget);
+
+    await tester.tap(find.text('Monthly summary'));
+    await tester.pumpAndSettle();
+
+    expect(
+      deps.notifications.settings.enabled,
+      isNot(contains(ReminderKind.monthly)),
+    );
+    expect(toggle(tester, 'Monthly summary').value, isFalse);
+  });
+
+  testWidgets('after Not now, the switches wait for one button', (
+    tester,
+  ) async {
+    deps.notifications.settings = const NotificationSettings(
+      access: NotificationAccess.later,
+    );
+    await pumpSettings(tester);
+
+    expect(find.text('Notifications are off'), findsOneWidget);
+    expect(toggle(tester, 'Pile anniversaries').value, isFalse);
+    expect(toggle(tester, 'Pile anniversaries').onChanged, isNull);
+
+    await tester.tap(find.text('Turn on notifications'));
+    await tester.pumpAndSettle();
+
+    expect(deps.notifications.permissionRequests, 1);
+    expect(find.text('Notifications are off'), findsNothing);
+    expect(toggle(tester, 'Pile anniversaries').value, isTrue);
+  });
+
+  testWidgets('when the phone blocks them, opens the phone settings', (
+    tester,
+  ) async {
+    deps.notifications.settings = const NotificationSettings(
+      access: NotificationAccess.denied,
+    );
+    await pumpSettings(tester);
+
+    await tester.tap(find.text('Open phone settings'));
+    await tester.pump();
+
+    expect(find.text('Your phone has them turned off'), findsOneWidget);
+    expect(deps.notifications.settingsOpened, 1);
+    expect(deps.notifications.permissionRequests, 0);
   });
 
   testWidgets('reads in Thai', (tester) async {
