@@ -10,6 +10,7 @@ import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
+import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
@@ -63,7 +64,8 @@ void main() {
   late StreamController<List<Book>> desk;
 
   setUp(() {
-    deps = AppDependencies();
+    deps = AppDependencies()
+      ..entitlements.setForDevelopment(Entitlement.lifetime);
     pile = StreamController<List<Book>>.broadcast();
     desk = StreamController<List<Book>>.broadcast();
     when(() => deps.books.watchPile(any())).thenAnswer((_) => pile.stream);

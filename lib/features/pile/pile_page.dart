@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/covers/cover_cache.dart';
 import 'package:book_shelved/core/data/pile.dart';
@@ -11,6 +13,8 @@ import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
+import 'package:book_shelved/core/entitlement/entitlement.dart';
+import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/desk/desk_cubit.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
@@ -20,6 +24,7 @@ import 'package:book_shelved/features/pile/flight/pile_flight_layer.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_view.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
+import 'package:book_shelved/features/pile/widgets/overflow_card.dart';
 import 'package:book_shelved/features/pile/widgets/pile_action_bar.dart';
 import 'package:book_shelved/features/pile/widgets/pile_add_button.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
@@ -44,7 +49,10 @@ class PilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (context) => PilesCubit(piles: context.read())),
+        BlocProvider(
+          create: (context) =>
+              PilesCubit(piles: context.read(), entitlements: context.read()),
+        ),
         BlocProvider(create: (context) => DeskCubit(books: context.read())),
       ],
       child: const _PileScreen(),
@@ -356,18 +364,30 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
     books: context.read(),
     piles: context.read(),
     spineColors: context.read(),
+    entitlements: context.read(),
     pileId: widget.pile.id,
+    kind: widget.pile.kind,
   );
   late final _flight = PileFlight(vsync: this);
   final GlobalKey _bodyKey = GlobalKey(debugLabel: 'pile-body');
   bool _reportedLoaded = false;
+  StreamSubscription<Entitlement>? _limits;
 
   @override
   void initState() {
     super.initState();
+    _limits = context.read<EntitlementService>().watch().listen(
+      (_) => _limitChanged(),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _land(context.read<PilesCubit>().state);
     });
+  }
+
+  void _limitChanged() {
+    if (!mounted || !_cubit.limitChanged) return;
+    if (AppMotion.reduceMotion(context)) return _cubit.entitlementChanged();
+    _flight.run(_cubit.entitlementChanged);
   }
 
   void _land(PilesState piles) {
@@ -414,6 +434,7 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _limits?.cancel().ignore();
     _flight.dispose();
     _cubit.close().ignore();
     super.dispose();
@@ -537,6 +558,22 @@ class _PileBody extends StatelessWidget {
             right: spacing.screenMargin,
             child: SplashChrome(child: _Actions(state: state)),
           ),
+          if (!state.rearranging)
+            Positioned(
+              top: spacing.sm + AppSizes.pileActionBarHeight + spacing.sm,
+              left: spacing.screenMargin,
+              right: spacing.screenMargin,
+              child: SplashChrome(
+                child: OverflowCard(
+                  cap: state.overflow.isEmpty || state.overflowCardClosed
+                      ? null
+                      : context.read<EntitlementService>().maxBooksPerPile(
+                          pile.kind,
+                        ),
+                  onClose: context.read<PileCubit>().closeOverflowCard,
+                ),
+              ),
+            ),
         ],
       ),
     };
@@ -576,7 +613,9 @@ class _Arrangement extends StatelessWidget {
             )
           : PileView(
               key: ValueKey('stack/${state.arrangement}'),
-              books: state.scatter.isEmpty ? state.pile : state.stack,
+              books: state.scatter.isEmpty && state.overflow.isEmpty
+                  ? state.pile
+                  : state.stack,
               bottomInset: bottomInset,
               topInset: AppSizes.pileActionBarHeight + spacing.sm,
               ageOf: state.ageOf,
@@ -588,6 +627,10 @@ class _Arrangement extends StatelessWidget {
               onSmash: cubit.smashFrom,
               floor: state.floor,
               floorPositions: state.scatter,
+              spilled: state.spilled,
+              onLanded: (id) => cubit.spillsOnLanding
+                  ? _arrange(context, () => cubit.landed(id))
+                  : cubit.landed(id),
               rearranging: state.rearranging,
               onMoved: cubit.moveInStack,
               onGather: gather,

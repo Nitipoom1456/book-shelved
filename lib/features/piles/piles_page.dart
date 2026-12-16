@@ -18,7 +18,8 @@ class PilesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => PilesCubit(piles: context.read()),
+      create: (context) =>
+          PilesCubit(piles: context.read(), entitlements: context.read()),
       child: const _PilesView(),
     );
   }

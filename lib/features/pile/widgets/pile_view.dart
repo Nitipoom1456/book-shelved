@@ -17,6 +17,7 @@ import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/flight/pile_flight.dart';
 import 'package:book_shelved/features/pile/landing.dart';
+import 'package:book_shelved/features/pile/overflow_layout.dart';
 import 'package:book_shelved/features/pile/pile_layout.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_layout.dart';
@@ -44,6 +45,8 @@ class PileView extends StatefulWidget {
     this.onSmash,
     this.floor = const [],
     this.floorPositions = const {},
+    this.spilled = const [],
+    this.onLanded,
     this.rearranging = false,
     this.onMoved,
     this.onGather,
@@ -68,6 +71,8 @@ class PileView extends StatefulWidget {
   final ValueChanged<Map<String, ScatterPose>>? onSmash;
   final List<Book> floor;
   final Map<String, ScatterPosition> floorPositions;
+  final List<Book> spilled;
+  final ValueChanged<String>? onLanded;
   final bool rearranging;
   final void Function(String bookId, int index)? onMoved;
   final ValueChanged<String>? onGather;
@@ -403,6 +408,9 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     if (!_current(landing)) return;
     setState(() => _landing = null);
     landing.dispose();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onLanded?.call(landing.bookId);
+    });
   }
 
   void _smashAfterFrame() =>
@@ -463,7 +471,30 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
             area,
             floorTop: layout.top + layout.pileExtent - scroll.offset,
           ),
+      ..._spilledPoses(
+        area,
+        floorTop: layout.top + layout.pileExtent - scroll.offset,
+      ),
     };
+  }
+
+  Map<String, ScatterPose> _spilledPoses(
+    Size area, {
+    required double floorTop,
+  }) {
+    final baseLength = _baseLength;
+    return OverflowLayout.beside(
+      [
+        for (final book in widget.spilled)
+          (id: book.id, size: SpineMetrics.size(book, baseLength: baseLength)),
+      ],
+      width: area.width,
+      floor: floorTop,
+      pileHalfWidth:
+          baseLength * SpineMetrics.maxLengthFactor / 2 +
+          AppMotion.restMaxOffset,
+      gap: AppSpacing.of(context).xs,
+    );
   }
 
   ScatterPose _floorPose(
@@ -552,7 +583,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
         );
         return Stack(
           children: [
-            if (widget.floor.isNotEmpty)
+            if (widget.floor.isNotEmpty || widget.spilled.isNotEmpty)
               Positioned.fill(
                 child: _floorLayer(layout, scroll, constraints.biggest),
               ),
@@ -592,6 +623,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
       builder: (context, _) {
         final offset = scroll.hasClients ? scroll.offset : layout.restingOffset;
         final floorTop = layout.top + layout.pileExtent - offset;
+        final spilled = {for (final book in widget.spilled) book.id: book};
         return Stack(
           children: [
             for (final book in widget.floor)
@@ -601,28 +633,39 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
                   _floorPose(position, area, floorTop: floorTop),
                   baseLength,
                 ),
+            for (final MapEntry(key: id, value: pose) in _spilledPoses(
+              area,
+              floorTop: floorTop,
+            ).entries)
+              if (spilled[id] case final book?)
+                _floorSpine(book, pose, baseLength, spilled: true),
           ],
         );
       },
     );
   }
 
-  Widget _floorSpine(Book book, ScatterPose pose, double baseLength) {
+  Widget _floorSpine(
+    Book book,
+    ScatterPose pose,
+    double baseLength, {
+    bool spilled = false,
+  }) {
     final size = SpineMetrics.size(book, baseLength: baseLength);
+    final reach = Offset(size.width, size.height).distance;
     final rearranging = widget.rearranging;
-    return Positioned(
+    return Positioned.fromRect(
       key: ValueKey('floor/${book.id}'),
-      left: pose.center.dx - size.width / 2,
-      top: pose.center.dy - size.height / 2,
-      width: size.width,
-      height: size.height,
+      rect: Rect.fromCenter(center: pose.center, width: reach, height: reach),
       child: PileSpine(
         book: book,
         baseLength: baseLength,
         age: widget.ageOf(book),
         pose: SpineRestPose(rotation: pose.angle, offsetX: 0),
         liftable: !rearranging,
-        onTap: rearranging ? () => widget.onGather?.call(book.id) : null,
+        onTap: rearranging && !spilled
+            ? () => widget.onGather?.call(book.id)
+            : null,
       ),
     );
   }
@@ -644,7 +687,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     return CustomScrollView(
       key: PileView.scrollKey,
       controller: scroll,
-      hitTestBehavior: widget.floor.isEmpty
+      hitTestBehavior: widget.floor.isEmpty && widget.spilled.isEmpty
           ? HitTestBehavior.opaque
           : HitTestBehavior.translucent,
       slivers: [

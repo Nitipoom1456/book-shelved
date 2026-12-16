@@ -6,6 +6,7 @@ import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
+import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/features/pile/pile_state.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_pose.dart';
 import 'package:flutter/foundation.dart';
@@ -18,11 +19,14 @@ class PileCubit extends Cubit<PileState> {
     required this._books,
     required this._piles,
     required this._spineColors,
+    required this._entitlements,
     this._pileId = Pile.defaultId,
+    this._kind = PileKind.dong,
     this._now = DateTime.now,
     math.Random? random,
   }) : _random = random ?? math.Random(),
        super(const PileState()) {
+    _cap = _entitlements.maxBooksPerPile(_kind);
     _subscriptions = [
       _books.watchPile(_pileId).listen(_pileChanged, onError: _failed),
       _piles.watchScatter(_pileId).listen(_scatterChanged, onError: _failed),
@@ -34,6 +38,10 @@ class PileCubit extends Cubit<PileState> {
   final BookRepository _books;
   final PileRepository _piles;
   final String _pileId;
+  final PileKind _kind;
+  final EntitlementService _entitlements;
+  int? _cap;
+  String? _held;
   final SpineColorService _spineColors;
   final DateTime Function() _now;
   final math.Random _random;
@@ -55,8 +63,38 @@ class PileCubit extends Cubit<PileState> {
     _spineColors.ensureSpineColor(book).ignore();
   }
 
-  void justAdded(String bookId, {bool bought = false}) =>
-      emit(state.copyWith(landing: () => bookId, landingBought: bought));
+  void justAdded(String bookId, {bool bought = false}) {
+    _held = bookId;
+    if (state.overflow.contains(bookId)) _publish();
+    emit(state.copyWith(landing: () => bookId, landingBought: bought));
+  }
+
+  bool get spillsOnLanding {
+    final held = _held;
+    if (held == null) return false;
+    return _overflowOf(_pile, state.scatter, held: null).contains(held);
+  }
+
+  void landed(String bookId) {
+    if (_held != bookId) return;
+    _held = null;
+    _publish();
+  }
+
+  void closeOverflowCard() => emit(state.copyWith(overflowCardClosed: true));
+
+  bool get limitChanged => _entitlements.maxBooksPerPile(_kind) != _cap;
+
+  void entitlementChanged() {
+    if (!limitChanged) return;
+    final before = state.overflow;
+    _cap = _entitlements.maxBooksPerPile(_kind);
+    final moved = !setEquals(
+      before,
+      _overflowOf(_pile, state.scatter, held: _held),
+    );
+    _publish(arrangement: moved ? state.arrangement + 1 : null);
+  }
 
   void landingStarted() {
     if (state.landing == null) return;
@@ -86,6 +124,7 @@ class PileCubit extends Cubit<PileState> {
   Future<void> defaultOrder() async {
     if (!state.canArrange) return;
     _pile = [..._pile]..sort(Book.byDongAgeNewestFirst);
+    _held = null;
     _rows = const [];
     _arriving.clear();
     _publish(arrangement: state.arrangement + 1);
@@ -104,6 +143,7 @@ class PileCubit extends Cubit<PileState> {
     _pile = _inOrder(_pile, order);
     _rows = const [];
     _arriving.clear();
+    _held = null;
     _publish(arrangement: state.arrangement + 1);
     await _save(() async {
       await _piles.reorder(_pileId, order);
@@ -203,17 +243,34 @@ class PileCubit extends Cubit<PileState> {
       for (final id in _arriving)
         id: ScatterPosition(bookId: id, x: 0.5, y: _arrivingAbove, angle: 0),
     };
+    final overflow = _overflowOf(_pile, scatter, held: _held);
     emit(
       state.copyWith(
         status: status,
         asOf: asOf,
         pile: _arranged(_pile, scatter),
         scatter: scatter,
+        overflow: overflow,
+        overflowCardClosed: overflow.isEmpty ? false : null,
         smashFrom: clearFall ? () => null : null,
         rearranging: rearranging,
         arrangement: arrangement,
       ),
     );
+  }
+
+  Set<String> _overflowOf(
+    List<Book> pile,
+    Map<String, ScatterPosition> scatter, {
+    required String? held,
+  }) {
+    final cap = _cap;
+    if (cap == null) return const {};
+    final stacked = [
+      for (final book in pile)
+        if (!scatter.containsKey(book.id) && book.id != held) book,
+    ]..sort(Book.byArrival);
+    return {for (final book in stacked.skip(cap)) book.id};
   }
 
   List<Book> _arranged(List<Book> pile, Map<String, ScatterPosition> floor) {
