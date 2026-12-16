@@ -36,38 +36,41 @@ class PileRow extends StatelessWidget {
     );
     if (pile == null || movable == 0) return const SizedBox.shrink();
     final canMove = movable > 1;
-    return Semantics(
-      button: canMove,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadii.of(context).full),
-        onTap: canMove ? () => _choose(context) : null,
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: spacing.md,
-            vertical: spacing.sm,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: spacing.sm,
-            children: [
-              Text(
-                l10n.detailPile.toUpperCase(),
-                style: typography
-                    .labelCapsFor(Localizations.localeOf(context))
-                    .copyWith(color: colors.textTertiary),
-              ),
-              PileKindMark(kind: pile.kind),
-              Flexible(
-                child: Text(
-                  pile.label(l10n),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: typography.body.copyWith(color: colors.textPrimary),
+    return Center(
+      child: Semantics(
+        container: true,
+        button: canMove,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadii.of(context).full),
+          onTap: canMove ? () => _choose(context) : null,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: spacing.md,
+              vertical: spacing.sm,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: spacing.sm,
+              children: [
+                Text(
+                  l10n.detailPile.toUpperCase(),
+                  style: typography
+                      .labelCapsFor(Localizations.localeOf(context))
+                      .copyWith(color: colors.textTertiary),
                 ),
-              ),
-              if (canMove)
-                Icon(Icons.chevron_right, color: colors.textTertiary),
-            ],
+                PileKindMark(kind: pile.kind),
+                Flexible(
+                  child: Text(
+                    pile.label(l10n),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typography.body.copyWith(color: colors.textPrimary),
+                  ),
+                ),
+                if (canMove)
+                  Icon(Icons.chevron_right, color: colors.textTertiary),
+              ],
+            ),
           ),
         ),
       ),

@@ -212,4 +212,26 @@ void main() {
     expect(tab('Work'), findsNothing);
     expect(pilesOf(tester).state.current, mainPile);
   });
+  testWidgets('with many piles the tabs keep their names and the open one '
+      'scrolls into view', (tester) async {
+    piles = [
+      mainPile,
+      for (var i = 1; i <= 6; i++)
+        Pile(
+          id: 'p$i',
+          name: 'Pile number $i',
+          sortOrder: i,
+          createdAt: DateTime.utc(2026),
+        ),
+    ];
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+    final row = tester.getRect(find.byType(PileTabs));
+
+    expect(row.contains(tester.getCenter(tab('Pile number 6'))), isFalse);
+    pilesOf(tester).select('p6');
+    await tester.pumpAndSettle();
+
+    expect(row.contains(tester.getCenter(tab('Pile number 6'))), isTrue);
+    expect(page(tester), 6);
+  });
 }

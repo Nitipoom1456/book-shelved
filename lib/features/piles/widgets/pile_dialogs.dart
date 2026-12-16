@@ -158,7 +158,7 @@ class _DeleteDialog extends StatelessWidget {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: colors.stateDanger,
-                  foregroundColor: colors.textOnAccent,
+                  foregroundColor: colors.bgCanvas,
                 ),
                 onPressed: () => Navigator.of(context).pop(true),
                 child: Text(l10n.deletePileConfirm),

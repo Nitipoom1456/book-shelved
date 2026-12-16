@@ -27,7 +27,26 @@ class PileTabs extends StatefulWidget {
 }
 
 class _PileTabsState extends State<PileTabs> {
+  final _tabKeys = <String, GlobalKey>{};
   Drag? _swipe;
+  String? _shown;
+
+  void _keepInView(String? pileId) {
+    if (pileId == null || pileId == _shown) return;
+    _shown = pileId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final tab = _tabKeys[pileId]?.currentContext;
+      if (tab == null || !tab.mounted) return;
+      Scrollable.ensureVisible(
+        tab,
+        alignment: 0.5,
+        duration: AppMotion.reduceMotion(tab)
+            ? Duration.zero
+            : AppMotion.standard,
+        curve: AppMotion.standardCurve,
+      ).ignore();
+    });
+  }
 
   void _start(DragStartDetails details) {
     if (!widget.pages.hasClients) return;
@@ -38,6 +57,7 @@ class _PileTabsState extends State<PileTabs> {
   Widget build(BuildContext context) {
     final state = context.watch<PilesCubit>().state;
     final current = state.current;
+    _keepInView(current?.id);
     final radius = BorderRadius.circular(AppRadii.of(context).full);
     final spacing = AppSpacing.of(context);
     return GestureDetector(
@@ -55,10 +75,22 @@ class _PileTabsState extends State<PileTabs> {
             padding: EdgeInsets.all(spacing.xs),
             child: Row(
               children: [
-                for (final pile in state.piles)
-                  Flexible(
-                    child: _Tab(pile: pile, selected: pile.id == current?.id),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: Row(
+                      children: [
+                        for (final pile in state.piles)
+                          _Tab(
+                            key: _tabKeys[pile.id] ??= GlobalKey(),
+                            pile: pile,
+                            selected: pile.id == current?.id,
+                          ),
+                      ],
+                    ),
                   ),
+                ),
                 const _NewPileButton(),
               ],
             ),
@@ -70,7 +102,7 @@ class _PileTabsState extends State<PileTabs> {
 }
 
 class _Tab extends StatelessWidget {
-  const new({required this.pile, required this.selected});
+  const new({required this.pile, required this.selected, super.key});
 
   final Pile pile;
   final bool selected;
