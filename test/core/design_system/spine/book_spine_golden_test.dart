@@ -16,11 +16,12 @@ Book _book(
   List<String> authors = const ['Frank Herbert'],
   int? pageCount,
   int? spineColor,
+  BookStatus status = BookStatus.dong,
 }) => Book(
   id: id,
   title: title,
   authors: authors,
-  status: BookStatus.dong,
+  status: status,
   pileId: 'main',
   addedAt: DateTime.utc(2026),
   pageCount: pageCount,
@@ -65,10 +66,50 @@ final Map<String, ({Book book, double age})> _aged = {
   ),
 };
 
+final Map<String, ({Book book, double age})> _ghosts = {
+  'ghost': (
+    book: _book(
+      'ghost',
+      pageCount: 320,
+      spineColor: 0xFF3F4A6B,
+      status: BookStatus.wish,
+    ),
+    age: 0,
+  ),
+  'ghost_thin_red': (
+    book: _book(
+      'ghost-thin-red',
+      pageCount: 120,
+      spineColor: 0xFFC0623E,
+      status: BookStatus.wish,
+    ),
+    age: 0,
+  ),
+  'ghost_white_cover': (
+    book: _book(
+      'ghost-white',
+      pageCount: 260,
+      spineColor: 0xFFFBF8F3,
+      status: BookStatus.wish,
+    ),
+    age: 0,
+  ),
+  'ghost_never_ages': (
+    book: _book(
+      'ghost-never-ages',
+      pageCount: 320,
+      spineColor: 0xFF3F4A6B,
+      status: BookStatus.wish,
+    ),
+    age: 1,
+  ),
+};
+
 final Map<String, ({Book book, double age})> _allCases = {
   for (final MapEntry(:key, :value) in _cases.entries)
     key: (book: value, age: 0.0),
   ..._aged,
+  ..._ghosts,
 };
 
 final Map<String, ThemeData> _themes = {

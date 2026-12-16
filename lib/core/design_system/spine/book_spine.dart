@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/spine/spine_aging.dart';
+import 'package:book_shelved/core/design_system/spine/spine_ghost.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/spine/stable_seed.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
@@ -26,10 +29,28 @@ class BookSpine extends StatelessWidget {
   static String semanticLabel(Book book) =>
       [book.title, ...book.authors].join(', ');
 
+  static double ghostOf(Book book) => book.status == BookStatus.wish ? 1 : 0;
+
+  static List<BoxShadow>? _fade(List<BoxShadow> shadows, double opacity) {
+    if (opacity >= 1) return shadows;
+    if (opacity <= 0) return null;
+    return [
+      for (final shadow in shadows)
+        BoxShadow(
+          color: shadow.color.withValues(alpha: shadow.color.a * opacity),
+          offset: shadow.offset,
+          blurRadius: shadow.blurRadius,
+          spreadRadius: shadow.spreadRadius,
+          blurStyle: shadow.blurStyle,
+        ),
+    ];
+  }
+
   static BoundSpinePainter painterFor(
     BuildContext context,
     Book book, {
     double age = 0,
+    double? ghost,
   }) {
     final colors = AppColors.of(context);
     return BoundSpinePainter(
@@ -40,12 +61,14 @@ class BookSpine extends StatelessWidget {
       pageAged: colors.spinePageAged,
       dust: colors.spineDust,
       dustSeed: StableSeed.hash(book.id, salt: dustSalt),
+      ghost: ghost ?? ghostOf(book),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final radius = AppRadii.of(context).xs;
+    final ghost = SpineGhostScope.maybeOf(context) ?? ghostOf(book);
     return Semantics(
       container: true,
       image: true,
@@ -56,11 +79,11 @@ class BookSpine extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(radius),
-            boxShadow: AppElevation.of(context).low,
+            boxShadow: _fade(AppElevation.of(context).low, 1 - ghost),
           ),
           child: CustomPaint(
             size: SpineMetrics.size(book, baseLength: baseLength),
-            painter: painterFor(context, book, age: age),
+            painter: painterFor(context, book, age: age, ghost: ghost),
           ),
         ),
       ),
@@ -73,19 +96,23 @@ class BoundSpinePainter extends CustomPainter {
     required this.cover,
     required this.pageBlock,
     required this.radius,
-    this.age = 0,
+    this._age = 0,
     this.pageAged,
     this.dust,
     this.dustSeed = 0,
+    this.ghost = 0,
   });
 
   final Color cover;
   final Color pageBlock;
   final double radius;
-  final double age;
+  final double _age;
   final Color? pageAged;
   final Color? dust;
   final int dustSeed;
+  final double ghost;
+
+  double get age => ghost > 0 ? 0 : _age;
 
   Color get fadedCover =>
       Color.lerp(cover, pageBlock, SpineAging.maxFade * age)!;
@@ -113,8 +140,39 @@ class BoundSpinePainter extends CustomPainter {
     return hsl.withLightness((hsl.lightness + delta).clamp(0.0, 1.0)).toColor();
   }
 
+  double get bodyOpacity => 1 - (1 - SpineGhost.opacity) * ghost;
+
   @override
   void paint(Canvas canvas, Size size) {
+    if (ghost <= 0) return paintBody(canvas, size);
+    canvas.saveLayer(
+      Offset.zero & size,
+      Paint()..color = Color.fromRGBO(0, 0, 0, bodyOpacity),
+    );
+    paintBody(canvas, size);
+    canvas.restore();
+    paintOutline(canvas, size);
+  }
+
+  void paintOutline(Canvas canvas, Size size) {
+    const inset = SpineGhost.outlineWidth / 2;
+    final outline = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(inset),
+          Radius.circular(math.max(0, radius - inset)),
+        ),
+      );
+    canvas.drawPath(
+      SpineGhost.dashed(outline),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = SpineGhost.outlineWidth
+        ..color = cover.withValues(alpha: cover.a * ghost),
+    );
+  }
+
+  void paintBody(Canvas canvas, Size size) {
     final bounds = Offset.zero & size;
     canvas
       ..save()
@@ -176,5 +234,6 @@ class BoundSpinePainter extends CustomPainter {
       age != oldDelegate.age ||
       pageAged != oldDelegate.pageAged ||
       dust != oldDelegate.dust ||
-      dustSeed != oldDelegate.dustSeed;
+      dustSeed != oldDelegate.dustSeed ||
+      ghost != oldDelegate.ghost;
 }
