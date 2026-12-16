@@ -18,6 +18,7 @@ class BookDetailState extends Equatable {
     this.problem,
     this.piles = const [],
     this.pileCounts = const {},
+    this.purchased = false,
   });
 
   final DateTime asOf;
@@ -28,6 +29,7 @@ class BookDetailState extends Equatable {
   final BookDetailProblem? problem;
   final List<Pile> piles;
   final Map<String, int> pileCounts;
+  final bool purchased;
 
   bool get deskFull => deskCount >= deskCapacity;
 
@@ -50,6 +52,11 @@ class BookDetailState extends Equatable {
     _ => const [],
   };
 
+  List<Pile> get dongPiles => [
+    for (final pile in piles)
+      if (pile.kind == PileKind.dong) pile,
+  ];
+
   int get daysInPile => book?.daysInPile(asOf) ?? 0;
 
   double get spineAge => switch (book) {
@@ -68,6 +75,7 @@ class BookDetailState extends Equatable {
     BookDetailProblem? Function()? problem,
     List<Pile>? piles,
     Map<String, int>? pileCounts,
+    bool? purchased,
   }) => BookDetailState(
     asOf: asOf,
     status: status ?? this.status,
@@ -77,6 +85,7 @@ class BookDetailState extends Equatable {
     problem: problem == null ? this.problem : problem(),
     piles: piles ?? this.piles,
     pileCounts: pileCounts ?? this.pileCounts,
+    purchased: purchased ?? this.purchased,
   );
 
   @override
@@ -89,5 +98,6 @@ class BookDetailState extends Equatable {
     problem,
     piles,
     pileCounts,
+    purchased,
   ];
 }

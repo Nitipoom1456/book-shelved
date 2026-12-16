@@ -38,7 +38,10 @@ void main() {
   late StreamController<Book?> book;
   late StreamController<List<Book>> desk;
 
-  setUpAll(() => registerFallbackValue(BookStatus.dong));
+  setUpAll(() {
+    registerFallbackValue(BookStatus.dong);
+    registerFallbackValue(DateTime(2026));
+  });
 
   setUp(() {
     books = _MockBookRepository();
@@ -429,6 +432,73 @@ void main() {
       act: (cubit) => cubit.moveTo('work'),
       verify: (cubit) =>
           expect(cubit.state.problem, BookDetailProblem.saveFailed),
+    );
+  });
+
+  group('bought it', () {
+    final bought = _book(purchasedAt: DateTime(2026, 12, 16));
+
+    setUp(
+      () => when(
+        () => books.markBought(
+          'dune',
+          price: any(named: 'price'),
+          purchasedAt: any(named: 'purchasedAt'),
+          targetPileId: any(named: 'targetPileId'),
+        ),
+      ).thenAnswer((_) async => bought),
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'marks a wish bought, hands back the book and keeps showing the wish',
+      build: () => build(initial: _book(status: BookStatus.wish)),
+      act: (cubit) async {
+        final result = await cubit.markBought(
+          price: 420,
+          purchasedAt: DateTime(2026, 12, 16),
+          pileId: 'work',
+        );
+        expect(result, bought);
+        book.add(bought);
+        await Future<void>.delayed(Duration.zero);
+      },
+      verify: (cubit) {
+        verify(
+          () => books.markBought(
+            'dune',
+            price: 420,
+            purchasedAt: DateTime(2026, 12, 16),
+            targetPileId: 'work',
+          ),
+        ).called(1);
+        expect(cubit.state.book?.status, BookStatus.wish);
+        expect(cubit.state.purchased, isTrue);
+        expect(cubit.state.busy, isTrue);
+      },
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'a refused purchase hands back nothing and shows a problem',
+      setUp: () => when(
+        () => books.markBought(
+          any(),
+          price: any(named: 'price'),
+          purchasedAt: any(named: 'purchasedAt'),
+          targetPileId: any(named: 'targetPileId'),
+        ),
+      ).thenThrow(const PileNotFound('work')),
+      build: () => build(initial: _book(status: BookStatus.wish)),
+      act: (cubit) async {
+        final result = await cubit.markBought(
+          purchasedAt: DateTime(2026, 12, 16),
+          pileId: 'work',
+        );
+        expect(result, isNull);
+      },
+      verify: (cubit) {
+        expect(cubit.state.problem, BookDetailProblem.saveFailed);
+        expect(cubit.state.book?.status, BookStatus.wish);
+      },
     );
   });
 }

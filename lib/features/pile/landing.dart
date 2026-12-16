@@ -14,6 +14,7 @@ class Landing {
     required this.bookId,
     required TickerProvider vsync,
     required this.reduced,
+    this.bought = false,
   }) : open = AnimationController.unbounded(
          vsync: vsync,
          value: reduced ? 1 : 0,
@@ -26,6 +27,7 @@ class Landing {
 
   final String bookId;
   final bool reduced;
+  final bool bought;
   final AnimationController open;
   final AnimationController fall;
   final AnimationController bounce;
@@ -36,6 +38,8 @@ class Landing {
   double top = 0;
   double extent = 0;
   TickerFuture? opening;
+
+  double? get ghost => bought ? 1 - fall.value : null;
 
   double get side =>
       StableSeed.unit(bookId, salt: _tiltSalt) < 0.5 ? -1.0 : 1.0;

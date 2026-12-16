@@ -28,11 +28,17 @@ class PilesCubit extends Cubit<PilesState> {
     }
   }
 
-  void arrive(Book book) =>
-      emit(state.copyWith(currentId: book.pileId, landing: () => book));
+  void arrive(Book book, {bool bought = false}) => emit(
+    state.copyWith(
+      currentId: book.pileId,
+      landing: () => book,
+      landingBought: bought,
+    ),
+  );
 
   void landed() {
-    if (state.landing != null) emit(state.copyWith(landing: () => null));
+    if (state.landing == null) return;
+    emit(state.copyWith(landing: () => null, landingBought: false));
   }
 
   Future<Pile?> create(String name, PileKind kind) async {
@@ -88,6 +94,7 @@ class PilesCubit extends Cubit<PilesState> {
             ? state.currentId
             : before.kind.defaultPileId,
         landing: state.landing,
+        landingBought: state.landingBought,
       ),
     );
   }

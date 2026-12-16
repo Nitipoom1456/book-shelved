@@ -5,6 +5,7 @@ import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/platform/haptics.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
+import 'package:book_shelved/core/design_system/spine/spine_ghost.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
 import 'package:book_shelved/core/design_system/spine/stable_seed.dart';
@@ -37,6 +38,7 @@ class PileView extends StatefulWidget {
     this.ageOf = _clean,
     this.daysOf = _fresh,
     this.landing,
+    this.landingBought = false,
     this.onLandingStarted,
     this.smashing = false,
     this.onSmash,
@@ -60,6 +62,7 @@ class PileView extends StatefulWidget {
   final double Function(Book book) ageOf;
   final int Function(Book book) daysOf;
   final String? landing;
+  final bool landingBought;
   final VoidCallback? onLandingStarted;
   final bool smashing;
   final ValueChanged<Map<String, ScatterPose>>? onSmash;
@@ -288,6 +291,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
       bookId: id,
       vsync: this,
       reduced: AppMotion.reduceMotion(context),
+      bought: widget.landingBought,
     );
     _landing = landing;
     WidgetsBinding.instance.addPostFrameCallback((_) => _land(landing));
@@ -837,7 +841,13 @@ class _Landed extends StatelessWidget {
             opacity: pose.opacity,
             child: Transform.translate(
               offset: Offset(0, pose.dy),
-              child: Transform.rotate(angle: pose.angle, child: child),
+              child: Transform.rotate(
+                angle: pose.angle,
+                child: SpineGhostScope(
+                  ghost: below == 0 ? landing?.ghost : null,
+                  child: child!,
+                ),
+              ),
             ),
           ),
         );

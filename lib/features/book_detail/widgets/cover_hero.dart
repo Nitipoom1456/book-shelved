@@ -18,8 +18,11 @@ class CoverHero extends StatelessWidget {
     final age = context.select<BookDetailCubit, double>(
       (c) => c.state.spineAge,
     );
+    final purchased = context.select<BookDetailCubit, bool>(
+      (c) => c.state.purchased,
+    );
     return HeroMode(
-      enabled: !AppMotion.reduceMotion(context),
+      enabled: !purchased && !AppMotion.reduceMotion(context),
       child: Hero(
         tag: BookSpine.heroTag(book.id),
         transitionOnUserGestures: true,

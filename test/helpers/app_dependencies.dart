@@ -94,6 +94,14 @@ final mainPile = Pile(
   createdAt: DateTime.utc(2026),
 );
 
+final wishlistPile = Pile(
+  id: Pile.defaultWishId,
+  name: 'Wishlist',
+  sortOrder: 1,
+  createdAt: DateTime.utc(2026),
+  kind: PileKind.wish,
+);
+
 Book storedBook(NewBook book, {String id = 'new-id'}) => Book(
   id: id,
   title: book.title,

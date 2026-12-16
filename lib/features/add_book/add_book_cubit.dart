@@ -22,9 +22,12 @@ class AddBookCubit extends Cubit<AddBookState> {
     required PileRepository piles,
     String pileId = Pile.defaultId,
     DateTime Function() now = DateTime.now,
-  }) : super(AddBookState(purchasedAt: _dateOnly(now()), pileId: pileId)) {
+  }) : _openedOn = pileId,
+       super(AddBookState(purchasedAt: _dateOnly(now()), pileId: pileId)) {
     _pileSubscription = piles.watchPiles().listen(_pilesChanged);
   }
+
+  final String _openedOn;
 
   final BookRepository _books;
   final BookCatalog _catalog;
@@ -38,14 +41,24 @@ class AddBookCubit extends Cubit<AddBookState> {
       DateTime(time.year, time.month, time.day);
 
   void _pilesChanged(List<Pile> allPiles) {
-    final piles = [
-      for (final pile in allPiles)
-        if (pile.kind == PileKind.dong) pile,
-    ];
-    final pileId = piles.any((p) => p.id == state.pileId)
-        ? state.pileId
-        : Pile.defaultId;
-    emit(state.copyWith(piles: piles, pileId: pileId));
+    final chosen = allPiles.where((p) => p.id == state.pileId).firstOrNull;
+    emit(
+      state.copyWith(
+        allPiles: allPiles,
+        kind: chosen?.kind,
+        pileId: chosen?.id ?? state.kind.defaultPileId,
+      ),
+    );
+  }
+
+  void kindChanged(PileKind kind) {
+    if (kind == state.kind) return;
+    final openedOn = state.allPiles
+        .where((p) => p.id == _openedOn && p.kind == kind)
+        .firstOrNull;
+    emit(
+      state.copyWith(kind: kind, pileId: openedOn?.id ?? kind.defaultPileId),
+    );
   }
 
   void chooseResult(CatalogBook book) => emit(
@@ -170,14 +183,8 @@ class AddBookCubit extends Cubit<AddBookState> {
     );
   }
 
-  void priceChanged(String price) {
-    final value = double.tryParse(price.replaceAll(',', '').trim());
-    emit(
-      state.copyWith(
-        pricePaid: () => value != null && value >= 0 ? value : null,
-      ),
-    );
-  }
+  void priceChanged(String price) =>
+      emit(state.copyWith(pricePaid: () => parsePrice(price)));
 
   void purchaseDateChanged(DateTime date) =>
       emit(state.copyWith(purchasedAt: _dateOnly(date)));
@@ -218,8 +225,8 @@ class AddBookCubit extends Cubit<AddBookState> {
           coverPath: draft.coverPath,
           isbn: draft.isbn,
           googleBooksId: draft.googleBooksId,
-          pricePaid: state.pricePaid,
-          purchasedAt: state.purchasedAt,
+          pricePaid: state.bought ? state.pricePaid : null,
+          purchasedAt: state.bought ? state.purchasedAt : null,
         ),
       );
     } on Exception {

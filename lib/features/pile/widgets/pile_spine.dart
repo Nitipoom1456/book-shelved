@@ -11,6 +11,7 @@ import 'package:book_shelved/features/pile/drag/grip.dart';
 import 'package:book_shelved/features/pile/flight/pile_flight.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
+import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -76,6 +77,15 @@ class _PileSpineState extends State<PileSpine> {
     }
   }
 
+  Future<void> _openDetail() async {
+    final book = widget.book;
+    final piles = context.read<PilesCubit?>();
+    final bought = await context.push<Book>('/book/${book.id}', extra: book);
+    if (bought != null && piles != null && !piles.isClosed) {
+      piles.arrive(bought, bought: true);
+    }
+  }
+
   void _precacheCover(PointerDownEvent event) => CoverThumbnail.precache(
     context,
     width: AppSizes.coverDetail,
@@ -87,8 +97,7 @@ class _PileSpineState extends State<PileSpine> {
   Widget build(BuildContext context) {
     final book = widget.book;
     final rest = widget.pose ?? SpineRestPose.of(book.id);
-    final onTap =
-        widget.onTap ?? () => context.push('/book/${book.id}', extra: book);
+    final onTap = widget.onTap ?? _openDetail;
     final face = BookSpine(
       book: book,
       baseLength: widget.baseLength,

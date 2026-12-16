@@ -55,6 +55,13 @@ final _wishlist = Pile(
   createdAt: DateTime.utc(2026),
   kind: PileKind.wish,
 );
+final _someday = Pile(
+  id: 'someday',
+  name: 'Someday',
+  sortOrder: 3,
+  createdAt: DateTime.utc(2026),
+  kind: PileKind.wish,
+);
 
 Book _stored(NewBook book) => Book(
   id: 'new-id',
@@ -99,9 +106,10 @@ void main() {
         .thenAnswer((call) async => call.positionalArguments.single as Book);
   });
 
-  AddBookCubit build() => AddBookCubit(
+  AddBookCubit build({String pileId = Pile.defaultId}) => AddBookCubit(
     books: books,
     piles: piles,
+    pileId: pileId,
     catalog: catalog,
     covers: covers,
     spineColors: spineColors,
@@ -165,6 +173,67 @@ void main() {
       await cubit.close();
       await controller.close();
     });
+
+    blocTest<AddBookCubit, AddBookState>(
+      'opened on a wish pile, it adds a wanted book there',
+      setUp: () =>
+          when(() => piles.watchPiles())
+              .thenAnswer((_) => Stream.value([_main, _wishlist, _someday])),
+      build: () => build(pileId: 'someday'),
+      expect: () => [
+        isA<AddBookState>()
+            .having((s) => s.kind, 'kind', PileKind.wish)
+            .having((s) => s.pileId, 'pileId', 'someday')
+            .having((s) => s.piles, 'piles', [_wishlist, _someday]),
+      ],
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'Want it switches to the wish piles and Bought it comes back',
+      setUp: () =>
+          when(() => piles.watchPiles())
+              .thenAnswer((_) => Stream.value([_main, _work, _wishlist])),
+      build: () => build(pileId: 'work'),
+      act: (cubit) async {
+        await Future<void>.delayed(Duration.zero);
+        cubit
+          ..kindChanged(PileKind.wish)
+          ..kindChanged(PileKind.wish)
+          ..kindChanged(PileKind.dong);
+      },
+      skip: 1,
+      expect: () => [
+        isA<AddBookState>()
+            .having((s) => s.kind, 'kind', PileKind.wish)
+            .having((s) => s.pileId, 'pileId', Pile.defaultWishId)
+            .having((s) => s.piles, 'piles', [_wishlist]),
+        isA<AddBookState>()
+            .having((s) => s.kind, 'kind', PileKind.dong)
+            .having((s) => s.pileId, 'pileId', 'work'),
+      ],
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'a wanted book is saved without a price or purchase date',
+      setUp: () =>
+          when(() => piles.watchPiles())
+              .thenAnswer((_) => Stream.value([_main, _wishlist])),
+      build: build,
+      act: (cubit) async {
+        await Future<void>.delayed(Duration.zero);
+        cubit
+          ..chooseResult(_dune)
+          ..priceChanged('350')
+          ..kindChanged(PileKind.wish);
+        await cubit.save();
+      },
+      verify: (_) {
+        final book = savedBook();
+        expect(book.pileId, Pile.defaultWishId);
+        expect(book.pricePaid, isNull);
+        expect(book.purchasedAt, isNull);
+      },
+    );
   });
 
   group('search path', () {

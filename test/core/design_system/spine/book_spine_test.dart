@@ -1,6 +1,7 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
+import 'package:book_shelved/core/design_system/spine/spine_ghost.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
@@ -18,11 +19,12 @@ Book _book({
   List<String> authors = const ['Frank Herbert'],
   int? pageCount = 412,
   int? spineColor,
+  BookStatus status = BookStatus.dong,
 }) => Book(
   id: id,
   title: title,
   authors: authors,
-  status: BookStatus.dong,
+  status: status,
   pileId: 'main',
   addedAt: DateTime.utc(2026),
   pageCount: pageCount,
@@ -329,6 +331,91 @@ void main() {
       await _pump(tester, _book());
 
       expect(_painter(tester).age, 0);
+    });
+  });
+
+  group('ghost', () {
+    const cover = Color(0xFF3F4A6B);
+
+    BoundSpinePainter ghost(double ghost, {double age = 0}) =>
+        BoundSpinePainter(
+          cover: cover,
+          pageBlock: const Color(0xFFF3EDE3),
+          radius: 4,
+          age: age,
+          pageAged: const Color(0xFFE2CC98),
+          dust: const Color(0x736E675D),
+          ghost: ghost,
+        );
+
+    test('a ghost is 45 % opaque and a real spine is solid', () {
+      expect(ghost(1).bodyOpacity, closeTo(0.45, 1e-9));
+      expect(ghost(0).bodyOpacity, 1);
+      expect(ghost(0.5).bodyOpacity, closeTo(0.725, 1e-9));
+    });
+
+    test('the dashed outline stays visible on white and black covers', () {
+      double outline(Color cover) => HSLColor.fromColor(
+        BoundSpinePainter(
+          cover: cover,
+          pageBlock: const Color(0xFFF3EDE3),
+          radius: 4,
+          ghost: 1,
+        ).ghostOutline,
+      ).lightness;
+
+      expect(outline(const Color(0xFFFFFFFF)), closeTo(0.6, 0.01));
+      expect(outline(const Color(0xFF000000)), closeTo(0.25, 0.01));
+      expect(
+        outline(cover),
+        closeTo(HSLColor.fromColor(cover).lightness, 0.01),
+      );
+    });
+
+    test('a ghost never ages', () {
+      final wish = ghost(1, age: 1);
+      expect(wish.age, 0);
+      expect(wish.fadedCover, cover);
+      expect(wish.dustSpecks, 0);
+    });
+
+    test('repaints when the ghost changes', () {
+      expect(ghost(1).shouldRepaint(ghost(0.5)), isTrue);
+      expect(ghost(1).shouldRepaint(ghost(1)), isFalse);
+    });
+
+    testWidgets('a wish book is a ghost with no shadow', (tester) async {
+      await _pump(tester, _book(status: BookStatus.wish));
+
+      expect(_painter(tester).ghost, 1);
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: find.byType(BookSpine),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      expect((box.decoration as BoxDecoration).boxShadow, isNull);
+    });
+
+    testWidgets('a bought book is solid', (tester) async {
+      await _pump(tester, _book());
+
+      expect(_painter(tester).ghost, 0);
+    });
+
+    testWidgets('a scope sets the ghost, as a falling bought book does', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Center(
+            child: SpineGhostScope(ghost: 0.3, child: BookSpine(book: _book())),
+          ),
+        ),
+      );
+
+      expect(_painter(tester).ghost, 0.3);
     });
   });
 }

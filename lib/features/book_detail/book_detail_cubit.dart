@@ -64,6 +64,24 @@ class BookDetailCubit extends Cubit<BookDetailState> {
     return _save((id) => _books.saveNotes(id, notes));
   }
 
+  Future<Book?> markBought({
+    required DateTime purchasedAt,
+    required String pileId,
+    double? price,
+  }) async {
+    if (state.busy) return null;
+    return await _save(
+      (id) => _books.markBought(
+        id,
+        price: price,
+        purchasedAt: purchasedAt,
+        targetPileId: pileId,
+      ),
+      busy: true,
+      purchase: true,
+    );
+  }
+
   Future<void> moveTo(String pileId) {
     if (state.book?.pileId == pileId) return Future.value();
     return _save((id) => _books.moveToPile(id, pileId));
@@ -79,34 +97,43 @@ class BookDetailCubit extends Cubit<BookDetailState> {
     await _save((id) => _books.changeStatus(id, status), busy: true);
   }
 
-  Future<void> _save(
+  Future<Book?> _save(
     Future<Book> Function(String id) change, {
     bool busy = false,
+    bool purchase = false,
   }) async {
     final book = state.book;
-    if (book == null || isClosed) return;
+    if (book == null || isClosed) return null;
     if (busy) emit(state.copyWith(busy: true, problem: () => null));
     try {
       final saved = await change(book.id);
-      if (isClosed) return;
-      emit(state.copyWith(book: saved, busy: false));
+      if (isClosed) return null;
+      emit(
+        purchase
+            ? state.copyWith(purchased: true)
+            : state.copyWith(book: saved, busy: false),
+      );
+      return saved;
     } on DeskFull {
-      if (isClosed) return;
+      if (isClosed) return null;
       emit(
         state.copyWith(busy: false, problem: () => BookDetailProblem.deskFull),
       );
+      return null;
     } on Object {
-      if (isClosed) return;
+      if (isClosed) return null;
       emit(
         state.copyWith(
           busy: false,
           problem: () => BookDetailProblem.saveFailed,
         ),
       );
+      return null;
     }
   }
 
   void _bookChanged(Book? book) {
+    if (state.purchased) return;
     emit(
       book == null
           ? state.copyWith(status: BookDetailStatus.notFound)

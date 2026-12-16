@@ -7,6 +7,7 @@ import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/add_book/scan/camera_isbn_scanner.dart';
+import 'package:book_shelved/features/add_book/widgets/kind_choice.dart';
 import 'package:book_shelved/features/add_book/widgets/manual_step.dart';
 import 'package:book_shelved/features/add_book/widgets/purchase_fields.dart';
 import 'package:book_shelved/features/add_book/widgets/save_button.dart';
@@ -60,6 +61,10 @@ void main() {
     IsbnScannerBuilder scanner = _fakeScanner,
     Locale locale = const Locale('en'),
   }) async {
+    tester.view
+      ..physicalSize = const Size(800, 1000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MultiRepositoryProvider(
         providers: deps.providers,
@@ -156,6 +161,37 @@ void main() {
     expect(find.byType(AddBookPage), findsNothing);
     expect(sheetResults.single, isA<Book>());
     verify(() => deps.spineColors.ensureSpineColor(any())).called(1);
+  });
+
+  testWidgets('Want it adds a wanted book with no price or date', (
+    tester,
+  ) async {
+    when(deps.piles.watchPiles)
+        .thenAnswer((_) => Stream.value([mainPile, wishlistPile]));
+    when(() => deps.catalog.search('dune')).thenAnswer((_) async => [_dune]);
+    await openSheet(tester);
+
+    await search(tester, 'dune');
+    await tester.tap(find.text('Dune'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(PurchaseFields.priceKey), findsOneWidget);
+
+    await tester.tap(find.byKey(KindChoice.wantedKey));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(PurchaseFields.priceKey), findsNothing);
+    expect(find.byKey(PurchaseFields.dateKey), findsNothing);
+    expect(find.text('Wishlist'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.byKey(KindChoice.wantedKey)),
+      isSemantics(isSelected: true, isInMutuallyExclusiveGroup: true),
+    );
+    await save(tester);
+
+    final book = deps.savedBook;
+    expect(book.pileId, Pile.defaultWishId);
+    expect(book.pricePaid, isNull);
+    expect(book.purchasedAt, isNull);
   });
 
   testWidgets('shows a spinner while searching', (tester) async {

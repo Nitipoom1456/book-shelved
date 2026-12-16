@@ -20,11 +20,14 @@ class DaysInPile extends StatelessWidget {
     final days = context.select<BookDetailCubit, int>(
       (c) => c.state.daysInPile,
     );
+    final wanted = book.status == BookStatus.wish;
     final inPile = book.status == BookStatus.dong;
     final locale = Localizations.localeOf(context).toLanguageTag();
     return Semantics(
       container: true,
-      label: inPile
+      label: wanted
+          ? l10n.detailDaysWantedLabel(days)
+          : inPile
           ? l10n.detailDaysInPileLabel(days)
           : l10n.detailDaysWaitedLabel(days),
       excludeSemantics: true,
@@ -35,7 +38,11 @@ class DaysInPile extends StatelessWidget {
             style: typography.heroNumber.copyWith(color: colors.textPrimary),
           ),
           Text(
-            inPile ? l10n.detailDaysInPile(days) : l10n.detailDaysWaited(days),
+            wanted
+                ? l10n.detailDaysWanted(days)
+                : inPile
+                ? l10n.detailDaysInPile(days)
+                : l10n.detailDaysWaited(days),
             style: typography.bodySecondary.copyWith(
               color: colors.textSecondary,
             ),

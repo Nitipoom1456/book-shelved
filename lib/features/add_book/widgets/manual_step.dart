@@ -128,7 +128,7 @@ class ManualStep extends StatelessWidget {
           ],
         ),
         SizedBox(height: spacing.xl),
-        const PurchaseFields(),
+        const AddBookPurchase(),
         SizedBox(height: spacing.xl),
         const SaveButton(),
       ],
