@@ -313,4 +313,146 @@ void main() {
       await expectation;
     });
   });
+
+  group('managing piles', () {
+    test('createPile adds a pile of the chosen kind at the end', () async {
+      final novels = await repository.createPile('  Novels ', PileKind.dong);
+      final wants = await repository.createPile('Wants', PileKind.wish);
+
+      final piles = await repository.watchPiles().first;
+      expect(piles.map((p) => (p.name, p.kind)), [
+        (AppDatabase.mainPileName, PileKind.dong),
+        (AppDatabase.wishPileName, PileKind.wish),
+        ('Novels', PileKind.dong),
+        ('Wants', PileKind.wish),
+      ]);
+      expect(novels.isDefault, isFalse);
+      expect(wants.orderMode, PileOrderMode.defaultOrder);
+    });
+
+    test('createPile refuses a blank name', () {
+      expect(
+        () => repository.createPile('   ', PileKind.dong),
+        throwsArgumentError,
+      );
+    });
+
+    test('renamePile renames any pile, the defaults too', () async {
+      await repository.renamePile(Pile.defaultId, ' Bought ');
+
+      expect((await pile(Pile.defaultId)).name, 'Bought');
+    });
+
+    test('renamePile refuses a blank name and a missing pile', () async {
+      expect(
+        () => repository.renamePile(Pile.defaultId, ''),
+        throwsArgumentError,
+      );
+      await expectLater(
+        repository.renamePile('gone', 'Name'),
+        throwsA(isA<PileNotFound>()),
+      );
+    });
+
+    test('reorderPiles writes the new tab order', () async {
+      final novels = await repository.createPile('Novels', PileKind.dong);
+
+      await repository.reorderPiles([
+        novels.id,
+        Pile.defaultId,
+        Pile.defaultWishId,
+      ]);
+
+      expect((await repository.watchPiles().first).map((p) => p.id), [
+        novels.id,
+        Pile.defaultId,
+        Pile.defaultWishId,
+      ]);
+    });
+
+    test('reorderPiles must list every pile once', () async {
+      await expectLater(
+        repository.reorderPiles([Pile.defaultId]),
+        throwsArgumentError,
+      );
+    });
+
+    test(
+      'deletePile moves its books to the default pile of its kind',
+      () async {
+        final fair = await repository.createPile('Book fair', PileKind.dong);
+        final ids = await addBooks(['Dune', 'Emma'], pileId: fair.id);
+        await repository.saveScatter(fair.id, [at(ids.first, 1)]);
+        final kept = await addBooks(['Ulysses']);
+
+        await repository.deletePile(fair.id);
+
+        expect(
+          (await repository.watchPiles().first).map((p) => p.id),
+          isNot(contains(fair.id)),
+        );
+        expect((await stack()).toSet(), {...ids, ...kept});
+        expect(await repository.watchScatter(fair.id).first, isEmpty);
+      },
+    );
+
+    test('deletePile lands the books on top of a custom-order pile', () async {
+      final kept = await addBooks(['Ulysses', 'Walden']);
+      await repository.reorder(Pile.defaultId, kept);
+      final fair = await repository.createPile('Book fair', PileKind.dong);
+      final moving = await addBooks(['Dune'], pileId: fair.id);
+
+      await repository.deletePile(fair.id);
+
+      expect(await stack(), [...moving, ...kept]);
+    });
+
+    test('deletePile sends wish books to the Wishlist', () async {
+      final wants = await repository.createPile('Wants', PileKind.wish);
+      final ids = await addBooks(['Dune'], pileId: wants.id);
+
+      await repository.deletePile(wants.id);
+
+      expect(await stack(Pile.defaultWishId), ids);
+    });
+
+    test('deletePile keeps the desk book and its new home', () async {
+      final fair = await repository.createPile('Book fair', PileKind.dong);
+      final [id] = await addBooks(['Dune'], pileId: fair.id);
+      await books.changeStatus(id, BookStatus.reading);
+
+      await repository.deletePile(fair.id);
+
+      final book = (await books.getBook(id))!;
+      expect(book.status, BookStatus.reading);
+      expect(book.pileId, Pile.defaultId);
+    });
+
+    test('the default piles cannot be deleted', () async {
+      for (final id in [Pile.defaultId, Pile.defaultWishId]) {
+        await expectLater(
+          repository.deletePile(id),
+          throwsA(isA<DefaultPileUndeletable>()),
+        );
+      }
+      await expectLater(
+        repository.deletePile('gone'),
+        throwsA(isA<PileNotFound>()),
+      );
+    });
+
+    test('watchStackCounts counts the books waiting in each pile', () async {
+      final fair = await repository.createPile('Book fair', PileKind.dong);
+      final [reading, _] = await addBooks(['Dune', 'Emma']);
+      await addBooks(['Ulysses'], pileId: fair.id);
+      await addBooks(['Walden'], pileId: Pile.defaultWishId);
+      await books.changeStatus(reading, BookStatus.reading);
+
+      expect(await repository.watchStackCounts().first, {
+        Pile.defaultId: 1,
+        fair.id: 1,
+        Pile.defaultWishId: 1,
+      });
+    });
+  });
 }

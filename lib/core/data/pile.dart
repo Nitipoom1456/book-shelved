@@ -32,6 +32,8 @@ class Pile extends Equatable {
   final PileKind kind;
   final PileOrderMode orderMode;
 
+  bool get isDefault => id == kind.defaultPileId;
+
   @override
   List<Object?> get props => [id, name, sortOrder, createdAt, kind, orderMode];
 }
