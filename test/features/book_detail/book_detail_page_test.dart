@@ -444,4 +444,40 @@ void main() {
       expect(find.byType(ReviewSection), findsOneWidget);
     });
   });
+  group('pile', () {
+    final work = Pile(
+      id: 'work',
+      name: 'Work',
+      sortOrder: 1,
+      createdAt: DateTime.utc(2026),
+    );
+
+    testWidgets('shows the pile but offers no move while it is the only one', (
+      tester,
+    ) async {
+      await pumpDetail(tester, initial: _book());
+
+      expect(find.text('PILE'), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('moves the book to another pile of its kind', (tester) async {
+      when(deps.piles.watchPiles)
+          .thenAnswer((_) => Stream.value([mainPile, work]));
+      when(() => deps.books.moveToPile('dune', 'work'))
+          .thenAnswer((_) async => _book());
+      await pumpDetail(tester, initial: _book());
+
+      await tester.ensureVisible(find.text('PILE'));
+      await tester.tap(find.text('PILE'));
+      await tester.pumpAndSettle();
+      expect(find.text('Move to pile'), findsOneWidget);
+      await tester.tap(find.text('Work'));
+      await tester.pumpAndSettle();
+
+      verify(() => deps.books.moveToPile('dune', 'work')).called(1);
+      await unmount(tester);
+    });
+  });
 }

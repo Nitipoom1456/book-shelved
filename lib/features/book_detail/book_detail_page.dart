@@ -14,6 +14,7 @@ import 'package:book_shelved/features/book_detail/widgets/cover_hero.dart';
 import 'package:book_shelved/features/book_detail/widgets/days_in_pile.dart';
 import 'package:book_shelved/features/book_detail/widgets/detail_actions.dart';
 import 'package:book_shelved/features/book_detail/widgets/gong_cover.dart';
+import 'package:book_shelved/features/book_detail/widgets/pile_row.dart';
 import 'package:book_shelved/features/book_detail/widgets/review_section.dart';
 import 'package:book_shelved/features/book_detail/widgets/staggered_entrance.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -30,6 +31,7 @@ class BookDetailPage extends StatelessWidget {
     return BlocProvider(
       create: (context) => BookDetailCubit(
         books: context.read(),
+        piles: context.read(),
         bookId: bookId,
         initial: initial,
       ),
@@ -163,6 +165,7 @@ class _DetailState extends State<_Detail> {
             ),
             DaysInPile(book: book),
             BookFacts(book: book),
+            const PileRow(),
             DetailActions(book: book, struck: _struck),
             if (book.status == BookStatus.finished)
               ReviewSection(book: book, rise: _struck),

@@ -517,7 +517,9 @@ class _PileBody extends StatelessWidget {
               )
             : _Message(
                 title: context.l10n.pileNewEmptyTitle(pile.label(context.l10n)),
-                body: context.l10n.pileNewEmptyBody,
+                body: pile.kind == PileKind.wish
+                    ? context.l10n.pileNewEmptyWishBody
+                    : context.l10n.pileNewEmptyBody,
               ),
       PileStatus.ready => Stack(
         fit: StackFit.expand,

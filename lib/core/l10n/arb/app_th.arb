@@ -159,6 +159,7 @@
   "deletePileKeep": "เก็บไว้",
   "deletePileConfirm": "ลบกอง",
   "detailPile": "กอง",
+  "pileNewEmptyWishBody": "ย้ายเล่มที่อยากได้มาไว้ที่นี่จากหน้ารายละเอียด",
   "movePileTitle": "ย้ายไปกอง",
   "movePileFootnote": "แสดงเฉพาะกองประเภทเดียวกัน หนังสือยังนับวันดองเดิม จึงลงไปอยู่ตามอายุของมัน"
 }

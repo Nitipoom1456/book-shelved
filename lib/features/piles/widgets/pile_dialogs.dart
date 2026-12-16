@@ -18,7 +18,6 @@ Future<void> showPileMenu(
 }) async {
   final l10n = context.l10n;
   final cubit = context.read<PilesCubit>();
-  final router = GoRouter.of(context);
   final action = await showAppActionSheet<_PileAction>(
     context,
     title: pile.label(l10n),
@@ -37,7 +36,7 @@ Future<void> showPileMenu(
     case _PileAction.delete:
       await deletePile(context, cubit, pile);
     case _PileAction.manage:
-      await router.push<void>('/piles');
+      await context.push<void>('/piles');
     case null:
       return;
   }
@@ -52,7 +51,9 @@ Future<void> renamePile(
     context: context,
     builder: (context) => _RenameDialog(initial: pile.label(context.l10n)),
   );
-  if (name == null || name.trim().isEmpty) return;
+  if (!context.mounted || name == null) return;
+  final trimmed = name.trim();
+  if (trimmed.isEmpty || trimmed == pile.label(context.l10n)) return;
   await cubit.rename(pile.id, name);
 }
 

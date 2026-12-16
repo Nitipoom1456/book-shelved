@@ -251,6 +251,26 @@ The background behind the pile (YEY-34). It is ambient: slow, quiet, and never i
 
 In code: `ThemeBackdrop` (the clock and the stop rules), `BackgroundPainter` and its themes in `core/design_system/themes/`. The per-theme numbers live in the painters, next to the drawing they belong to.
 
+### 13. Swiping between piles
+
+Each pile is a page (YEY-25). The counter and the pile slide together; the tabs, the desk and the add button stay put, because the desk is shared by every pile.
+
+Who owns a horizontal drag, by where it starts:
+
+| Where the finger lands | What a horizontal drag does |
+| -- | -- |
+| The tab row | turns the page. It follows the finger and snaps to the nearest pile on release (`PageScrollPhysics`) |
+| A spine or the pile around it | sways the pile (moment 1). The page never moves |
+| A spine, held 450 ms first | lifts it to drag to the desk (moment 4), on any pile |
+| The screen edges | belong to the system back gesture |
+
+- The page view itself takes no drags (`NeverScrollableScrollPhysics`); the tab row drives it. So the wobble, the lift and Smash keep the whole pile area to themselves.
+- Tapping a tab, creating a pile, deleting the open pile and adding a book to another pile all turn the page in `AppMotion.standard` with `standardCurve`. Further than one page, or with reduce motion, it jumps.
+- A wish spine can be lifted too. Over the desk it reads "Buy it first", and on release the desk shakes like a full desk and the spine flies home.
+- Only the page on screen is built, so a pile off screen runs no sway, focus line or flight.
+
+In code: `PileTabs` (the drag that drives the `PageController`), `_PilePane` in `pile_page.dart` (one `PileCubit` and `PileFlight` per page), `DeskDrag` (the desk refusals).
+
 ## Checking motion in code
 
 - Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.

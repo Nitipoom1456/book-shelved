@@ -789,6 +789,10 @@
   "@detailPile": {
     "description": "Row on the book detail page that shows and changes the book’s pile."
   },
+  "pileNewEmptyWishBody": "Move a book you want here from its detail page.",
+  "@pileNewEmptyWishBody": {
+    "description": "Body on an empty wish pile."
+  },
   "movePileTitle": "Move to pile",
   "@movePileTitle": {
     "description": "Title of the sheet that moves a book to another pile."

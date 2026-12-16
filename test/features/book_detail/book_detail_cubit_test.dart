@@ -5,11 +5,14 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/features/book_detail/book_detail_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockBookRepository extends Mock implements BookRepository;
+
+class _MockPileRepository extends Mock implements PileRepository;
 
 final _now = DateTime(2026, 12, 10, 12);
 
@@ -334,5 +337,98 @@ void main() {
       expect(cubit.state.spineAge, 0);
       await cubit.close();
     });
+  });
+  group('pile', () {
+    final work = Pile(
+      id: 'work',
+      name: 'Work',
+      sortOrder: 1,
+      createdAt: DateTime(2026),
+    );
+    final main = Pile(
+      id: Pile.defaultId,
+      name: 'Main',
+      sortOrder: 0,
+      createdAt: DateTime(2026),
+    );
+    final wishlist = Pile(
+      id: Pile.defaultWishId,
+      name: 'Wishlist',
+      sortOrder: 2,
+      createdAt: DateTime(2026),
+      kind: PileKind.wish,
+    );
+    late _MockPileRepository piles;
+
+    setUp(() {
+      piles = _MockPileRepository();
+      when(piles.watchPiles)
+          .thenAnswer((_) => Stream.value([main, work, wishlist]));
+      when(piles.watchStackCounts).thenAnswer((_) => Stream.value({'work': 4}));
+    });
+
+    BookDetailCubit withPiles(Book initial) => BookDetailCubit(
+      books: books,
+      piles: piles,
+      bookId: 'dune',
+      initial: initial,
+      now: () => _now,
+    );
+
+    test('lists the piles of the same kind to move to', () async {
+      final cubit = withPiles(_book());
+      await pumpEventQueue();
+
+      expect(cubit.state.pile, main);
+      expect(cubit.state.movableTo, [main, work]);
+      expect(cubit.state.pileCounts, {'work': 4});
+      await cubit.close();
+    });
+
+    test('a finished book has no pile to move to', () async {
+      final cubit = withPiles(_book(status: BookStatus.finished));
+      await pumpEventQueue();
+
+      expect(cubit.state.movableTo, isEmpty);
+      await cubit.close();
+    });
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'moveTo moves the book through the repository',
+      setUp: () => when(() => books.moveToPile('dune', 'work')).thenAnswer(
+        (_) async => Book(
+          id: 'dune',
+          title: 'Dune',
+          authors: const ['Frank Herbert'],
+          status: BookStatus.dong,
+          pileId: 'work',
+          addedAt: DateTime(2026, 12, 10),
+        ),
+      ),
+      build: () => withPiles(_book()),
+      act: (cubit) => cubit.moveTo('work'),
+      verify: (cubit) {
+        verify(() => books.moveToPile('dune', 'work')).called(1);
+        expect(cubit.state.book?.pileId, 'work');
+      },
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'moveTo the pile it is in does nothing',
+      build: () => withPiles(_book()),
+      act: (cubit) => cubit.moveTo(Pile.defaultId),
+      verify: (_) => verifyNever(() => books.moveToPile(any(), any())),
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'a refused move shows a problem',
+      setUp: () =>
+          when(() => books.moveToPile(any(), any()))
+              .thenThrow(const PileNotFound('work')),
+      build: () => withPiles(_book()),
+      act: (cubit) => cubit.moveTo('work'),
+      verify: (cubit) =>
+          expect(cubit.state.problem, BookDetailProblem.saveFailed),
+    );
   });
 }

@@ -1,0 +1,215 @@
+import 'dart:async';
+
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/features/pile/widgets/desk.dart';
+import 'package:book_shelved/features/pile/widgets/pile_view.dart';
+import 'package:book_shelved/features/piles/piles_cubit.dart';
+import 'package:book_shelved/features/piles/widgets/pile_tabs.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../helpers/app_dependencies.dart';
+import '../pile/pile_test_kit.dart';
+
+final Pile _work = Pile(
+  id: 'work',
+  name: 'Work',
+  sortOrder: 1,
+  createdAt: DateTime.utc(2026),
+);
+
+final Pile _wishlist = Pile(
+  id: Pile.defaultWishId,
+  name: 'Wishlist',
+  sortOrder: 2,
+  createdAt: DateTime.utc(2026),
+  kind: PileKind.wish,
+);
+
+void main() {
+  late AppDependencies deps;
+  late List<Pile> piles;
+  late StreamController<List<Pile>> changes;
+
+  setUpAll(() => registerFallbackValue(BookStatus.dong));
+
+  setUp(() {
+    deps = AppDependencies();
+    piles = [mainPile, _work];
+    changes = StreamController.broadcast();
+    when(deps.piles.watchPiles).thenAnswer((_) async* {
+      yield piles;
+      yield* changes.stream;
+    });
+  });
+
+  tearDown(() => changes.close());
+
+  PilesCubit pilesOf(WidgetTester tester) =>
+      tester.element(find.byType(PileTabs)).read<PilesCubit>();
+
+  int page(WidgetTester tester) =>
+      tester.widget<PageView>(find.byType(PageView)).controller!.page!.round();
+
+  Finder tab(String name) =>
+      find.descendant(of: find.byType(PileTabs), matching: find.text(name));
+
+  Future<void> drag(
+    WidgetTester tester,
+    Offset from,
+    Offset by, {
+    Duration hold = Duration.zero,
+  }) async {
+    final gesture = await tester.startGesture(from);
+    if (hold > Duration.zero) await tester.pump(hold);
+    for (var i = 1; i <= 12; i++) {
+      await gesture.moveBy(by / 12);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+  }
+
+  testWidgets('shows one tab per pile, the first one selected', (tester) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    expect(tab('Main'), findsOneWidget);
+    expect(tab('Work'), findsOneWidget);
+    expect(pilesOf(tester).state.current, mainPile);
+    expect(page(tester), 0);
+  });
+
+  testWidgets('dragging along the tab row turns to the next pile', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    await drag(tester, tester.getCenter(tab('Main')), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+
+    expect(page(tester), 1);
+    expect(pilesOf(tester).state.currentId, 'work');
+  });
+
+  testWidgets('a sideways drag on the pile sways it and keeps the page', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    await drag(tester, tester.getCenter(spineOf('b1')), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+
+    expect(page(tester), 0);
+    expect(pilesOf(tester).state.current, mainPile);
+  });
+
+  testWidgets('tapping a tab turns to its pile', (tester) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    await tester.tap(tab('Work'));
+    await tester.pumpAndSettle();
+
+    expect(page(tester), 1);
+  });
+
+  testWidgets('on the second pile, hold and drag still puts a book on the '
+      'desk', (tester) async {
+    final library = await pumpPilePage(tester, deps, pile: pileBooks(3));
+    await tester.tap(tab('Work'));
+    await tester.pumpAndSettle();
+    library.emit();
+    await tester.pumpAndSettle();
+    final spine = find.descendant(
+      of: find.byType(PileView),
+      matching: spineOf('b0'),
+    );
+
+    await drag(
+      tester,
+      tester.getCenter(spine),
+      tester.getCenter(find.byType(Desk)) - tester.getCenter(spine),
+      hold: const Duration(milliseconds: 500),
+    );
+    await tester.pumpAndSettle();
+
+    verify(() => deps.books.changeStatus('b0', BookStatus.reading)).called(1);
+  });
+
+  testWidgets('a wish dragged to the desk asks to buy it first', (
+    tester,
+  ) async {
+    piles = [mainPile, _wishlist];
+    final library = await pumpPilePage(
+      tester,
+      deps,
+      pile: [pileBook('w0', status: BookStatus.wish)],
+    );
+    await tester.tap(tab('Wishlist'));
+    await tester.pumpAndSettle();
+    library.emit();
+    await tester.pumpAndSettle();
+
+    await drag(
+      tester,
+      tester.getCenter(spineOf('w0')),
+      tester.getCenter(find.byType(Desk)) - tester.getCenter(spineOf('w0')),
+      hold: const Duration(milliseconds: 500),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Buy it first'), findsOneWidget);
+    await tester.pumpAndSettle();
+    verifyNever(() => deps.books.changeStatus(any(), any()));
+  });
+
+  testWidgets('a wish pile counts the books wanted', (tester) async {
+    piles = [mainPile, _wishlist];
+    final library = await pumpPilePage(
+      tester,
+      deps,
+      pile: [pileBook('w0', status: BookStatus.wish)],
+    );
+    await tester.tap(tab('Wishlist'));
+    await tester.pumpAndSettle();
+    library.emit();
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 book wanted'), findsOneWidget);
+  });
+
+  testWidgets('a book added to another pile shows that pile', (tester) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    pilesOf(tester).arrive(
+      Book(
+        id: 'new',
+        title: 'New',
+        authors: const [],
+        status: BookStatus.dong,
+        pileId: 'work',
+        addedAt: DateTime.utc(2026, 12, 16),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(page(tester), 1);
+    expect(pilesOf(tester).state.landing, isNull);
+  });
+
+  testWidgets('when the open pile is deleted, Main shows again', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+    await tester.tap(tab('Work'));
+    await tester.pumpAndSettle();
+
+    changes.add([mainPile]);
+    await tester.pumpAndSettle();
+
+    expect(page(tester), 0);
+    expect(tab('Work'), findsNothing);
+    expect(pilesOf(tester).state.current, mainPile);
+  });
+}
