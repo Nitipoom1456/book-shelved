@@ -196,9 +196,10 @@ void main() {
       build: () => build(pileId: 'work'),
       act: (cubit) async {
         await Future<void>.delayed(Duration.zero);
-        cubit.kindChanged(PileKind.wish);
-        cubit.kindChanged(PileKind.wish);
-        cubit.kindChanged(PileKind.dong);
+        cubit
+          ..kindChanged(PileKind.wish)
+          ..kindChanged(PileKind.wish)
+          ..kindChanged(PileKind.dong);
       },
       skip: 1,
       expect: () => [

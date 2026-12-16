@@ -183,14 +183,8 @@ class AddBookCubit extends Cubit<AddBookState> {
     );
   }
 
-  void priceChanged(String price) {
-    final value = double.tryParse(price.replaceAll(',', '').trim());
-    emit(
-      state.copyWith(
-        pricePaid: () => value != null && value >= 0 ? value : null,
-      ),
-    );
-  }
+  void priceChanged(String price) =>
+      emit(state.copyWith(pricePaid: () => parsePrice(price)));
 
   void purchaseDateChanged(DateTime date) =>
       emit(state.copyWith(purchasedAt: _dateOnly(date)));

@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
@@ -197,6 +199,95 @@ void main() {
     expect(page(tester), 1);
     expect(pilesOf(tester).state.landing, isNull);
   });
+
+  testWidgets('a wish bought on its detail page sends the view to the pile '
+      'it went into', (tester) async {
+    piles = [mainPile, _wishlist];
+    final library = await pumpPilePage(
+      tester,
+      deps,
+      pile: [pileBook('w0', status: BookStatus.wish)],
+    );
+    await tester.tap(tab('Wishlist'));
+    await tester.pumpAndSettle();
+    library.emit();
+    await tester.pumpAndSettle();
+
+    await tester.tap(spineOf('w0'));
+    await tester.pumpAndSettle();
+    final bought = Book(
+      id: 'w0',
+      title: 'Book w0',
+      authors: const ['Someone'],
+      status: BookStatus.dong,
+      pileId: Pile.defaultId,
+      addedAt: DateTime.utc(2026, 12, 10),
+    );
+    Navigator.of(tester.element(find.text('detail w0'))).pop(bought);
+    await tester.pump();
+
+    expect(pilesOf(tester).state.currentId, Pile.defaultId);
+    expect(pilesOf(tester).state.landing, bought);
+    expect(pilesOf(tester).state.landingBought, isTrue);
+    await tester.pumpAndSettle();
+    expect(page(tester), 0);
+  });
+
+  for (final reduced in [false, true]) {
+    testWidgets(
+      reduced
+          ? 'with reduce motion a bought wish cross-fades from ghost to real'
+          : 'a bought wish falls into its pile and turns from ghost to real',
+      (tester) async {
+        final library = await pumpPilePage(
+          tester,
+          deps,
+          pile: [...pileBooks(3), pileBook('new')],
+          disableAnimations: reduced,
+        );
+
+        pilesOf(tester).arrive(
+          Book(
+            id: 'new',
+            title: 'Book new',
+            authors: const ['Someone'],
+            status: BookStatus.dong,
+            pileId: 'work',
+            addedAt: DateTime.utc(2026, 12, 10),
+            pageCount: 300,
+          ),
+          bought: true,
+        );
+        for (var frame = 0; frame < 40; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        library.emit();
+
+        final ghosts = <double>[];
+        for (var frame = 0; frame < 120; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          final painted = [
+            for (final element
+                in find
+                    .descendant(
+                      of: spineOf('new'),
+                      matching: find.byType(CustomPaint),
+                    )
+                    .evaluate())
+              ((element.widget as CustomPaint).painter! as BoundSpinePainter)
+                  .ghost,
+          ];
+          if (painted.isNotEmpty) ghosts.add(painted.reduce(math.max));
+        }
+        await tester.pumpAndSettle();
+
+        expect(page(tester), 1);
+        expect(ghosts, contains(greaterThan(0.99)));
+        expect(ghosts, contains(inExclusiveRange(0.05, 0.95)));
+        expect(ghosts.last, 0);
+      },
+    );
+  }
 
   testWidgets('when the open pile is deleted, Main shows again', (
     tester,

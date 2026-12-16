@@ -373,7 +373,7 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
   void _land(PilesState piles) {
     final book = piles.landing;
     if (book == null || book.pileId != widget.pile.id) return;
-    _cubit.justAdded(book.id);
+    _cubit.justAdded(book.id, bought: piles.landingBought);
     context.read<PilesCubit>().landed();
   }
 
@@ -582,6 +582,7 @@ class _Arrangement extends StatelessWidget {
               ageOf: state.ageOf,
               daysOf: state.daysOf,
               landing: state.landing,
+              landingBought: state.landingBought,
               onLandingStarted: cubit.landingStarted,
               smashing: state.smashRequested,
               onSmash: cubit.smashFrom,

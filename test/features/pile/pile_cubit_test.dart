@@ -239,6 +239,18 @@ void main() {
     );
 
     blocTest<PileCubit, PileState>(
+      'a bought wish lands marked bought until the drop starts',
+      build: build,
+      act: (cubit) => cubit
+        ..justAdded('new', bought: true)
+        ..landingStarted(),
+      expect: () => [
+        const PileState(landing: 'new', landingBought: true),
+        const PileState(),
+      ],
+    );
+
+    blocTest<PileCubit, PileState>(
       'landingStarted does nothing when no book is landing',
       build: build,
       act: (cubit) => cubit.landingStarted(),

@@ -8,7 +8,9 @@ import 'package:book_shelved/core/design_system/covers/book_cover.dart';
 import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/features/add_book/widgets/purchase_fields.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
+import 'package:book_shelved/features/book_detail/widgets/bought_sheet.dart';
 import 'package:book_shelved/features/book_detail/widgets/review_section.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -55,7 +57,10 @@ void main() {
   late StreamController<Book?> book;
   late StreamController<List<Book>> desk;
 
-  setUpAll(() => registerFallbackValue(BookStatus.dong));
+  setUpAll(() {
+    registerFallbackValue(BookStatus.dong);
+    registerFallbackValue(DateTime(2026));
+  });
 
   setUp(() {
     deps = AppDependencies();
@@ -478,6 +483,157 @@ void main() {
 
       verify(() => deps.books.moveToPile('dune', 'work')).called(1);
       await unmount(tester);
+    });
+  });
+
+  group('a wish', () {
+    final work = Pile(
+      id: 'work',
+      name: 'Work',
+      sortOrder: 1,
+      createdAt: DateTime.utc(2026),
+    );
+    Book wish() => _book(status: BookStatus.wish, pricePaid: null);
+    final bought = _book(purchasedAt: DateTime.now());
+
+    late List<Object?> results;
+
+    Future<void> openFromPile(WidgetTester tester) async {
+      results = [];
+      tester.view
+        ..physicalSize = _phone * 3
+        ..devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MultiRepositoryProvider(
+          providers: deps.providers,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async => results.add(
+                  await Navigator.of(context).push<Book>(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          BookDetailPage(bookId: 'dune', initial: wish()),
+                    ),
+                  ),
+                ),
+                child: const Text('pile'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('pile'));
+      await tester.pumpAndSettle();
+    }
+
+    setUp(() {
+      when(deps.piles.watchPiles)
+          .thenAnswer((_) => Stream.value([mainPile, work, wishlistPile]));
+      when(
+        () => deps.books.markBought(
+          'dune',
+          price: any(named: 'price'),
+          purchasedAt: any(named: 'purchasedAt'),
+          targetPileId: any(named: 'targetPileId'),
+        ),
+      ).thenAnswer((_) async => bought);
+    });
+
+    testWidgets('offers Bought it and counts the days it has been wanted', (
+      tester,
+    ) async {
+      await pumpDetail(tester, initial: wish());
+
+      expect(find.text('Bought it'), findsOneWidget);
+      expect(find.text('Start reading'), findsNothing);
+      expect(find.text('days you’ve wanted it'), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('Bought it asks for price, date and pile, then goes back to '
+        'the pile with the bought book', (tester) async {
+      await openFromPile(tester);
+
+      await tester.ensureVisible(find.text('Bought it'));
+      await tester.tap(find.text('Bought it'));
+      await tester.pumpAndSettle();
+      expect(find.text('You got it'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BoughtSheet),
+          matching: find.text('Main'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.enterText(find.byKey(PurchaseFields.priceKey), '420');
+      await tester.tap(find.byKey(PurchaseFields.pileKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Work').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(BoughtSheet.confirmKey));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => deps.books.markBought(
+          'dune',
+          price: 420,
+          purchasedAt: DateUtils.dateOnly(DateTime.now()),
+          targetPileId: 'work',
+        ),
+      ).called(1);
+      expect(find.byType(BookDetailPage), findsNothing);
+      expect(results.single, same(bought));
+    });
+
+    testWidgets('closing the sheet keeps it a wish', (tester) async {
+      await openFromPile(tester);
+
+      await tester.ensureVisible(find.text('Bought it'));
+      await tester.tap(find.text('Bought it'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(20, 40));
+      await tester.pumpAndSettle();
+
+      verifyNever(
+        () => deps.books.markBought(
+          any(),
+          price: any(named: 'price'),
+          purchasedAt: any(named: 'purchasedAt'),
+          targetPileId: any(named: 'targetPileId'),
+        ),
+      );
+      expect(find.byType(BookDetailPage), findsOneWidget);
+      expect(find.text('Bought it'), findsOneWidget);
+    });
+
+    testWidgets('stays when the purchase cannot be saved, and says so', (
+      tester,
+    ) async {
+      when(
+        () => deps.books.markBought(
+          'dune',
+          price: any(named: 'price'),
+          purchasedAt: any(named: 'purchasedAt'),
+          targetPileId: any(named: 'targetPileId'),
+        ),
+      ).thenThrow(const PileNotFound('main'));
+      await openFromPile(tester);
+
+      await tester.ensureVisible(find.text('Bought it'));
+      await tester.tap(find.text('Bought it'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(BoughtSheet.confirmKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BookDetailPage), findsOneWidget);
+      expect(find.text("Couldn't save that. Try again."), findsOneWidget);
+      expect(results, isEmpty);
     });
   });
 }

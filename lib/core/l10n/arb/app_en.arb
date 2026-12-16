@@ -307,6 +307,15 @@
       }
     }
   },
+  "pileFocusWanted": "{count, plural, =0{Wanted since today} =1{Wanted for 1 day} other{Wanted for {count} days}}",
+  "@pileFocusWanted": {
+    "description": "In the floating label of a wish book (not bought yet), instead of the days in the pile.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pileEmptyTitle": "Zero books waiting. Impressive.",
   "@pileEmptyTitle": {
     "description": "Playful tone. Heading when the pile has no unread books."

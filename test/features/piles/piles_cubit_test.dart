@@ -221,6 +221,33 @@ void main() {
   );
 
   blocTest<PilesCubit, PilesState>(
+    'a bought wish arrives marked bought, and landing clears the mark',
+    build: build,
+    act: (cubit) async {
+      piles.add([_main, _work]);
+      await pumpEventQueue();
+      cubit
+        ..arrive(_arrival, bought: true)
+        ..landed();
+    },
+    skip: 1,
+    expect: () => [
+      PilesState(
+        status: PilesStatus.ready,
+        piles: [_main, _work],
+        currentId: 'work',
+        landing: _arrival,
+        landingBought: true,
+      ),
+      PilesState(
+        status: PilesStatus.ready,
+        piles: [_main, _work],
+        currentId: 'work',
+      ),
+    ],
+  );
+
+  blocTest<PilesCubit, PilesState>(
     'reports a broken stream',
     build: build,
     act: (_) => piles.addError(StateError('db')),

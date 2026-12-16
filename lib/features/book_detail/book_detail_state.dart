@@ -50,6 +50,11 @@ class BookDetailState extends Equatable {
     _ => const [],
   };
 
+  List<Pile> get dongPiles => [
+    for (final pile in piles)
+      if (pile.kind == PileKind.dong) pile,
+  ];
+
   int get daysInPile => book?.daysInPile(asOf) ?? 0;
 
   double get spineAge => switch (book) {

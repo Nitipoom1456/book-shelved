@@ -9,6 +9,11 @@ enum IsbnLookup { idle, lookingUp, failed }
 
 enum SaveStatus { idle, saving, saved, failed }
 
+double? parsePrice(String text) {
+  final value = double.tryParse(text.replaceAll(',', '').trim());
+  return value != null && value >= 0 ? value : null;
+}
+
 class BookDraft extends Equatable {
   const new({
     this.title = '',

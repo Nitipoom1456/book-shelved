@@ -271,6 +271,22 @@ Who owns a horizontal drag, by where it starts:
 
 In code: `PileTabs` (the drag that drives the `PageController`), `_PilePane` in `pile_page.dart` (one `PileCubit` and `PileFlight` per page), `DeskDrag` (the desk refusals).
 
+### 14. Bought it: a ghost turns real
+
+A wish book (YEY-33) is a ghost spine (`docs/design-tokens.md` › Spine). "Bought it" on its detail page asks for the price, the date and the bought pile, then:
+
+| Step | What happens |
+| -- | -- |
+| Leave | the detail page closes. The spine is gone from the wish pile, because the book now lives in the bought pile |
+| Turn | the pile pages turn to the bought pile, as in moment 13 |
+| Fall | the book drops in exactly like a new book (moment 5). While it falls it turns from ghost to real: the see-through fill becomes solid, the dashed outline fades and the shadow comes in, all following the fall's progress |
+| Reduce motion | the moment 5 fade-in, and the ghost cross-fades to the real spine over the same `standard` duration |
+
+- Into a scattered pile the book falls in with physics (moment 8) and is solid from the start.
+- Adding a book with "Want it" drops a ghost onto the wish pile with the same moment 5 fall; it stays a ghost.
+
+In code: `PilesCubit.arrive(book, bought: true)`, `Landing.ghost` (1 − fall progress), `SpineGhostScope` (overrides the ghost of the spine under it), `SpineGhost` (the ghost values).
+
 ## Checking motion in code
 
 - Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.

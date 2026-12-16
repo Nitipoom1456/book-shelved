@@ -55,10 +55,12 @@ class PileCubit extends Cubit<PileState> {
     _spineColors.ensureSpineColor(book).ignore();
   }
 
-  void justAdded(String bookId) => emit(state.copyWith(landing: () => bookId));
+  void justAdded(String bookId, {bool bought = false}) =>
+      emit(state.copyWith(landing: () => bookId, landingBought: bought));
 
   void landingStarted() {
-    if (state.landing != null) emit(state.copyWith(landing: () => null));
+    if (state.landing == null) return;
+    emit(state.copyWith(landing: () => null, landingBought: false));
   }
 
   void smash() {

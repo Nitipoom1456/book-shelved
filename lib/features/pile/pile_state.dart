@@ -13,6 +13,7 @@ class PileState extends Equatable {
     this.pile = const [],
     this.asOf,
     this.landing,
+    this.landingBought = false,
     this.scatter = const {},
     this.smashRequested = false,
     this.smashFrom,
@@ -24,6 +25,7 @@ class PileState extends Equatable {
   final List<Book> pile;
   final DateTime? asOf;
   final String? landing;
+  final bool landingBought;
   final Map<String, ScatterPosition> scatter;
   final bool smashRequested;
   final Map<String, ScatterPose>? smashFrom;
@@ -71,6 +73,7 @@ class PileState extends Equatable {
     List<Book>? pile,
     DateTime? asOf,
     String? Function()? landing,
+    bool? landingBought,
     Map<String, ScatterPosition>? scatter,
     bool? smashRequested,
     Map<String, ScatterPose>? Function()? smashFrom,
@@ -81,6 +84,7 @@ class PileState extends Equatable {
     pile: pile ?? this.pile,
     asOf: asOf ?? this.asOf,
     landing: landing == null ? this.landing : landing(),
+    landingBought: landingBought ?? this.landingBought,
     scatter: scatter ?? this.scatter,
     smashRequested: smashRequested ?? this.smashRequested,
     smashFrom: smashFrom == null ? this.smashFrom : smashFrom(),
@@ -94,6 +98,7 @@ class PileState extends Equatable {
     pile,
     asOf,
     landing,
+    landingBought,
     scatter,
     smashRequested,
     smashFrom,

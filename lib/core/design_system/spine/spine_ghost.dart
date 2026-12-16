@@ -22,7 +22,7 @@ abstract final class SpineGhost {
 class SpineGhostScope extends InheritedWidget {
   const new({required this.ghost, required super.child, super.key});
 
-  final double ghost;
+  final double? ghost;
 
   static double? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SpineGhostScope>()?.ghost;

@@ -125,7 +125,10 @@ class _Label extends StatelessWidget {
     final typography = AppTypography.of(context);
     final spacing = AppSpacing.of(context);
     final details = [
-      context.l10n.pileFocusDays(days),
+      if (book.status == BookStatus.wish)
+        context.l10n.pileFocusWanted(days)
+      else
+        context.l10n.pileFocusDays(days),
       if (book.authors.isNotEmpty) book.authors.join(', '),
     ].join(' · ');
     return GlassSurface(

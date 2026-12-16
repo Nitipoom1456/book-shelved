@@ -11,6 +11,7 @@ class PilesState extends Equatable {
     this.counts = const {},
     this.currentId,
     this.landing,
+    this.landingBought = false,
   });
 
   final PilesStatus status;
@@ -18,6 +19,7 @@ class PilesState extends Equatable {
   final Map<String, int> counts;
   final String? currentId;
   final Book? landing;
+  final bool landingBought;
 
   Pile? get current {
     for (final pile in piles) {
@@ -44,14 +46,23 @@ class PilesState extends Equatable {
     Map<String, int>? counts,
     String? currentId,
     Book? Function()? landing,
+    bool? landingBought,
   }) => PilesState(
     status: status ?? this.status,
     piles: piles ?? this.piles,
     counts: counts ?? this.counts,
     currentId: currentId ?? this.currentId,
     landing: landing == null ? this.landing : landing(),
+    landingBought: landingBought ?? this.landingBought,
   );
 
   @override
-  List<Object?> get props => [status, piles, counts, currentId, landing];
+  List<Object?> get props => [
+    status,
+    piles,
+    counts,
+    currentId,
+    landing,
+    landingBought,
+  ];
 }
