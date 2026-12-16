@@ -287,6 +287,24 @@ A wish book (YEY-33) is a ghost spine (`docs/design-tokens.md` › Spine). "Boug
 
 In code: `BookDetailState.purchased` (freezes the page and turns the cover hero off), `PilesCubit.arrive(book, bought: true)`, `Landing.ghost` (1 − fall progress), `SpineGhostScope` (overrides the ghost of the spine under it), `SpineGhost` (the ghost values).
 
+### 15. Over the cap: the book rolls to the floor
+
+A free pile holds as many books as `EntitlementService.maxBooksPerPile` says (YEY-36). Adding a book is never blocked: the books past the cap lie on the floor beside the pile.
+
+| Step | What happens |
+| -- | -- |
+| Who goes | the pile keeps its first books by `addedAt` (`Book.byArrival`); the later ones go to the floor. So the book you just added is the one that rolls off, whatever its slot. When a book leaves the pile, the first one on the floor climbs back. |
+| Land | the new book first drops onto the pile exactly like moment 5 (it is held on the pile until the drop and the bounce finish) |
+| Roll off | then it flies to the floor with the moment 9 flight (`PileFlight`), and the pile closes the gap it left with `springSoft` |
+| On the floor | books stand upright beside the pile, the first on the right, the next on the left, each step outward; when neither side has room a new row starts one spine length higher. Each leans up to ±2° (seeded, `smashGridMaxRotationDegrees`). They stay usable: tap opens the detail, a long press lifts them to the desk. |
+| Card | "Your pile is taller than the app allows" appears under the action bar once the book is on the floor, grows in with `standard`, and can be closed until the floor empties |
+| Lifetime | turning Lifetime on (or off) moves the books between the floor and the pile with the same flight; the camera returns to the top as after every arrangement |
+| Reduce motion | the drop is the moment 5 fade-in, then the book is on the floor with no flight |
+
+The floor is under the bottom of the pile, so in a tall pile the rolling book leaves the screen downwards. The card says where it went.
+
+In code: `PileCubit.justAdded`, `PileView.onLanded`, `PileCubit.landed`, `PileState.overflow` and `spilled`, `OverflowLayout`, `OverflowCard`.
+
 ## Checking motion in code
 
 - Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.
