@@ -354,6 +354,24 @@ void main() {
       expect(ghost(0.5).bodyOpacity, closeTo(0.725, 1e-9));
     });
 
+    test('the dashed outline stays visible on white and black covers', () {
+      double outline(Color cover) => HSLColor.fromColor(
+        BoundSpinePainter(
+          cover: cover,
+          pageBlock: const Color(0xFFF3EDE3),
+          radius: 4,
+          ghost: 1,
+        ).ghostOutline,
+      ).lightness;
+
+      expect(outline(const Color(0xFFFFFFFF)), closeTo(0.6, 0.01));
+      expect(outline(const Color(0xFF000000)), closeTo(0.25, 0.01));
+      expect(
+        outline(cover),
+        closeTo(HSLColor.fromColor(cover).lightness, 0.01),
+      );
+    });
+
     test('a ghost never ages', () {
       final wish = ghost(1, age: 1);
       expect(wish.age, 0);

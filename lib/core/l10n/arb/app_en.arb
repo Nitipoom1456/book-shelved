@@ -95,6 +95,40 @@
   "@addBookPile": {
     "description": "Label of the pile the book goes to."
   },
+  "addBookKindBought": "Bought it",
+  "@addBookKindBought": {
+    "description": "Add book choice: the book is already bought, so it goes to a bought (dong) pile."
+  },
+  "addBookKindWanted": "Want it",
+  "@addBookKindWanted": {
+    "description": "Add book choice: the book is not bought yet, so it goes to a wish pile."
+  },
+  "detailBoughtIt": "Bought it",
+  "@detailBoughtIt": {
+    "description": "Main action on the detail page of a wish book: you bought it, so it moves to a bought pile."
+  },
+  "boughtSheetTitle": "You got it",
+  "@boughtSheetTitle": {
+    "description": "Title of the sheet that asks for price, date and pile after a wish book is bought."
+  },
+  "detailDaysWanted": "{count, plural, =1{day you’ve wanted it} other{days you’ve wanted it}}",
+  "@detailDaysWanted": {
+    "description": "Caption under the big number on a wish book's detail page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailDaysWantedLabel": "{count, plural, =1{Wanted for 1 day} other{Wanted for {count} days}}",
+  "@detailDaysWantedLabel": {
+    "description": "Screen reader label for the days a wish book has been wanted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "addBookSave": "Onto the pile",
   "@addBookSave": {
     "description": "Playful tone. Saves the book onto the pile."

@@ -5,6 +5,8 @@ abstract final class SpineGhost {
   static const outlineWidth = 1.5;
   static const dash = 4.0;
   static const gap = 3.0;
+  static const outlineMinLightness = 0.25;
+  static const outlineMaxLightness = 0.6;
 
   static Path dashed(Path outline) {
     final dashes = Path();

@@ -142,6 +142,18 @@ class BoundSpinePainter extends CustomPainter {
 
   double get bodyOpacity => 1 - (1 - SpineGhost.opacity) * ghost;
 
+  Color get ghostOutline {
+    final hsl = HSLColor.fromColor(cover);
+    return hsl
+        .withLightness(
+          hsl.lightness.clamp(
+            SpineGhost.outlineMinLightness,
+            SpineGhost.outlineMaxLightness,
+          ),
+        )
+        .toColor();
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     if (ghost <= 0) return paintBody(canvas, size);
@@ -168,7 +180,7 @@ class BoundSpinePainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = SpineGhost.outlineWidth
-        ..color = cover.withValues(alpha: cover.a * ghost),
+        ..color = ghostOutline.withValues(alpha: ghostOutline.a * ghost),
     );
   }
 

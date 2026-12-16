@@ -65,7 +65,8 @@ class AddBookState extends Equatable {
     this.draft = const BookDraft(),
     this.pricePaid,
     this.pileId = Pile.defaultId,
-    this.piles = const [],
+    this.kind = PileKind.dong,
+    this.allPiles = const [],
     this.lookup = IsbnLookup.idle,
     this.scannedIsbn,
     this.notFoundIsbn,
@@ -80,7 +81,8 @@ class AddBookState extends Equatable {
   final double? pricePaid;
   final DateTime purchasedAt;
   final String pileId;
-  final List<Pile> piles;
+  final PileKind kind;
+  final List<Pile> allPiles;
   final IsbnLookup lookup;
   final String? scannedIsbn;
   final String? notFoundIsbn;
@@ -89,7 +91,16 @@ class AddBookState extends Equatable {
   final SaveStatus saveStatus;
   final Book? saved;
 
-  String? get pileName => piles.where((p) => p.id == pileId).firstOrNull?.name;
+  List<Pile> get piles => [
+    for (final pile in allPiles)
+      if (pile.kind == kind) pile,
+  ];
+
+  Pile? get pile => allPiles.where((p) => p.id == pileId).firstOrNull;
+
+  String? get pileName => pile?.name;
+
+  bool get bought => kind == PileKind.dong;
 
   AddBookState copyWith({
     AddBookStep? step,
@@ -97,7 +108,8 @@ class AddBookState extends Equatable {
     double? Function()? pricePaid,
     DateTime? purchasedAt,
     String? pileId,
-    List<Pile>? piles,
+    PileKind? kind,
+    List<Pile>? allPiles,
     IsbnLookup? lookup,
     String? Function()? scannedIsbn,
     String? Function()? notFoundIsbn,
@@ -111,7 +123,8 @@ class AddBookState extends Equatable {
     pricePaid: pricePaid == null ? this.pricePaid : pricePaid(),
     purchasedAt: purchasedAt ?? this.purchasedAt,
     pileId: pileId ?? this.pileId,
-    piles: piles ?? this.piles,
+    kind: kind ?? this.kind,
+    allPiles: allPiles ?? this.allPiles,
     lookup: lookup ?? this.lookup,
     scannedIsbn: scannedIsbn == null ? this.scannedIsbn : scannedIsbn(),
     notFoundIsbn: notFoundIsbn == null ? this.notFoundIsbn : notFoundIsbn(),
@@ -130,7 +143,8 @@ class AddBookState extends Equatable {
     pricePaid,
     purchasedAt,
     pileId,
-    piles,
+    kind,
+    allPiles,
     lookup,
     scannedIsbn,
     notFoundIsbn,
