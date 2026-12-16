@@ -5,6 +5,7 @@ import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/features/desk/desk_cubit.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/drag/grip.dart';
 import 'package:book_shelved/features/pile/flight/pile_flight.dart';
@@ -64,9 +65,14 @@ class _PileSpineState extends State<PileSpine> {
   Future<void> _startReading() async {
     final drag = DeskDragScope.of(context);
     final reduceMotion = AppMotion.reduceMotion(context);
-    final result = await context.read<PileCubit>().startReading(widget.book.id);
-    if (result == DeskMove.deskFull) {
-      drag.rejectDesk(reduceMotion: reduceMotion);
+    final result = await context.read<DeskCubit>().startReading(widget.book);
+    switch (result) {
+      case DeskMove.deskFull:
+        drag.rejectDesk(reduceMotion: reduceMotion);
+      case DeskMove.notBought:
+        drag.rejectDesk(reduceMotion: reduceMotion, why: DeskHover.notBought);
+      case DeskMove.moved || DeskMove.failed:
+        break;
     }
   }
 
@@ -102,10 +108,12 @@ class _PileSpineState extends State<PileSpine> {
                       source: DragSource.pile,
                       rotation: rest.rotation,
                       onTap: onTap,
-                      action: GripAction(
-                        label: context.l10n.pileStartReading,
-                        onInvoke: _startReading,
-                      ),
+                      action: book.status == BookStatus.wish
+                          ? null
+                          : GripAction(
+                              label: context.l10n.pileStartReading,
+                              onInvoke: _startReading,
+                            ),
                       child: face,
                     )
                   : GestureDetector(onTap: onTap, child: face),

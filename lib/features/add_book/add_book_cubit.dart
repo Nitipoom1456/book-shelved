@@ -20,8 +20,9 @@ class AddBookCubit extends Cubit<AddBookState> {
     required this._covers,
     required this._spineColors,
     required PileRepository piles,
+    String pileId = Pile.defaultId,
     DateTime Function() now = DateTime.now,
-  }) : super(AddBookState(purchasedAt: _dateOnly(now()))) {
+  }) : super(AddBookState(purchasedAt: _dateOnly(now()), pileId: pileId)) {
     _pileSubscription = piles.watchPiles().listen(_pilesChanged);
   }
 

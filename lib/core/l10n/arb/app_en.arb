@@ -4,10 +4,6 @@
   "@appName": {
     "description": "Name of the app, shown by the system in the app switcher."
   },
-  "pileTitle": "Your pile",
-  "@pileTitle": {
-    "description": "Title of the pile screen, which lists unread books."
-  },
   "addBookTitle": "Add a book",
   "@addBookTitle": {
     "description": "Heading of the add book sheet."
@@ -246,6 +242,10 @@
   "pileDeskEmpty": "Books you're reading sit here, up to 3 at a time.",
   "@pileDeskEmpty": {
     "description": "Shown on the desk when nothing is being read."
+  },
+  "pileDeskBuyFirst": "Buy it first",
+  "@pileDeskBuyFirst": {
+    "description": "Shown on the desk when a wished-for book, not bought yet, is dragged onto it."
   },
   "pileDeskFull": "Your desk holds {capacity} books",
   "@pileDeskFull": {
@@ -619,5 +619,182 @@
   "themeAnnounceDismiss": "Dismiss",
   "@themeAnnounceDismiss": {
     "description": "Accessibility label of the button that closes the seasonal theme card."
+  },
+  "pileMainName": "Main",
+  "@pileMainName": {
+    "description": "The default bought pile, while the user has not renamed it."
+  },
+  "pileWishlistName": "Wishlist",
+  "@pileWishlistName": {
+    "description": "The default wish pile, while the user has not renamed it."
+  },
+  "pileWishCount": "{count, plural, =0{Nothing wanted} =1{1 book wanted} other{{count} books wanted}}",
+  "@pileWishCount": {
+    "description": "How many wished-for books are in a wish pile, under the height.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pileNewEmptyTitle": "{name} is ready",
+  "@pileNewEmptyTitle": {
+    "description": "Title on a new pile with no books yet.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pileNewEmptyBody": "Add a book here, or move one in from its detail page.",
+  "@pileNewEmptyBody": {
+    "description": "Body on a new pile with no books yet."
+  },
+  "pileKindDong": "bought pile",
+  "@pileKindDong": {
+    "description": "Read after a pile name for screen readers: a pile of bought, unread books."
+  },
+  "pileKindWish": "wish pile",
+  "@pileKindWish": {
+    "description": "Read after a pile name for screen readers: a pile of books not bought yet."
+  },
+  "pilesTabs": "Piles",
+  "@pilesTabs": {
+    "description": "Screen-reader label of the pile tab row."
+  },
+  "pilesNewPile": "New pile",
+  "@pilesNewPile": {
+    "description": "Button and sheet title for creating a pile."
+  },
+  "pilesRename": "Rename",
+  "@pilesRename": {
+    "description": "Menu action that renames a pile."
+  },
+  "pilesDelete": "Delete",
+  "@pilesDelete": {
+    "description": "Menu action that deletes a pile."
+  },
+  "pilesManage": "Manage piles",
+  "@pilesManage": {
+    "description": "Menu action that opens the pile manager."
+  },
+  "pilesTitle": "Piles",
+  "@pilesTitle": {
+    "description": "Title of the pile manager page."
+  },
+  "pilesGroupDong": "Bought, not read",
+  "@pilesGroupDong": {
+    "description": "Group of bought piles in the pile manager."
+  },
+  "pilesGroupWish": "Wanted, not bought",
+  "@pilesGroupWish": {
+    "description": "Group of wish piles in the pile manager."
+  },
+  "pilesBookCount": "{count, plural, =1{1 book} other{{count} books}}",
+  "@pilesBookCount": {
+    "description": "How many books a pile holds, in the pile manager.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pilesDefaultTag": "default",
+  "@pilesDefaultTag": {
+    "description": "Marks the default pile of a kind in the pile manager."
+  },
+  "pilesFootnote": "Drag a handle to change the tab order. Main and Wishlist can be renamed, not deleted.",
+  "@pilesFootnote": {
+    "description": "Footnote under the pile manager groups."
+  },
+  "pilesMore": "More for {name}",
+  "@pilesMore": {
+    "description": "Screen-reader label of the more button on a pile row.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newPileName": "Name",
+  "@newPileName": {
+    "description": "Label of the pile name field."
+  },
+  "newPileKind": "What goes in it",
+  "@newPileKind": {
+    "description": "Label above the pile kind choice."
+  },
+  "newPileBought": "Bought",
+  "@newPileBought": {
+    "description": "Pile kind: bought, unread books."
+  },
+  "newPileBoughtHint": "Books you own and haven’t read",
+  "@newPileBoughtHint": {
+    "description": "Explains the bought pile kind."
+  },
+  "newPileWanted": "Wanted",
+  "@newPileWanted": {
+    "description": "Pile kind: books not bought yet."
+  },
+  "newPileWantedHint": "Books you haven’t bought yet",
+  "@newPileWantedHint": {
+    "description": "Explains the wanted pile kind."
+  },
+  "newPileKindNote": "This can’t change later. A book moves only between piles of the same kind.",
+  "@newPileKindNote": {
+    "description": "Note under the pile kind choice."
+  },
+  "newPileCreate": "Create pile",
+  "@newPileCreate": {
+    "description": "Button that creates the pile."
+  },
+  "renamePileTitle": "Rename pile",
+  "@renamePileTitle": {
+    "description": "Title of the rename dialog."
+  },
+  "renamePileSave": "Save",
+  "@renamePileSave": {
+    "description": "Button that saves a new pile name."
+  },
+  "deletePileTitle": "Delete “{name}”?",
+  "@deletePileTitle": {
+    "description": "Title of the delete pile confirmation.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletePileBody": "{count, plural, =0{Nothing is in it. Only the pile goes.} =1{Its book moves to {target}. The book stays; only the pile goes.} other{Its {count} books move to {target}. The books stay; only the pile goes.}}",
+  "@deletePileBody": {
+    "description": "Body of the delete pile confirmation.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "deletePileKeep": "Keep it",
+  "@deletePileKeep": {
+    "description": "Cancels deleting a pile."
+  },
+  "deletePileConfirm": "Delete pile",
+  "@deletePileConfirm": {
+    "description": "Confirms deleting a pile."
+  },
+  "detailPile": "Pile",
+  "@detailPile": {
+    "description": "Row on the book detail page that shows and changes the book’s pile."
+  },
+  "movePileTitle": "Move to pile",
+  "@movePileTitle": {
+    "description": "Title of the sheet that moves a book to another pile."
+  },
+  "movePileFootnote": "Only piles of the same kind are listed. The book keeps its dong date, so it lands in its age slot.",
+  "@movePileFootnote": {
+    "description": "Footnote of the move to pile sheet."
   }
 }

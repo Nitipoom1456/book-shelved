@@ -39,7 +39,10 @@ GoRouter createAppRouter() {
             pageBuilder: (context, state) => SheetPage<void>(
               key: state.pageKey,
               name: state.name,
-              child: const AddBookPage(),
+              child: switch (state.extra) {
+                final String pileId => AddBookPage(pileId: pileId),
+                _ => const AddBookPage(),
+              },
             ),
           ),
         ],

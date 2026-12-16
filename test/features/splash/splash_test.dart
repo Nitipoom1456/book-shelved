@@ -65,6 +65,7 @@ Future<void> _launch(
       now: () => DateTime(2026, 12, 16),
     ),
   );
+  await tester.pump();
 }
 
 Future<void> _play(WidgetTester tester, Duration length) async {

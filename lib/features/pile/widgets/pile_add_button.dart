@@ -1,7 +1,8 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
-import 'package:book_shelved/features/pile/pile_cubit.dart';
+import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,9 +11,13 @@ class PileAddButton extends StatelessWidget {
   const new({super.key});
 
   static Future<void> _add(BuildContext context) async {
-    final cubit = context.read<PileCubit>();
-    final saved = await context.push<Book>('/add');
-    if (saved != null && !cubit.isClosed) cubit.justAdded(saved.id);
+    final piles = context.read<PilesCubit>();
+    final current = piles.state.current;
+    final saved = await context.push<Book>(
+      '/add',
+      extra: current?.kind == PileKind.dong ? current?.id : null,
+    );
+    if (saved != null && !piles.isClosed) piles.arrive(saved);
   }
 
   @override

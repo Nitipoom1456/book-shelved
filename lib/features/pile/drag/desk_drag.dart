@@ -7,13 +7,13 @@ import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/platform/haptics.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
-import 'package:book_shelved/features/pile/pile_cubit.dart';
+import 'package:book_shelved/features/desk/desk_cubit.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum DragSource { pile, desk }
 
-enum DeskHover { none, open, full }
+enum DeskHover { none, open, full, notBought }
 
 class DragFrame {
   const new({
@@ -78,7 +78,7 @@ class _Lifted {
 }
 
 class DeskDrag extends ChangeNotifier {
-  new({required TickerProvider vsync, required this._pile})
+  new({required TickerProvider vsync, required this._desk})
     : _lift = AnimationController.unbounded(vsync: vsync),
       _tilt = AnimationController.unbounded(vsync: vsync),
       _flight = AnimationController.unbounded(vsync: vsync),
@@ -92,7 +92,7 @@ class DeskDrag extends ChangeNotifier {
     _flight.addListener(_contact);
   }
 
-  final PileCubit _pile;
+  final DeskCubit _desk;
   final AnimationController _lift;
   final AnimationController _tilt;
   final AnimationController _flight;
@@ -118,6 +118,7 @@ class DeskDrag extends ChangeNotifier {
   _Pose? _to;
   bool _touchedDown = false;
   bool _calmShake = false;
+  DeskHover _refused = DeskHover.full;
   int _session = 0;
 
   bool get isActive => _lifted != null;
@@ -128,7 +129,11 @@ class DeskDrag extends ChangeNotifier {
         math.sin(2 * math.pi * AppMotion.deskShakeCycles * _shake.value);
   }
 
-  bool get showsDeskFull => hover.value == DeskHover.full || _shake.isAnimating;
+  DeskHover get refusal => switch (hover.value) {
+    DeskHover.full || DeskHover.notBought => hover.value,
+    _ when _shake.isAnimating => _refused,
+    _ => DeskHover.none,
+  };
 
   DragFrame? get frame {
     final lifted = _lifted;
@@ -220,9 +225,10 @@ class DeskDrag extends ChangeNotifier {
     final lifted = _lifted;
     if (lifted == null || _phase != _Phase.dragging) return;
     hover.value = DeskHover.none;
+    final refusal = _refusalFor(lifted);
     switch ((lifted.source, _zoneAt(_pointer))) {
-      case (DragSource.pile, _Zone.desk) when _pile.state.deskFull:
-        rejectDesk(reduceMotion: lifted.reduceMotion);
+      case (DragSource.pile, _Zone.desk) when refusal != null:
+        rejectDesk(reduceMotion: lifted.reduceMotion, why: refusal);
         _flyHome();
       case (DragSource.pile, _Zone.desk):
         _landOnDesk(lifted);
@@ -239,13 +245,17 @@ class DeskDrag extends ChangeNotifier {
     _flyHome();
   }
 
-  void rejectDesk({required bool reduceMotion}) {
+  void rejectDesk({
+    required bool reduceMotion,
+    DeskHover why = DeskHover.full,
+  }) {
     _calmShake = reduceMotion;
+    _refused = why;
     _shake.forward(from: 0).ignore();
   }
 
   void _landOnDesk(_Lifted lifted) {
-    final slot = _pile.state.desk.length;
+    final slot = _desk.state.books.length;
     final target = slot < deskCapacity ? _rectOf(deskSlotKeys[slot]) : null;
     if (target == null) return _flyHome();
     const coverSize = Size(
@@ -265,7 +275,7 @@ class DeskDrag extends ChangeNotifier {
       shadow: 0,
       opacity: 1,
     ), _spring(AppMotion.springBouncy));
-    _pile.startReading(lifted.book.id).then((result) {
+    _desk.startReading(lifted.book).then((result) {
       if (result != DeskMove.moved && session == _session) {
         if (result == DeskMove.deskFull) {
           rejectDesk(reduceMotion: lifted.reduceMotion);
@@ -277,7 +287,7 @@ class DeskDrag extends ChangeNotifier {
 
   void _sinkIntoPile(_Lifted lifted) {
     final from = _dragPose(lifted);
-    _pile.putBack(lifted.book.id).ignore();
+    _desk.putBack(lifted.book.id).ignore();
     _flightKind = _Flight.pile;
     _from = from;
     _to = (
@@ -370,7 +380,13 @@ class DeskDrag extends ChangeNotifier {
   DeskHover _hoverAt(_Lifted lifted, Offset pointer) {
     if (lifted.source != DragSource.pile) return DeskHover.none;
     if (_zoneAt(pointer) != _Zone.desk) return DeskHover.none;
-    return _pile.state.deskFull ? DeskHover.full : DeskHover.open;
+    return _refusalFor(lifted) ?? DeskHover.open;
+  }
+
+  DeskHover? _refusalFor(_Lifted lifted) {
+    if (lifted.book.status == BookStatus.wish) return DeskHover.notBought;
+    if (_desk.state.full) return DeskHover.full;
+    return null;
   }
 
   _Zone _zoneAt(Offset pointer) {

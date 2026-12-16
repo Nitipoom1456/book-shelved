@@ -1,3 +1,4 @@
+import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
@@ -7,19 +8,56 @@ import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/widgets/height_counter.dart';
+import 'package:book_shelved/features/piles/widgets/pile_tabs.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-class PileHeader extends StatelessWidget {
-  const new({super.key});
+class PileTopBar extends StatelessWidget {
+  const new({required this.pages, super.key});
+
+  final PageController pages;
 
   @override
   Widget build(BuildContext context) {
+    return Row(
+      spacing: AppSpacing.of(context).sm,
+      children: [
+        Expanded(
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PileTabs(pages: pages),
+          ),
+        ),
+        const _SettingsButton(),
+      ],
+    );
+  }
+}
+
+class PileCounter extends StatelessWidget {
+  const new({required this.kind, super.key});
+
+  const new placeholder({super.key}) : kind = null;
+
+  final PileKind? kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = this.kind;
+    if (kind == null) {
+      final typography = AppTypography.of(context);
+      return ExcludeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('', style: typography.displayTitle),
+            Text('', style: typography.bodySecondary),
+          ],
+        ),
+      );
+    }
     final l10n = context.l10n;
-    final colors = AppColors.of(context);
-    final typography = AppTypography.of(context);
-    final locale = Localizations.localeOf(context);
     final (status, count, height) = context
         .select<PileCubit, (PileStatus, int, double)>(
           (cubit) => (
@@ -28,35 +66,47 @@ class PileHeader extends StatelessWidget {
             cubit.state.heightCentimeters,
           ),
         );
-    final details = Column(
+    return Visibility.maintain(
+      visible: status == PileStatus.ready,
+      child: _CounterLines(
+        centimeters: height,
+        count: switch (kind) {
+          PileKind.dong => l10n.pileBookCount(count),
+          PileKind.wish => l10n.pileWishCount(count),
+        },
+      ),
+    );
+  }
+}
+
+class _CounterLines extends StatelessWidget {
+  const new({required this.centimeters, required this.count});
+
+  final double centimeters;
+  final String count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final typography = AppTypography.of(context);
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(
-          header: true,
-          child: Text(
-            l10n.pileTitle.toUpperCase(),
-            style: typography
-                .labelCapsFor(locale)
-                .copyWith(color: colors.textSecondary),
-          ),
+          container: true,
+          child: HeightCounter(centimeters: centimeters),
         ),
-        SizedBox(height: AppSpacing.of(context).xs),
-        if (status == PileStatus.ready) ...[
-          HeightCounter(centimeters: height),
-          Text(
-            l10n.pileBookCount(count),
+        Semantics(
+          container: true,
+          child: Text(
+            count,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: typography.bodySecondary.copyWith(
               color: colors.textSecondary,
             ),
           ),
-        ],
-      ],
-    );
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: details),
-        const _SettingsButton(),
+        ),
       ],
     );
   }

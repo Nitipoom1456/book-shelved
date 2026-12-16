@@ -112,7 +112,7 @@ cmd_launch() {
     return
   fi
   cmd_tap '^Not now$'
-  wait_for '^YOUR PILE$' 60 || die "the pile never appeared: see cmd_doctor"
+  wait_for '^Main, bought pile$' 60 || die "the pile never appeared: see cmd_doctor"
   wait_for 'books? waiting|Nothing waiting' 30 || die "the pile never loaded"
   echo "ready: $s, evidence in $run"
 }

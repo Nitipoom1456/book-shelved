@@ -1,5 +1,4 @@
 import 'package:book_shelved/core/data/book.dart';
-import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/spine/spine_aging.dart';
 import 'package:book_shelved/features/pile/pile_height.dart';
@@ -12,8 +11,6 @@ class PileState extends Equatable {
   const new({
     this.status = PileStatus.loading,
     this.pile = const [],
-    this.desk = const [],
-    this.deskLoaded = false,
     this.asOf,
     this.landing,
     this.scatter = const {},
@@ -25,8 +22,6 @@ class PileState extends Equatable {
 
   final PileStatus status;
   final List<Book> pile;
-  final List<Book> desk;
-  final bool deskLoaded;
   final DateTime? asOf;
   final String? landing;
   final Map<String, ScatterPosition> scatter;
@@ -61,8 +56,6 @@ class PileState extends Equatable {
 
   double get heightCentimeters => PileHeight.centimeters(pile);
 
-  bool get deskFull => desk.length >= deskCapacity;
-
   double ageOf(Book book) => switch (asOf) {
     final now? => SpineAging.of(book.dongSince, now),
     null => 0,
@@ -76,8 +69,6 @@ class PileState extends Equatable {
   PileState copyWith({
     PileStatus? status,
     List<Book>? pile,
-    List<Book>? desk,
-    bool? deskLoaded,
     DateTime? asOf,
     String? Function()? landing,
     Map<String, ScatterPosition>? scatter,
@@ -88,8 +79,6 @@ class PileState extends Equatable {
   }) => PileState(
     status: status ?? this.status,
     pile: pile ?? this.pile,
-    desk: desk ?? this.desk,
-    deskLoaded: deskLoaded ?? this.deskLoaded,
     asOf: asOf ?? this.asOf,
     landing: landing == null ? this.landing : landing(),
     scatter: scatter ?? this.scatter,
@@ -103,8 +92,6 @@ class PileState extends Equatable {
   List<Object?> get props => [
     status,
     pile,
-    desk,
-    deskLoaded,
     asOf,
     landing,
     scatter,

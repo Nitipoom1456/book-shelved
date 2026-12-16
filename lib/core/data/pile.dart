@@ -8,6 +8,11 @@ enum PileKind {
     dong => Pile.defaultId,
     wish => Pile.defaultWishId,
   };
+
+  String get defaultPileName => switch (this) {
+    dong => 'Main',
+    wish => 'Wishlist',
+  };
 }
 
 enum PileOrderMode { defaultOrder, custom }

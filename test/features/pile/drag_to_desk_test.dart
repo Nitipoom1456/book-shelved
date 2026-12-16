@@ -156,6 +156,8 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+    await tester.pump();
     library.emit();
     await tester.pumpAndSettle();
     return library;
