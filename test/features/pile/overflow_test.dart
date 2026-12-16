@@ -138,7 +138,7 @@ void main() {
     await tester.drag(find.byKey(PileView.scrollKey), const Offset(0, -20000));
     await tester.pumpAndSettle();
 
-    await tester.tap(_onFloor('b50'));
+    await tester.tapAt(tester.getCenter(_onFloor('b50')).translate(0, -60));
     await tester.pumpAndSettle();
 
     expect(find.text('detail b50'), findsOneWidget);

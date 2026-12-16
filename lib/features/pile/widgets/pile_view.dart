@@ -652,13 +652,11 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     bool spilled = false,
   }) {
     final size = SpineMetrics.size(book, baseLength: baseLength);
+    final reach = Offset(size.width, size.height).distance;
     final rearranging = widget.rearranging;
-    return Positioned(
+    return Positioned.fromRect(
       key: ValueKey('floor/${book.id}'),
-      left: pose.center.dx - size.width / 2,
-      top: pose.center.dy - size.height / 2,
-      width: size.width,
-      height: size.height,
+      rect: Rect.fromCenter(center: pose.center, width: reach, height: reach),
       child: PileSpine(
         book: book,
         baseLength: baseLength,
