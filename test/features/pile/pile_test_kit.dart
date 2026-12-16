@@ -5,6 +5,7 @@ import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/features/paywall/paywall_page.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
@@ -168,6 +169,10 @@ Future<PileLibrary> pumpPilePage(
             path: 'book/:id',
             builder: (context, state) =>
                 Text('detail ${state.pathParameters['id']}'),
+          ),
+          GoRoute(
+            path: 'paywall',
+            builder: (context, state) => const PaywallPage(),
           ),
         ],
       ),

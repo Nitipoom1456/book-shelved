@@ -2,11 +2,13 @@ import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
+import 'package:book_shelved/core/entitlement/dev_entitlement_switch.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
 import 'package:book_shelved/features/settings/settings_cubit.dart';
 import 'package:book_shelved/features/settings/widgets/theme_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,6 +47,15 @@ class _SettingsView extends StatelessWidget {
           _Heading(l10n.settingsTheme),
           SizedBox(height: spacing.sm),
           const ThemePicker(),
+          if (kDebugMode) ...[
+            SizedBox(height: spacing.xl),
+            const GlassSurface(
+              child: Material(
+                type: MaterialType.transparency,
+                child: DevEntitlementSwitch(),
+              ),
+            ),
+          ],
         ],
       ),
     );

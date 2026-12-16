@@ -1,4 +1,6 @@
 import 'package:book_shelved/core/design_system/app_theme.dart';
+import 'package:book_shelved/core/entitlement/dev_entitlement_switch.dart';
+import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
@@ -175,6 +177,31 @@ void main() {
     expect(find.text('Your phone has them turned off'), findsOneWidget);
     expect(deps.notifications.settingsOpened, 1);
     expect(deps.notifications.permissionRequests, 0);
+  });
+
+  testWidgets('the debug Lifetime switch turns the paid limits on and off', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+    final toggle = find.byKey(DevEntitlementSwitch.switchKey);
+    await tester.scrollUntilVisible(
+      toggle,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView).first,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(deps.entitlements.current, Entitlement.lifetime);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(deps.entitlements.current, Entitlement.free);
   });
 
   testWidgets('reads in Thai', (tester) async {

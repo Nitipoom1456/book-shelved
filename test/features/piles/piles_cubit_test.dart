@@ -4,6 +4,8 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
+import 'package:book_shelved/core/entitlement/entitlement.dart';
+import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -52,7 +54,11 @@ void main() {
     await counts.close();
   });
 
-  PilesCubit build() => PilesCubit(piles: repository);
+  PilesCubit build({Entitlement entitlement = Entitlement.lifetime}) =>
+      PilesCubit(
+        piles: repository,
+        entitlements: LocalEntitlementService(initial: entitlement),
+      );
 
   blocTest<PilesCubit, PilesState>(
     'orders dong piles before wish piles, each by sort order',
@@ -147,6 +153,34 @@ void main() {
         currentId: 'work',
       ),
     ],
+  );
+
+  blocTest<PilesCubit, PilesState>(
+    'a free user keeps one pile of each kind and creates no more',
+    build: () => build(entitlement: Entitlement.free),
+    act: (cubit) async {
+      piles.add([_main]);
+      await pumpEventQueue();
+      expect(cubit.canCreate(PileKind.dong), isFalse);
+      expect(cubit.canCreate(PileKind.wish), isTrue);
+      expect(cubit.canCreateAny, isTrue);
+      expect(await cubit.create('Work', PileKind.dong), isNull);
+      piles.add([_main, _wishlist]);
+      await pumpEventQueue();
+      expect(cubit.canCreateAny, isFalse);
+    },
+    verify: (_) => verifyNever(() => repository.createPile(any(), any())),
+  );
+
+  blocTest<PilesCubit, PilesState>(
+    'lifetime creates as many piles as you like',
+    build: build,
+    act: (cubit) async {
+      piles.add([_main, _wishlist, _work]);
+      await pumpEventQueue();
+      expect(cubit.canCreate(PileKind.dong), isTrue);
+      expect(cubit.canCreate(PileKind.wish), isTrue);
+    },
   );
 
   blocTest<PilesCubit, PilesState>(

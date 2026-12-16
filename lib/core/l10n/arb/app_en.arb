@@ -843,5 +843,60 @@
   "movePileFootnote": "Only piles of the same kind are listed. The book keeps its dong date, so it lands in its age slot.",
   "@movePileFootnote": {
     "description": "Footnote of the move to pile sheet."
+  },
+  "morePilesTitle": "More piles come with Lifetime",
+  "@morePilesTitle": {
+    "description": "Title of the dialog shown when a free user tries to make another pile. Says what Lifetime gives, not what Free lacks."
+  },
+  "morePilesBody": "Free keeps one pile of each kind: {main} and {wishlist}. Lifetime is one payment and adds as many piles as you like.",
+  "@morePilesBody": {
+    "description": "Body of the more piles dialog.",
+    "placeholders": {
+      "main": {"type": "String", "example": "Main"},
+      "wishlist": {"type": "String", "example": "Wishlist"}
+    }
+  },
+  "lifetimeNotNow": "Not now",
+  "@lifetimeNotNow": {
+    "description": "Closes a Lifetime offer without opening the paywall."
+  },
+  "lifetimeSee": "See Lifetime",
+  "@lifetimeSee": {
+    "description": "Opens the Lifetime paywall."
+  },
+  "paywallTitle": "Gong Book Lifetime",
+  "@paywallTitle": {
+    "description": "Title of the Lifetime paywall placeholder."
+  },
+  "paywallBody": "One payment, yours for good: as many piles as you like, piles as tall as you like, and every theme.",
+  "@paywallBody": {
+    "description": "What Lifetime gives, on the paywall placeholder."
+  },
+  "paywallSoon": "Coming soon",
+  "@paywallSoon": {
+    "description": "Disabled buy button on the paywall placeholder until real purchases exist."
+  },
+  "devLifetime": "Lifetime (debug)",
+  "@devLifetime": {
+    "description": "Debug-only switch in Settings that turns the paid limits on and off."
+  },
+  "devLifetimeHint": "Debug builds only. Switches the free and paid limits on this device.",
+  "@devLifetimeHint": {
+    "description": "Hint under the debug Lifetime switch."
+  },
+  "overflowTitle": "Your pile is taller than the app allows 😅",
+  "@overflowTitle": {
+    "description": "Title of the card shown when a free pile has more books than it holds."
+  },
+  "overflowBody": "A free pile holds {count} books. The rest wait on the floor, still yours to read. Lifetime takes the cap off.",
+  "@overflowBody": {
+    "description": "Body of the pile over the cap card.",
+    "placeholders": {
+      "count": {"type": "int", "example": "50"}
+    }
+  },
+  "overflowDismiss": "Close",
+  "@overflowDismiss": {
+    "description": "Accessibility label of the button that closes the pile over the cap card."
   }
 }

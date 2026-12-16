@@ -5,6 +5,7 @@ import 'package:book_shelved/core/routing/sheet_page.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
 import 'package:book_shelved/features/notifications/notification_gate.dart';
+import 'package:book_shelved/features/paywall/paywall_page.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/piles/piles_page.dart';
 import 'package:book_shelved/features/settings/settings_page.dart';
@@ -34,6 +35,10 @@ GoRouter createAppRouter() {
           GoRoute(
             path: 'piles',
             builder: (context, state) => const PilesPage(),
+          ),
+          GoRoute(
+            path: 'paywall',
+            builder: (context, state) => const PaywallPage(),
           ),
           GoRoute(
             path: 'settings',

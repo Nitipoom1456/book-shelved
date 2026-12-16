@@ -3,13 +3,15 @@ import 'dart:async';
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
+import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/features/piles/piles_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 export 'package:book_shelved/features/piles/piles_state.dart';
 
 class PilesCubit extends Cubit<PilesState> {
-  new({required this._piles}) : super(const PilesState()) {
+  new({required this._piles, required this._entitlements})
+    : super(const PilesState()) {
     _subscriptions = [
       _piles.watchPiles().listen(_pilesChanged, onError: _failed),
       _piles.watchStackCounts().listen(
@@ -20,6 +22,7 @@ class PilesCubit extends Cubit<PilesState> {
   }
 
   final PileRepository _piles;
+  final EntitlementService _entitlements;
   late final List<StreamSubscription<Object?>> _subscriptions;
 
   void select(String pileId) {
@@ -41,7 +44,13 @@ class PilesCubit extends Cubit<PilesState> {
     emit(state.copyWith(landing: () => null, landingBought: false));
   }
 
+  bool canCreate(PileKind kind) =>
+      _entitlements.canCreatePile(kind, existing: state.ofKind(kind).length);
+
+  bool get canCreateAny => PileKind.values.any(canCreate);
+
   Future<Pile?> create(String name, PileKind kind) async {
+    if (!canCreate(kind)) return null;
     try {
       final pile = await _piles.createPile(name, kind);
       if (!isClosed) emit(state.copyWith(currentId: pile.id));

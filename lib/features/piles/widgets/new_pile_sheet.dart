@@ -7,6 +7,7 @@ import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/features/paywall/more_piles_dialog.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:book_shelved/features/piles/widgets/pile_kind_mark.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,13 +17,18 @@ class NewPileSheet extends StatefulWidget {
 
   final PilesCubit cubit;
 
-  static Future<Pile?> show(BuildContext context, PilesCubit cubit) =>
-      showModalBottomSheet<Pile>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (context) => NewPileSheet(cubit: cubit),
-      );
+  static Future<Pile?> show(BuildContext context, PilesCubit cubit) async {
+    if (!cubit.canCreateAny) {
+      await showMorePilesDialog(context);
+      return null;
+    }
+    return await showModalBottomSheet<Pile>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => NewPileSheet(cubit: cubit),
+    );
+  }
 
   @override
   State<NewPileSheet> createState() => _NewPileSheetState();

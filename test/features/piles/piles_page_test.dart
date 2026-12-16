@@ -1,5 +1,6 @@
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
+import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/piles/piles_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -129,7 +130,26 @@ void main() {
     verifyNever(() => deps.piles.deletePile(any()));
   });
 
+  testWidgets('a free user is offered Lifetime instead of a new pile', (
+    tester,
+  ) async {
+    await pumpPiles(tester);
+
+    await tester.tap(find.text('New pile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('More piles come with Lifetime'), findsOneWidget);
+    expect(find.text('Create pile'), findsNothing);
+
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('More piles come with Lifetime'), findsNothing);
+    verifyNever(() => deps.piles.createPile(any(), any()));
+  });
+
   testWidgets('a new pile gets the name and the kind chosen', (tester) async {
+    deps.entitlements.setForDevelopment(Entitlement.lifetime);
     await pumpPiles(tester);
 
     await tester.tap(find.text('New pile'));

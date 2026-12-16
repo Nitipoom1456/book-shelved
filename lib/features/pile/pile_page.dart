@@ -44,7 +44,10 @@ class PilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (context) => PilesCubit(piles: context.read())),
+        BlocProvider(
+          create: (context) =>
+              PilesCubit(piles: context.read(), entitlements: context.read()),
+        ),
         BlocProvider(create: (context) => DeskCubit(books: context.read())),
       ],
       child: const _PileScreen(),

@@ -168,5 +168,17 @@
   "detailPile": "กอง",
   "pileNewEmptyWishBody": "ย้ายเล่มที่อยากได้มาไว้ที่นี่จากหน้ารายละเอียด",
   "movePileTitle": "ย้ายไปกอง",
-  "movePileFootnote": "แสดงเฉพาะกองประเภทเดียวกัน หนังสือยังนับวันดองเดิม จึงลงไปอยู่ตามอายุของมัน"
+  "movePileFootnote": "แสดงเฉพาะกองประเภทเดียวกัน หนังสือยังนับวันดองเดิม จึงลงไปอยู่ตามอายุของมัน",
+  "morePilesTitle": "มีกี่กองก็ได้ด้วย Lifetime",
+  "morePilesBody": "แบบฟรีมีกองละแบบ: {main} กับ {wishlist} ส่วน Lifetime จ่ายครั้งเดียว เพิ่มกองได้ไม่จำกัด",
+  "lifetimeNotNow": "ไว้ก่อน",
+  "lifetimeSee": "ดู Lifetime",
+  "paywallTitle": "กองบุ๊ค Lifetime",
+  "paywallBody": "จ่ายครั้งเดียว ใช้ได้ตลอด: มีกี่กองก็ได้ กองสูงแค่ไหนก็ได้ และใช้ได้ทุกธีม",
+  "paywallSoon": "เร็วๆ นี้",
+  "devLifetime": "Lifetime (debug)",
+  "devLifetimeHint": "เฉพาะ debug build สลับขีดจำกัดแบบฟรีกับแบบจ่ายเงินบนเครื่องนี้",
+  "overflowTitle": "กองสูงเกินที่แอปรับไหวแล้ว 😅",
+  "overflowBody": "กองฟรีรับได้ {count} เล่ม เล่มที่เกินรออยู่บนพื้น ยังหยิบอ่านได้เหมือนเดิม Lifetime ปลดเพดานให้",
+  "overflowDismiss": "ปิด"
 }

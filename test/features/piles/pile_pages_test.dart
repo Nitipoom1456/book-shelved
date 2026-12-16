@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
+import 'package:book_shelved/features/paywall/more_piles_dialog.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
@@ -36,7 +37,10 @@ void main() {
   late List<Pile> piles;
   late StreamController<List<Pile>> changes;
 
-  setUpAll(() => registerFallbackValue(BookStatus.dong));
+  setUpAll(() {
+    registerFallbackValue(BookStatus.dong);
+    registerFallbackValue(PileKind.dong);
+  });
 
   setUp(() {
     deps = AppDependencies();
@@ -73,6 +77,22 @@ void main() {
     }
     await gesture.up();
   }
+
+  testWidgets('on Free the + on the tab row offers Lifetime, and See Lifetime '
+      'opens the paywall', (tester) async {
+    piles = [mainPile, _wishlist];
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    await tester.tap(find.byTooltip('New pile'));
+    await tester.pumpAndSettle();
+    expect(find.text('More piles come with Lifetime'), findsOneWidget);
+
+    await tester.tap(find.byKey(MorePilesDialog.seeLifetimeKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gong Book Lifetime'), findsOneWidget);
+    verifyNever(() => deps.piles.createPile(any(), any()));
+  });
 
   testWidgets('shows one tab per pile, the first one selected', (tester) async {
     await pumpPilePage(tester, deps, pile: pileBooks(3));
