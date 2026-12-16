@@ -1,5 +1,6 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
+import 'package:book_shelved/features/pile/widgets/overflow_card.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:book_shelved/features/piles/widgets/pile_tabs.dart';
@@ -19,6 +20,8 @@ List<Book> _pile(int count) => [
 ];
 
 Finder _onFloor(String id) => find.byKey(ValueKey('floor/$id'));
+
+final Finder _card = find.text('Your pile is taller than the app allows 😅');
 
 void main() {
   late AppDependencies deps;
@@ -53,12 +56,14 @@ void main() {
     await tester.pump();
     expect(pileCubitOf(tester).state.stack.first.id, 'b50');
     expect(_onFloor('b50'), findsNothing);
+    expect(_card, findsNothing);
 
     await untilOnFloor(tester, 'b50');
 
     expect(_onFloor('b50'), findsOneWidget);
     expect(pileCubitOf(tester).state.overflow, {'b50'});
     expect(pileCubitOf(tester).state.pile, hasLength(51));
+    expect(_card, findsOneWidget);
   });
 
   testWidgets('with reduce motion the new book goes to the floor too', (
@@ -92,6 +97,7 @@ void main() {
     expect(_onFloor('b50'), findsNothing);
     expect(_onFloor('b51'), findsNothing);
     expect(pileCubitOf(tester).state.stack, hasLength(52));
+    expect(_card, findsNothing);
 
     deps.entitlements.setForDevelopment(Entitlement.free);
     await settle(tester);
@@ -99,10 +105,36 @@ void main() {
     expect(_onFloor('b51'), findsOneWidget);
   });
 
+  testWidgets('the card says what a free pile holds and opens the paywall', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: _pile(51));
+
+    expect(_card, findsOneWidget);
+    expect(find.textContaining('A free pile holds 50 books'), findsOneWidget);
+
+    await tester.tap(find.byKey(OverflowCard.seeLifetimeKey));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gong Book Lifetime'), findsOneWidget);
+  });
+
+  testWidgets('the card closes and stays closed', (tester) async {
+    await pumpPilePage(tester, deps, pile: _pile(51));
+
+    await tester.tap(find.byTooltip('Close'));
+    await settle(tester);
+
+    expect(_card, findsNothing);
+    expect(_onFloor('b50'), findsOneWidget);
+  });
+
   testWidgets('a book on the floor still opens its detail page', (
     tester,
   ) async {
     await pumpPilePage(tester, deps, pile: _pile(51));
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
     await tester.drag(find.byKey(PileView.scrollKey), const Offset(0, -20000));
     await tester.pumpAndSettle();
 

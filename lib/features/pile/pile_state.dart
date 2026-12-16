@@ -20,6 +20,7 @@ class PileState extends Equatable {
     this.rearranging = false,
     this.arrangement = 0,
     this.overflow = const {},
+    this.overflowCardClosed = false,
   });
 
   final PileStatus status;
@@ -33,6 +34,7 @@ class PileState extends Equatable {
   final bool rearranging;
   final int arrangement;
   final Set<String> overflow;
+  final bool overflowCardClosed;
 
   List<Book> get stack => [
     for (final book in pile)
@@ -87,6 +89,7 @@ class PileState extends Equatable {
     bool? rearranging,
     int? arrangement,
     Set<String>? overflow,
+    bool? overflowCardClosed,
   }) => PileState(
     status: status ?? this.status,
     pile: pile ?? this.pile,
@@ -99,6 +102,7 @@ class PileState extends Equatable {
     rearranging: rearranging ?? this.rearranging,
     arrangement: arrangement ?? this.arrangement,
     overflow: overflow ?? this.overflow,
+    overflowCardClosed: overflowCardClosed ?? this.overflowCardClosed,
   );
 
   @override
@@ -114,5 +118,6 @@ class PileState extends Equatable {
     rearranging,
     arrangement,
     overflow,
+    overflowCardClosed,
   ];
 }

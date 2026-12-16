@@ -81,6 +81,8 @@ class PileCubit extends Cubit<PileState> {
     _publish();
   }
 
+  void closeOverflowCard() => emit(state.copyWith(overflowCardClosed: true));
+
   bool get limitChanged => _entitlements.maxBooksPerPile(_kind) != _cap;
 
   void entitlementChanged() {
@@ -241,13 +243,15 @@ class PileCubit extends Cubit<PileState> {
       for (final id in _arriving)
         id: ScatterPosition(bookId: id, x: 0.5, y: _arrivingAbove, angle: 0),
     };
+    final overflow = _overflowOf(_pile, scatter, held: _held);
     emit(
       state.copyWith(
         status: status,
         asOf: asOf,
         pile: _arranged(_pile, scatter),
         scatter: scatter,
-        overflow: _overflowOf(_pile, scatter, held: _held),
+        overflow: overflow,
+        overflowCardClosed: overflow.isEmpty ? false : null,
         smashFrom: clearFall ? () => null : null,
         rearranging: rearranging,
         arrangement: arrangement,

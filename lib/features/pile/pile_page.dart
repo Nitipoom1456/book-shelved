@@ -24,6 +24,7 @@ import 'package:book_shelved/features/pile/flight/pile_flight_layer.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_view.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
+import 'package:book_shelved/features/pile/widgets/overflow_card.dart';
 import 'package:book_shelved/features/pile/widgets/pile_action_bar.dart';
 import 'package:book_shelved/features/pile/widgets/pile_add_button.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
@@ -557,6 +558,22 @@ class _PileBody extends StatelessWidget {
             right: spacing.screenMargin,
             child: SplashChrome(child: _Actions(state: state)),
           ),
+          if (!state.rearranging)
+            Positioned(
+              top: spacing.sm + AppSizes.pileActionBarHeight + spacing.sm,
+              left: spacing.screenMargin,
+              right: spacing.screenMargin,
+              child: SplashChrome(
+                child: OverflowCard(
+                  cap: state.overflow.isEmpty || state.overflowCardClosed
+                      ? null
+                      : context.read<EntitlementService>().maxBooksPerPile(
+                          pile.kind,
+                        ),
+                  onClose: context.read<PileCubit>().closeOverflowCard,
+                ),
+              ),
+            ),
         ],
       ),
     };

@@ -350,6 +350,27 @@ void main() {
     );
 
     blocTest<PileCubit, PileState>(
+      'the card stays closed until the floor empties',
+      build: build,
+      act: (cubit) async {
+        final books = arrivals(51);
+        await load(books);
+        cubit.closeOverflowCard();
+        expect(cubit.state.overflowCardClosed, isTrue);
+        pile.add(books.skip(1).toList());
+        await pumpEventQueue();
+        expect(cubit.state.overflow, isEmpty);
+        expect(cubit.state.overflowCardClosed, isFalse);
+        pile.add(books);
+        await pumpEventQueue();
+      },
+      verify: (cubit) {
+        expect(cubit.state.overflow, {'b50'});
+        expect(cubit.state.overflowCardClosed, isFalse);
+      },
+    );
+
+    blocTest<PileCubit, PileState>(
       'a book on the floor over the cap is not gathered while re-arranging',
       build: build,
       act: (cubit) async {
