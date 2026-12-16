@@ -19,6 +19,7 @@ class PileState extends Equatable {
     this.smashFrom,
     this.rearranging = false,
     this.arrangement = 0,
+    this.overflow = const {},
   });
 
   final PileStatus status;
@@ -31,11 +32,17 @@ class PileState extends Equatable {
   final Map<String, ScatterPose>? smashFrom;
   final bool rearranging;
   final int arrangement;
+  final Set<String> overflow;
 
   List<Book> get stack => [
     for (final book in pile)
-      if (!scatter.containsKey(book.id)) book,
+      if (!scatter.containsKey(book.id) && !overflow.contains(book.id)) book,
   ];
+
+  List<Book> get spilled => [
+    for (final book in pile)
+      if (overflow.contains(book.id)) book,
+  ]..sort(Book.byArrival);
 
   List<Book> get floor => [
     for (final book in pile)
@@ -79,6 +86,7 @@ class PileState extends Equatable {
     Map<String, ScatterPose>? Function()? smashFrom,
     bool? rearranging,
     int? arrangement,
+    Set<String>? overflow,
   }) => PileState(
     status: status ?? this.status,
     pile: pile ?? this.pile,
@@ -90,6 +98,7 @@ class PileState extends Equatable {
     smashFrom: smashFrom == null ? this.smashFrom : smashFrom(),
     rearranging: rearranging ?? this.rearranging,
     arrangement: arrangement ?? this.arrangement,
+    overflow: overflow ?? this.overflow,
   );
 
   @override
@@ -104,5 +113,6 @@ class PileState extends Equatable {
     smashFrom,
     rearranging,
     arrangement,
+    overflow,
   ];
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
+import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_view.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
@@ -25,7 +26,11 @@ void main() {
     registerFallbackValue(<ScatterPosition>[]);
   });
 
-  setUp(() => deps = AppDependencies());
+  setUp(
+    () =>
+        deps = AppDependencies()
+          ..entitlements.setForDevelopment(Entitlement.lifetime),
+  );
 
   Future<PileLibrary> pumpPile(
     WidgetTester tester, {

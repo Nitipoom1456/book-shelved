@@ -20,13 +20,17 @@ import '../../helpers/app_dependencies.dart';
 
 const phone = Size(393, 852);
 
-Book pileBook(String id, {BookStatus status = BookStatus.dong}) => Book(
+Book pileBook(
+  String id, {
+  BookStatus status = BookStatus.dong,
+  DateTime? addedAt,
+}) => Book(
   id: id,
   title: 'Book $id',
   authors: const ['Someone'],
   status: status,
   pileId: Pile.defaultId,
-  addedAt: DateTime.utc(2026, 12, 10),
+  addedAt: addedAt ?? DateTime.utc(2026, 12, 10),
   pageCount: 300,
 );
 

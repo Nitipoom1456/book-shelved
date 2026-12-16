@@ -8,6 +8,8 @@ import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
+import 'package:book_shelved/core/entitlement/entitlement.dart';
+import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -27,13 +29,14 @@ Book _book(
   String? coverUrl,
   String? coverPath,
   int? spineColor,
+  DateTime? addedAt,
 }) => Book(
   id: id,
   title: 'Book $id',
   authors: const ['Someone'],
   status: status,
   pileId: Pile.defaultId,
-  addedAt: DateTime.utc(2026, 12, 10),
+  addedAt: addedAt ?? DateTime.utc(2026, 12, 10),
   pageCount: pageCount,
   coverUrl: coverUrl,
   coverPath: coverPath,
@@ -74,15 +77,21 @@ void main() {
     await scatter.close();
   });
 
-  PileCubit build({String pileId = Pile.defaultId, math.Random? random}) =>
-      PileCubit(
-        books: books,
-        piles: piles,
-        spineColors: spineColors,
-        pileId: pileId,
-        now: () => _now,
-        random: random,
-      );
+  PileCubit build({
+    String pileId = Pile.defaultId,
+    math.Random? random,
+    LocalEntitlementService? entitlements,
+    PileKind kind = PileKind.dong,
+  }) => PileCubit(
+    books: books,
+    piles: piles,
+    spineColors: spineColors,
+    entitlements: entitlements ?? LocalEntitlementService(),
+    pileId: pileId,
+    kind: kind,
+    now: () => _now,
+    random: random,
+  );
 
   test('starts loading with an empty pile', () {
     expect(build().state, const PileState());
@@ -217,6 +226,141 @@ void main() {
         final [fresh] = cubit.state.pile;
         expect(cubit.state.daysOf(fresh), 10);
         expect(const PileState().daysOf(fresh), 0);
+      },
+    );
+  });
+
+  group('over the cap', () {
+    List<Book> arrivals(int count) => [
+      for (var i = count - 1; i >= 0; i--)
+        _book('b$i', addedAt: DateTime.utc(2026, 12).add(Duration(hours: i))),
+    ];
+
+    Future<void> load(List<Book> books) async {
+      pile.add(books);
+      scatter.add(const []);
+      await pumpEventQueue();
+    }
+
+    blocTest<PileCubit, PileState>(
+      'a free pile keeps the first 50 books by arrival and puts the rest on '
+      'the floor',
+      build: build,
+      act: (_) => load(arrivals(52)),
+      verify: (cubit) {
+        expect(cubit.state.overflow, {'b50', 'b51'});
+        expect(cubit.state.stack, hasLength(50));
+        expect(
+          [for (final book in cubit.state.spilled) book.id],
+          ['b50', 'b51'],
+        );
+        expect(cubit.state.pile, hasLength(52));
+      },
+    );
+
+    blocTest<PileCubit, PileState>(
+      'a free wish pile holds 30',
+      build: () => build(kind: PileKind.wish),
+      act: (_) => load(arrivals(31)),
+      verify: (cubit) => expect(cubit.state.overflow, {'b30'}),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'lifetime has no cap',
+      build: () => build(
+        entitlements: LocalEntitlementService(initial: Entitlement.lifetime),
+      ),
+      act: (_) => load(arrivals(60)),
+      verify: (cubit) => expect(cubit.state.overflow, isEmpty),
+    );
+
+    final entitlements = LocalEntitlementService();
+
+    blocTest<PileCubit, PileState>(
+      'turning to lifetime brings the floor books back as a new arrangement',
+      build: () => build(entitlements: entitlements),
+      act: (cubit) async {
+        await load(arrivals(52));
+        entitlements.setForDevelopment(Entitlement.lifetime);
+        expect(cubit.limitChanged, isTrue);
+        cubit.entitlementChanged();
+      },
+      tearDown: () => entitlements.setForDevelopment(Entitlement.free),
+      verify: (cubit) {
+        expect(cubit.state.overflow, isEmpty);
+        expect(cubit.state.stack, hasLength(52));
+        expect(cubit.state.arrangement, 1);
+        expect(cubit.limitChanged, isFalse);
+      },
+    );
+
+    blocTest<PileCubit, PileState>(
+      'a limit change that moves no book keeps the arrangement',
+      build: () => build(entitlements: entitlements),
+      act: (cubit) async {
+        await load(arrivals(10));
+        entitlements.setForDevelopment(Entitlement.lifetime);
+        cubit.entitlementChanged();
+      },
+      tearDown: () => entitlements.setForDevelopment(Entitlement.free),
+      verify: (cubit) => expect(cubit.state.arrangement, 0),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'the new book over the cap stays on the pile until it has landed',
+      build: build,
+      act: (cubit) async {
+        await load(arrivals(51));
+        expect(cubit.state.overflow, {'b50'});
+        cubit.justAdded('b50');
+        expect(cubit.state.overflow, isEmpty);
+        expect(cubit.state.stack.first.id, 'b50');
+        expect(cubit.spillsOnLanding, isTrue);
+        cubit.landed('b50');
+      },
+      verify: (cubit) {
+        expect(cubit.state.overflow, {'b50'});
+        expect(cubit.spillsOnLanding, isFalse);
+      },
+    );
+
+    blocTest<PileCubit, PileState>(
+      'a new book under the cap does not spill when it lands',
+      build: build,
+      act: (cubit) async {
+        await load(arrivals(5));
+        cubit.justAdded('b4');
+      },
+      verify: (cubit) => expect(cubit.spillsOnLanding, isFalse),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'when a stacked book leaves, the first floor book climbs back',
+      build: build,
+      act: (_) async {
+        final books = arrivals(52);
+        await load(books);
+        pile.add([
+          for (final book in books)
+            if (book.id != 'b3') book,
+        ]);
+        await pumpEventQueue();
+      },
+      verify: (cubit) => expect(cubit.state.overflow, {'b51'}),
+    );
+
+    blocTest<PileCubit, PileState>(
+      'a book on the floor over the cap is not gathered while re-arranging',
+      build: build,
+      act: (cubit) async {
+        await load(arrivals(51));
+        cubit
+          ..startRearranging()
+          ..gather('b50');
+      },
+      verify: (cubit) {
+        expect(cubit.state.overflow, {'b50'});
+        expect(cubit.state.stack, hasLength(50));
       },
     );
   });
