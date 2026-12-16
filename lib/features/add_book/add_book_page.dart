@@ -1,6 +1,7 @@
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
+import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
@@ -17,9 +18,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AddBookPage extends StatelessWidget {
-  const new({super.key, this.scanner = cameraIsbnScanner});
+  const new({
+    super.key,
+    this.scanner = cameraIsbnScanner,
+    this.pileId = Pile.defaultId,
+  });
 
   final IsbnScannerBuilder scanner;
+  final String pileId;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +41,7 @@ class AddBookPage extends StatelessWidget {
             catalog: context.read<BookCatalog>(),
             covers: context.read<CoverPhotoStore>(),
             spineColors: context.read<SpineColorService>(),
+            pileId: pileId,
           ),
         ),
       ],

@@ -31,7 +31,7 @@ Launch does the following, in order:
 4. Wipes the app's data on this throwaway instance only (`pm clear`).
 5. Starts `MainActivity`.
 6. Waits for the first-launch notifications sheet and taps `Not now`, so notifications stay off.
-7. Waits until `YOUR PILE` and the `N books waiting` count are on screen.
+7. Waits until the `Main, bought pile` tab and the `N books waiting` count are on screen.
 
 Because the database is empty, the debug build seeds the demo library (`lib/core/data/demo/demo_library.dart`). The starting state is:
 
@@ -98,7 +98,7 @@ The tables are `books` (`id`, `title`, `authors`, `status`, `pile_id`, `sort_ord
 
 | Area | Labels |
 | --- | --- |
-| Pile | `YOUR PILE`, `N books waiting`, `ON YOUR DESK`, `N of 3` |
+| Pile | `<name>, bought pile` / `<name>, wish pile` (tabs), `New pile`, `N books waiting`, `N books wanted`, `ON YOUR DESK`, `N of 3` |
 | Pile actions | `Smash`, `Default`, `Shuffle`, `Re-arrange`, `Done`, `Add a book` |
 | Detail | `Start reading`, `Finished it`, `Give up (DNF)`, `Back` |
 | Add book | `Add manually`, `Scan ISBN`, `Onto the pile`, `Dismiss` |

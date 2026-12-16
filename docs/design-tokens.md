@@ -214,6 +214,8 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/glass-icon-button` | 44 | round glass icon button, such as Settings in the pile header |
 | `size/theme-preview` | 88 × 120 | a theme tile in the Settings theme picker |
 | `size/selected-ring` | 2 | ring around the chosen theme tile |
+| `size/pile-tab-max-width` | 150 | widest a pile tab gets in the header; a longer name ends in an ellipsis |
+| `size/pile-kind-mark` | 6 | the dot before a pile name: filled for a bought (dong) pile, a ring for a wanted (wish) pile |
 
 ## Radii
 

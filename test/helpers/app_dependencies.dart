@@ -177,6 +177,7 @@ class AppDependencies {
     registerFallbackValue(storedBook(const NewBook(title: 'fallback')));
     registerFallbackValue(CoverPhotoSource.camera);
     when(piles.watchPiles).thenAnswer((_) => Stream.value([mainPile]));
+    when(piles.watchStackCounts).thenAnswer((_) => Stream.value({}));
     when(() => piles.watchScatter(any())).thenAnswer((_) => Stream.value([]));
     when(() => books.watchPile(any())).thenAnswer((_) => Stream.value([]));
     when(books.watchDesk).thenAnswer((_) => Stream.value([]));

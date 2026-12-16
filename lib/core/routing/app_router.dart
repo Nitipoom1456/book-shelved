@@ -6,6 +6,7 @@ import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
 import 'package:book_shelved/features/notifications/notification_gate.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
+import 'package:book_shelved/features/piles/piles_page.dart';
 import 'package:book_shelved/features/settings/settings_page.dart';
 import 'package:go_router/go_router.dart';
 
@@ -31,6 +32,10 @@ GoRouter createAppRouter() {
             ),
           ),
           GoRoute(
+            path: 'piles',
+            builder: (context, state) => const PilesPage(),
+          ),
+          GoRoute(
             path: 'settings',
             builder: (context, state) => const SettingsPage(),
           ),
@@ -39,7 +44,10 @@ GoRouter createAppRouter() {
             pageBuilder: (context, state) => SheetPage<void>(
               key: state.pageKey,
               name: state.name,
-              child: const AddBookPage(),
+              child: switch (state.extra) {
+                final String pileId => AddBookPage(pileId: pileId),
+                _ => const AddBookPage(),
+              },
             ),
           ),
         ],

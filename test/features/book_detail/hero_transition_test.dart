@@ -76,6 +76,8 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+    await tester.pump();
     pile.add([_dune]);
     await tester.pumpAndSettle();
   }

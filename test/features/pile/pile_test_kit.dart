@@ -48,8 +48,13 @@ bool isOnTop(WidgetTester tester, String id) {
 String onTop(WidgetTester tester, Iterable<Book> books) =>
     books.map((book) => book.id).firstWhere((id) => isOnTop(tester, id));
 
-PileCubit pileCubitOf(WidgetTester tester) =>
-    tester.element(find.byType(PileHeader)).read<PileCubit>();
+PileCubit pileCubitOf(WidgetTester tester) => tester
+    .element(
+      find.byWidgetPredicate(
+        (widget) => widget is PileCounter && widget.kind != null,
+      ),
+    )
+    .read<PileCubit>();
 
 class PileLibrary {
   new(this.deps, {required List<Book> pile, List<ScatterPosition>? scatter})
@@ -184,6 +189,8 @@ Future<PileLibrary> pumpPilePage(
       ),
     ),
   );
+  await tester.pump();
+  await tester.pump();
   shelf
     ..emit()
     ..emitScatter();

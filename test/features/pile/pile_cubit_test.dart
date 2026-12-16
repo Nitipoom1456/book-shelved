@@ -46,7 +46,6 @@ void main() {
   late _MockPileRepository piles;
   late StreamController<List<ScatterPosition>> scatter;
   late StreamController<List<Book>> pile;
-  late StreamController<List<Book>> desk;
 
   setUpAll(() {
     registerFallbackValue(_book('fallback'));
@@ -65,16 +64,13 @@ void main() {
     when(() => piles.reorder(any(), any())).thenAnswer((_) async {});
     when(() => piles.clearScatter(any())).thenAnswer((_) async {});
     pile = StreamController<List<Book>>();
-    desk = StreamController<List<Book>>();
     when(() => books.watchPile(any())).thenAnswer((_) => pile.stream);
-    when(books.watchDesk).thenAnswer((_) => desk.stream);
     when(() => spineColors.ensureSpineColor(any()))
         .thenAnswer((call) async => call.positionalArguments.single as Book);
   });
 
   tearDown(() async {
     await pile.close();
-    await desk.close();
     await scatter.close();
   });
 
@@ -88,7 +84,7 @@ void main() {
         random: random,
       );
 
-  test('starts loading with an empty pile and desk', () {
+  test('starts loading with an empty pile', () {
     expect(build().state, const PileState());
   });
 
@@ -115,61 +111,9 @@ void main() {
   );
 
   blocTest<PileCubit, PileState>(
-    'shows the desk without waiting for the pile',
-    build: build,
-    act: (_) => desk.add([_book('a', status: BookStatus.reading)]),
-    expect: () => [
-      PileState(
-        desk: [_book('a', status: BookStatus.reading)],
-        deskLoaded: true,
-      ),
-    ],
-  );
-
-  blocTest<PileCubit, PileState>(
-    'follows every change from both streams',
-    build: build,
-    act: (_) async {
-      pile.add([_book('a'), _book('b')]);
-      await Future<void>.delayed(Duration.zero);
-      desk.add([_book('c', status: BookStatus.reading)]);
-      await Future<void>.delayed(Duration.zero);
-      pile.add([_book('b')]);
-    },
-    expect: () => [
-      PileState(
-        status: PileStatus.ready,
-        asOf: _now,
-        pile: [_book('a'), _book('b')],
-      ),
-      PileState(
-        status: PileStatus.ready,
-        asOf: _now,
-        pile: [_book('a'), _book('b')],
-        desk: [_book('c', status: BookStatus.reading)],
-        deskLoaded: true,
-      ),
-      PileState(
-        status: PileStatus.ready,
-        asOf: _now,
-        pile: [_book('b')],
-        desk: [_book('c', status: BookStatus.reading)],
-        deskLoaded: true,
-      ),
-    ],
-  );
-
-  blocTest<PileCubit, PileState>(
     'fails when the pile stream errors',
     build: build,
     act: (_) => pile.addError(StateError('db closed')),
-    expect: () => [const PileState(status: PileStatus.failure)],
-  );
-
-  blocTest<PileCubit, PileState>(
-    'fails when the desk stream errors',
-    build: build,
-    act: (_) => desk.addError(StateError('db closed')),
     expect: () => [const PileState(status: PileStatus.failure)],
   );
 
@@ -178,7 +122,6 @@ void main() {
     await cubit.close();
 
     expect(pile.hasListener, isFalse);
-    expect(desk.hasListener, isFalse);
   });
 
   group('spineShown', () {
@@ -318,80 +261,6 @@ void main() {
           landing: 'new',
         ),
       ],
-    );
-  });
-
-  group('desk moves', () {
-    void changesTo(BookStatus status) =>
-        when(() => books.changeStatus(any(), status)).thenAnswer(
-          (call) async =>
-              _book(call.positionalArguments.first as String, status: status),
-        );
-
-    blocTest<PileCubit, PileState>(
-      'startReading moves the book to the desk through the repository',
-      setUp: () => changesTo(BookStatus.reading),
-      build: build,
-      act: (cubit) async =>
-          expect(await cubit.startReading('a'), DeskMove.moved),
-      verify: (_) =>
-          verify(() => books.changeStatus('a', BookStatus.reading)).called(1),
-    );
-
-    blocTest<PileCubit, PileState>(
-      'startReading on a full desk is refused without asking the repository',
-      build: build,
-      act: (cubit) async {
-        desk.add([
-          for (final id in ['r1', 'r2', 'r3'])
-            _book(id, status: BookStatus.reading),
-        ]);
-        await Future<void>.delayed(Duration.zero);
-        expect(await cubit.startReading('a'), DeskMove.deskFull);
-      },
-      verify: (_) => verifyNever(() => books.changeStatus(any(), any())),
-    );
-
-    blocTest<PileCubit, PileState>(
-      'startReading reports a desk that filled up in the meantime',
-      setUp: () =>
-          when(() => books.changeStatus(any(), any()))
-              .thenAnswer((_) async => throw const DeskFull()),
-      build: build,
-      act: (cubit) async =>
-          expect(await cubit.startReading('a'), DeskMove.deskFull),
-    );
-
-    blocTest<PileCubit, PileState>(
-      'startReading reports any other refusal as failed',
-      setUp: () => when(() => books.changeStatus(any(), any())).thenAnswer(
-        (_) async => throw const InvalidStatusTransition(
-          BookStatus.finished,
-          BookStatus.reading,
-        ),
-      ),
-      build: build,
-      act: (cubit) async =>
-          expect(await cubit.startReading('a'), DeskMove.failed),
-      errors: () => <Object>[],
-    );
-
-    blocTest<PileCubit, PileState>(
-      'putBack returns a desk book to the pile',
-      setUp: () => changesTo(BookStatus.dong),
-      build: build,
-      act: (cubit) async => expect(await cubit.putBack('r1'), DeskMove.moved),
-      verify: (_) =>
-          verify(() => books.changeStatus('r1', BookStatus.dong)).called(1),
-    );
-
-    blocTest<PileCubit, PileState>(
-      'putBack reports a missing book as failed',
-      setUp: () =>
-          when(() => books.changeStatus(any(), any()))
-              .thenAnswer((_) async => throw const BookNotFound('r1')),
-      build: build,
-      act: (cubit) async => expect(await cubit.putBack('r1'), DeskMove.failed),
     );
   });
 

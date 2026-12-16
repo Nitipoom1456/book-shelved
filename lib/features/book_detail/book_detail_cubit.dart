@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
+import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/features/book_detail/book_detail_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -12,6 +13,7 @@ class BookDetailCubit extends Cubit<BookDetailState> {
   new({
     required this._books,
     required String bookId,
+    PileRepository? piles,
     Book? initial,
     DateTime Function() now = DateTime.now,
   }) : super(
@@ -29,6 +31,16 @@ class BookDetailCubit extends Cubit<BookDetailState> {
         (desk) => emit(state.copyWith(deskCount: desk.length)),
         onError: _failed,
       ),
+      if (piles != null) ...[
+        piles.watchPiles().listen(
+          (piles) => emit(state.copyWith(piles: piles)),
+          onError: _failed,
+        ),
+        piles.watchStackCounts().listen(
+          (counts) => emit(state.copyWith(pileCounts: counts)),
+          onError: _failed,
+        ),
+      ],
     ];
   }
 
@@ -50,6 +62,11 @@ class BookDetailCubit extends Cubit<BookDetailState> {
     final current = state.book?.notes ?? '';
     if (notes.trim() == current) return Future.value();
     return _save((id) => _books.saveNotes(id, notes));
+  }
+
+  Future<void> moveTo(String pileId) {
+    if (state.book?.pileId == pileId) return Future.value();
+    return _save((id) => _books.moveToPile(id, pileId));
   }
 
   void problemShown() {

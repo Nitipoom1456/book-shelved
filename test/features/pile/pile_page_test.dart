@@ -128,6 +128,8 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+    await tester.pump();
     pile.add(books);
     desk.add(reading);
     await tester.pumpAndSettle();

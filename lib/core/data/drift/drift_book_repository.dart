@@ -103,6 +103,30 @@ class DriftBookRepository implements BookRepository {
     });
   }
 
+  @override
+  Future<Book> moveToPile(String bookId, String pileId) {
+    return _database.transaction(() async {
+      final row = await _findRow(bookId);
+      if (row == null) throw BookNotFound(bookId);
+      if (row.pileId == pileId) return (await getBook(bookId))!;
+      final pile = await _database.findPile(pileId);
+      if (pile == null) throw PileNotFound(pileId);
+      final kind = row.status == BookStatus.wish
+          ? PileKind.wish
+          : PileKind.dong;
+      if (pile.kind != kind) throw WrongPileKind(pileId, kind);
+      await _database.deleteScatterOfBook(bookId);
+      await _write(
+        bookId,
+        BooksCompanion(
+          pileId: Value(pileId),
+          sortOrder: Value(await _placementIn(pile)),
+        ),
+      );
+      return (await getBook(bookId))!;
+    });
+  }
+
   Future<int?> _placementIn(PileRow pile) async => switch (pile.orderMode) {
     PileOrderMode.defaultOrder => null,
     PileOrderMode.custom => await _database.nextTopSortOrder(pile.id),

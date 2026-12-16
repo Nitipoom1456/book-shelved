@@ -761,6 +761,75 @@ void main() {
     });
   });
 
+  group('moveToPile', () {
+    test('moves a book to another pile of the same kind', () async {
+      await insertPile('work');
+      final book = await repository.addBook(const NewBook(title: 'A'));
+
+      final moved = await repository.moveToPile(book.id, 'work');
+
+      expect(moved.pileId, 'work');
+      expect(moved.status, BookStatus.dong);
+      expect(moved.dongSince, book.dongSince);
+      expect(await repository.watchPile(Pile.defaultId).first, isEmpty);
+      expect(await repository.watchPile('work').first, [moved]);
+    });
+
+    test('lands on top of a pile in custom order', () async {
+      await insertPile('work');
+      final book = await repository.addBook(const NewBook(title: 'A'));
+      await setOrderMode('work', PileOrderMode.custom);
+
+      final moved = await repository.moveToPile(book.id, 'work');
+
+      expect(moved.sortOrder, isNotNull);
+    });
+
+    test('forgets where the book lay in a scattered pile', () async {
+      await insertPile('work');
+      final book = await repository.addBook(const NewBook(title: 'A'));
+      await scatter(Pile.defaultId, book.id);
+
+      await repository.moveToPile(book.id, 'work');
+
+      expect(await scatteredBookIds(), isEmpty);
+    });
+
+    test('moving to the pile it is in changes nothing', () async {
+      final book = await repository.addBook(const NewBook(title: 'A'));
+
+      expect(await repository.moveToPile(book.id, Pile.defaultId), book);
+    });
+
+    test('rejects a pile of the other kind', () async {
+      final book = await repository.addBook(const NewBook(title: 'A'));
+      final wish = await addWish('Someday');
+
+      await expectLater(
+        repository.moveToPile(book.id, Pile.defaultWishId),
+        throwsA(isA<WrongPileKind>()),
+      );
+      await expectLater(
+        repository.moveToPile(wish.id, Pile.defaultId),
+        throwsA(isA<WrongPileKind>()),
+      );
+      expect(await repository.getBook(book.id), book);
+    });
+
+    test('rejects a missing book or pile', () async {
+      final book = await repository.addBook(const NewBook(title: 'A'));
+
+      await expectLater(
+        repository.moveToPile('missing', Pile.defaultId),
+        throwsA(isA<BookNotFound>()),
+      );
+      await expectLater(
+        repository.moveToPile(book.id, 'missing'),
+        throwsA(isA<PileNotFound>()),
+      );
+    });
+  });
+
   group('watchCoverUrls', () {
     test('lists each cover address once and follows deletes', () async {
       const a = 'https://covers.example/a.jpg';

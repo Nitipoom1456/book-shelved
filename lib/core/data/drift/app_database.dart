@@ -10,8 +10,8 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   new(super.e);
 
-  static const mainPileName = 'Main';
-  static const wishPileName = 'Wishlist';
+  static final String mainPileName = PileKind.dong.defaultPileName;
+  static final String wishPileName = PileKind.wish.defaultPileName;
 
   @override
   int get schemaVersion => 2;

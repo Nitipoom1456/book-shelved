@@ -8,6 +8,11 @@ enum PileKind {
     dong => Pile.defaultId,
     wish => Pile.defaultWishId,
   };
+
+  String get defaultPileName => switch (this) {
+    dong => 'Main',
+    wish => 'Wishlist',
+  };
 }
 
 enum PileOrderMode { defaultOrder, custom }
@@ -31,6 +36,8 @@ class Pile extends Equatable {
   final DateTime createdAt;
   final PileKind kind;
   final PileOrderMode orderMode;
+
+  bool get isDefault => id == kind.defaultPileId;
 
   @override
   List<Object?> get props => [id, name, sortOrder, createdAt, kind, orderMode];

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
-import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
@@ -13,8 +12,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 export 'package:book_shelved/features/pile/pile_state.dart';
-
-enum DeskMove { moved, deskFull, failed }
 
 class PileCubit extends Cubit<PileState> {
   new({
@@ -28,10 +25,6 @@ class PileCubit extends Cubit<PileState> {
        super(const PileState()) {
     _subscriptions = [
       _books.watchPile(_pileId).listen(_pileChanged, onError: _failed),
-      _books.watchDesk().listen(
-        (desk) => emit(state.copyWith(desk: desk, deskLoaded: true)),
-        onError: _failed,
-      ),
       _piles.watchScatter(_pileId).listen(_scatterChanged, onError: _failed),
     ];
   }
@@ -242,24 +235,6 @@ class PileCubit extends Cubit<PileState> {
         if (!placed.contains(book.id)) book,
       for (final id in order) ?byId[id],
     ];
-  }
-
-  Future<DeskMove> startReading(String bookId) async {
-    if (state.deskFull) return DeskMove.deskFull;
-    return await _move(bookId, BookStatus.reading);
-  }
-
-  Future<DeskMove> putBack(String bookId) => _move(bookId, BookStatus.dong);
-
-  Future<DeskMove> _move(String bookId, BookStatus status) async {
-    try {
-      await _books.changeStatus(bookId, status);
-      return DeskMove.moved;
-    } on DeskFull {
-      return DeskMove.deskFull;
-    } on Exception {
-      return DeskMove.failed;
-    }
   }
 
   void _failed(Object error) {

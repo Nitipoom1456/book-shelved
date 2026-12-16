@@ -5,6 +5,16 @@ abstract interface class PileRepository {
 
   Future<Pile> getDefaultPile([PileKind kind = PileKind.dong]);
 
+  Stream<Map<String, int>> watchStackCounts();
+
+  Future<Pile> createPile(String name, PileKind kind);
+
+  Future<void> renamePile(String pileId, String name);
+
+  Future<void> deletePile(String pileId);
+
+  Future<void> reorderPiles(List<String> pileIds);
+
   Future<void> shuffle(String pileId);
 
   Future<void> resetOrder(String pileId);

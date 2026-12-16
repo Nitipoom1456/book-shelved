@@ -10,9 +10,9 @@ import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/features/desk/desk_cubit.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/drag/grip.dart';
-import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,7 +31,7 @@ class Desk extends StatelessWidget {
     final drag = DeskDragScope.of(context);
     final reduceMotion = AppMotion.reduceMotion(context);
     final books = context
-        .select<PileCubit, List<Book>>((cubit) => cubit.state.desk)
+        .select<DeskCubit, List<Book>>((cubit) => cubit.state.books)
         .take(deskCapacity)
         .toList();
     return ListenableBuilder(
@@ -131,12 +131,17 @@ class _DeskStatus extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([drag.hover, drag.shake]),
       builder: (context, _) {
-        if (drag.showsDeskFull) {
+        final refusal = switch (drag.refusal) {
+          DeskHover.full => l10n.pileDeskFull(deskCapacity),
+          DeskHover.notBought => l10n.pileDeskBuyFirst,
+          DeskHover.none || DeskHover.open => null,
+        };
+        if (refusal != null) {
           return Flexible(
             child: Semantics(
               liveRegion: true,
               child: Text(
-                l10n.pileDeskFull(deskCapacity),
+                refusal,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: typography.labelMedium.copyWith(
@@ -183,7 +188,7 @@ class _DeskBook extends StatelessWidget {
                 action: GripAction(
                   label: context.l10n.pilePutBack,
                   onInvoke: () =>
-                      context.read<PileCubit>().putBack(book.id).ignore(),
+                      context.read<DeskCubit>().putBack(book.id).ignore(),
                 ),
                 child: CoverThumbnail(
                   seed: book.id,

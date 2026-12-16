@@ -69,12 +69,12 @@ lib/
     routing/         # go_router config
     l10n/            # ARB files
   features/
-    pile/  book_detail/  add_book/  desk/  wrapped/  piles/
+    pile/  piles/  desk/  book_detail/  add_book/  wrapped/  notifications/  settings/  splash/
 ```
  
 - **State:** `flutter_bloc`. **Cubit by default.** Full `Bloc` only where a ticket asks (book search, for debounce/restartable).
 - **DI:** `RepositoryProvider` at the app root. No get_it.
-- **Routing:** `go_router`. Routes: `/` pile, `/book/:id` detail, `/add` add-book sheet.
+- **Routing:** `go_router`. Routes: `/` pile, `/book/:id` detail, `/add` add-book sheet, `/piles` pile manager, `/settings`.
 - **Data:** Drift (SQLite), local-first. UI depends only on repository **interfaces** with no Drift types, so a Go backend can replace them later.
 - **Platform differences** (scroll physics, back gesture, haptics, transitions, pickers) live only in `core/design_system/platform/`. Feature code never checks `Platform.isIOS`.
 - **No comments.** Names, types and tests carry the meaning, so hand-written files have no comments: Dart (doc comments too; `public_member_api_docs` is off), the Makefile and workflow YAML. Generated files are exempt.

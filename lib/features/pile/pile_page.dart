@@ -1,5 +1,6 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/covers/cover_cache.dart';
+import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/brand/brand_mark.dart';
 import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
@@ -11,6 +12,7 @@ import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/features/desk/desk_cubit.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/drag/drag_layer.dart';
 import 'package:book_shelved/features/pile/flight/pile_flight.dart';
@@ -23,11 +25,15 @@ import 'package:book_shelved/features/pile/widgets/pile_add_button.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
 import 'package:book_shelved/features/pile/widgets/season_theme_card.dart';
+import 'package:book_shelved/features/piles/pile_label.dart';
+import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
 import 'package:book_shelved/features/splash/splash_overlay.dart';
 import 'package:book_shelved/features/splash/splash_painter.dart';
 import 'package:book_shelved/features/splash/splash_reveal.dart';
 import 'package:book_shelved/features/splash/splash_scope.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,12 +42,11 @@ class PilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => PileCubit(
-        books: context.read(),
-        piles: context.read(),
-        spineColors: context.read(),
-      ),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (context) => PilesCubit(piles: context.read())),
+        BlocProvider(create: (context) => DeskCubit(books: context.read())),
+      ],
       child: const _PileScreen(),
     );
   }
@@ -56,12 +61,16 @@ class _PileScreen extends StatefulWidget {
 
 class _PileScreenState extends State<_PileScreen>
     with TickerProviderStateMixin {
-  late final _drag = DeskDrag(vsync: this, pile: context.read());
-  late final _flight = PileFlight(vsync: this);
+  late final _drag = DeskDrag(vsync: this, desk: context.read());
+  final _pages = PageController();
+  final _panes = <String, GlobalKey<_PilePaneState>>{};
+  final _deskBlock = ValueNotifier<double>(0);
   OverlayEntry? _layer;
   SplashCubit? _splash;
   SplashReveal? _reveal;
   bool _readied = false;
+  bool _launchPaneLoaded = false;
+  bool _turning = false;
 
   @override
   void initState() {
@@ -74,13 +83,31 @@ class _PileScreenState extends State<_PileScreen>
     }
   }
 
-  static bool _loaded(PileState state) => switch (state.status) {
-    PileStatus.loading => false,
-    PileStatus.failure => true,
-    PileStatus.ready => state.deskLoaded,
-  };
+  GlobalKey<_PilePaneState> _paneKey(String pileId) =>
+      _panes[pileId] ??= GlobalKey(debugLabel: 'pile-$pileId');
 
-  Future<void> _precacheThenReady(PileState state) async {
+  String? get _launchPileId =>
+      context.read<PilesCubit>().state.piles.firstOrNull?.id;
+
+  void _paneLoaded(String pileId) {
+    if (pileId != _launchPileId) return;
+    _launchPaneLoaded = true;
+    _readyWhenLoaded();
+  }
+
+  void _readyWhenLoaded() {
+    if (_splash == null || _readied) return;
+    final desk = context.read<DeskCubit>().state;
+    final piles = context.read<PilesCubit>().state;
+    final pileLoaded = switch (piles.status) {
+      PilesStatus.loading => false,
+      PilesStatus.failure => true,
+      PilesStatus.ready => piles.piles.isEmpty || _launchPaneLoaded,
+    };
+    if (desk.loaded && pileLoaded) _precacheThenReady(desk.books).ignore();
+  }
+
+  Future<void> _precacheThenReady(List<Book> desk) async {
     final splash = _splash;
     if (splash == null || _readied) return;
     _readied = true;
@@ -91,7 +118,7 @@ class _PileScreenState extends State<_PileScreen>
       _ => false,
     };
     final onDevice = <Future<void>>[];
-    for (final book in state.desk) {
+    for (final book in desk) {
       final loading = CoverThumbnail.precache(
         context,
         width: AppSizes.deskCover,
@@ -109,32 +136,35 @@ class _PileScreenState extends State<_PileScreen>
   }
 
   List<SplashTarget>? _splashTargets(RenderBox overlay) {
-    final state = context.read<PileCubit>().state;
-    if (state.status != PileStatus.ready || state.scattered) return null;
-    if (state.pile.isEmpty) return const [];
-    final poses = _flight.report?.call();
-    final pile = _drag.pileKey.currentContext?.findRenderObject();
-    if (poses == null || pile is! RenderBox || !pile.hasSize) return null;
-    final baseLength = SpineMetrics.baseLengthFor(
-      MediaQuery.sizeOf(context).width,
-    );
-    final screen = Offset.zero & overlay.size;
-    final targets = <SplashTarget>[];
-    for (final book in state.pile.take(BrandMark.bookCount)) {
-      final pose = poses[book.id];
-      if (pose == null) break;
-      final center = overlay.globalToLocal(pile.localToGlobal(pose.center));
-      if (!screen.contains(center)) break;
-      targets.add(
-        SplashTarget(
-          center: center,
-          size: SpineMetrics.size(book, baseLength: baseLength),
-          angle: pose.angle,
-          spine: BookSpine.painterFor(context, book, age: state.ageOf(book)),
-        ),
+    final id = _launchPileId;
+    if (id == null) return const [];
+    return _panes[id]?.currentState?.splashTargets(overlay);
+  }
+
+  void _onPageChanged(int index) {
+    if (_turning) return;
+    final piles = context.read<PilesCubit>();
+    if (index < piles.state.piles.length) {
+      piles.select(piles.state.piles[index].id);
+    }
+  }
+
+  Future<void> _showCurrent(PilesState state) async {
+    if (!_pages.hasClients || state.piles.isEmpty) return;
+    final target = state.currentIndex;
+    if (_pages.page?.round() == target) return;
+    final far = ((_pages.page ?? 0) - target).abs() > 1;
+    _turning = true;
+    if (AppMotion.reduceMotion(context) || far) {
+      _pages.jumpToPage(target);
+    } else {
+      await _pages.animateToPage(
+        target,
+        duration: AppMotion.standard,
+        curve: AppMotion.standardCurve,
       );
     }
-    return targets;
+    _turning = false;
   }
 
   void _toggleLayer() {
@@ -158,7 +188,8 @@ class _PileScreenState extends State<_PileScreen>
   void dispose() {
     _removeLayer();
     _drag.dispose();
-    _flight.dispose();
+    _pages.dispose();
+    _deskBlock.dispose();
     _reveal?.dispose();
     super.dispose();
   }
@@ -167,25 +198,78 @@ class _PileScreenState extends State<_PileScreen>
   Widget build(BuildContext context) {
     final spacing = AppSpacing.of(context);
     final margin = EdgeInsets.symmetric(horizontal: spacing.screenMargin);
+    final piles = context.watch<PilesCubit>().state.piles;
     final body = SafeArea(
       bottom: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: margin.copyWith(top: spacing.lg, bottom: spacing.lg),
-            child: const SplashChrome(child: PileHeader()),
-          ),
-          Padding(
-            padding: margin,
-            child: const SplashChrome(child: SeasonThemeCard()),
-          ),
-          Padding(
-            padding: margin,
-            child: const SplashChrome(child: Desk()),
+            padding: margin.copyWith(top: spacing.lg, bottom: spacing.md),
+            child: SplashChrome(child: PileTopBar(pages: _pages)),
           ),
           Expanded(
-            child: KeyedSubtree(key: _drag.pileKey, child: const _PileBody()),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: KeyedSubtree(
+                    key: _drag.pileKey,
+                    child: PageView.builder(
+                      controller: _pages,
+                      physics: const NeverScrollableScrollPhysics(),
+                      onPageChanged: _onPageChanged,
+                      itemCount: piles.length,
+                      findChildIndexCallback: (key) {
+                        final index = piles.indexWhere(
+                          (pile) => _panes[pile.id] == key,
+                        );
+                        return index < 0 ? null : index;
+                      },
+                      itemBuilder: (context, index) => _PilePane(
+                        key: _paneKey(piles[index].id),
+                        pile: piles[index],
+                        deskBlock: _deskBlock,
+                        onLoaded: _paneLoaded,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      IgnorePointer(
+                        child: Padding(
+                          padding: margin.copyWith(bottom: spacing.lg),
+                          child: const PileCounter.placeholder(),
+                        ),
+                      ),
+                      _SizeReporter(
+                        onHeight: (height) => _deskBlock.value = height,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: margin,
+                              child: const SplashChrome(
+                                child: SeasonThemeCard(),
+                              ),
+                            ),
+                            Padding(
+                              padding: margin,
+                              child: const SplashChrome(child: Desk()),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -198,10 +282,26 @@ class _PileScreenState extends State<_PileScreen>
     );
     final reveal = _reveal;
     final splash = _splash;
-    final page = DeskDragScope(
-      drag: _drag,
-      child: PileFlightScope(
-        flight: _flight,
+    final page = MultiBlocListener(
+      listeners: [
+        BlocListener<PilesCubit, PilesState>(
+          listenWhen: (before, after) =>
+              before.currentId != after.currentId ||
+              before.piles != after.piles,
+          listener: (_, state) {
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => _showCurrent(state),
+            );
+            _readyWhenLoaded();
+          },
+        ),
+        BlocListener<DeskCubit, DeskState>(
+          listenWhen: (before, after) => before.loaded != after.loaded,
+          listener: (_, _) => _readyWhenLoaded(),
+        ),
+      ],
+      child: DeskDragScope(
+        drag: _drag,
         child: Stack(
           children: [
             const Positioned.fill(child: ThemeBackdrop()),
@@ -220,27 +320,185 @@ class _PileScreenState extends State<_PileScreen>
       ),
     );
     if (reveal == null || splash == null) return page;
-    return BlocListener<PileCubit, PileState>(
-      listenWhen: (_, state) => !_readied && _loaded(state),
-      listener: (_, state) => _precacheThenReady(state).ignore(),
-      child: Stack(
-        children: [
-          SplashRevealScope(reveal: reveal, child: page),
-          Positioned.fill(
-            child: SplashOverlay(
-              splash: splash,
-              reveal: reveal,
-              targets: _splashTargets,
-            ),
+    return Stack(
+      children: [
+        SplashRevealScope(reveal: reveal, child: page),
+        Positioned.fill(
+          child: SplashOverlay(
+            splash: splash,
+            reveal: reveal,
+            targets: _splashTargets,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PilePane extends StatefulWidget {
+  const new({
+    required this.pile,
+    required this.deskBlock,
+    required this.onLoaded,
+    super.key,
+  });
+
+  final Pile pile;
+  final ValueListenable<double> deskBlock;
+  final ValueChanged<String> onLoaded;
+
+  @override
+  State<_PilePane> createState() => _PilePaneState();
+}
+
+class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
+  late final PileCubit _cubit = PileCubit(
+    books: context.read(),
+    piles: context.read(),
+    spineColors: context.read(),
+    pileId: widget.pile.id,
+  );
+  late final _flight = PileFlight(vsync: this);
+  final GlobalKey _bodyKey = GlobalKey(debugLabel: 'pile-body');
+  bool _reportedLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _land(context.read<PilesCubit>().state);
+    });
+  }
+
+  void _land(PilesState piles) {
+    final book = piles.landing;
+    if (book == null || book.pileId != widget.pile.id) return;
+    _cubit.justAdded(book.id);
+    context.read<PilesCubit>().landed();
+  }
+
+  void _loaded(PileState state) {
+    if (_reportedLoaded || state.status == PileStatus.loading) return;
+    _reportedLoaded = true;
+    widget.onLoaded(widget.pile.id);
+  }
+
+  List<SplashTarget>? splashTargets(RenderBox overlay) {
+    final state = _cubit.state;
+    if (state.status != PileStatus.ready || state.scattered) return null;
+    if (state.pile.isEmpty) return const [];
+    final poses = _flight.report?.call();
+    final pile = _bodyKey.currentContext?.findRenderObject();
+    if (poses == null || pile is! RenderBox || !pile.hasSize) return null;
+    final baseLength = SpineMetrics.baseLengthFor(
+      MediaQuery.sizeOf(context).width,
+    );
+    final screen = Offset.zero & overlay.size;
+    final targets = <SplashTarget>[];
+    for (final book in state.pile.take(BrandMark.bookCount)) {
+      final pose = poses[book.id];
+      if (pose == null) break;
+      final center = overlay.globalToLocal(pile.localToGlobal(pose.center));
+      if (!screen.contains(center)) break;
+      targets.add(
+        SplashTarget(
+          center: center,
+          size: SpineMetrics.size(book, baseLength: baseLength),
+          angle: pose.angle,
+          spine: BookSpine.painterFor(context, book, age: state.ageOf(book)),
+        ),
+      );
+    }
+    return targets;
+  }
+
+  @override
+  void dispose() {
+    _flight.dispose();
+    _cubit.close().ignore();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = AppSpacing.of(context);
+    final margin = EdgeInsets.symmetric(horizontal: spacing.screenMargin);
+    return BlocProvider.value(
+      value: _cubit,
+      child: MultiBlocListener(
+        listeners: [
+          BlocListener<PileCubit, PileState>(
+            listenWhen: (_, _) => !_reportedLoaded,
+            listener: (_, state) => _loaded(state),
+          ),
+          BlocListener<PilesCubit, PilesState>(
+            listenWhen: (before, after) => before.landing != after.landing,
+            listener: (_, piles) => _land(piles),
           ),
         ],
+        child: PileFlightScope(
+          flight: _flight,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: margin.copyWith(bottom: spacing.lg),
+                child: SplashChrome(child: PileCounter(kind: widget.pile.kind)),
+              ),
+              ValueListenableBuilder<double>(
+                valueListenable: widget.deskBlock,
+                builder: (_, height, _) => SizedBox(height: height),
+              ),
+              Expanded(
+                child: KeyedSubtree(
+                  key: _bodyKey,
+                  child: _PileBody(pile: widget.pile),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
+class _SizeReporter extends SingleChildRenderObjectWidget {
+  const new({required this.onHeight, required super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSizeReporter(onHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSizeReporter renderObject,
+  ) => renderObject.onHeight = onHeight;
+}
+
+class _RenderSizeReporter extends RenderProxyBox {
+  new(this.onHeight);
+
+  ValueChanged<double> onHeight;
+  double? _reported;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final height = size.height;
+    if (height == _reported) return;
+    _reported = height;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onHeight(height));
+  }
+}
+
 class _PileBody extends StatelessWidget {
-  const new();
+  const new({required this.pile});
+
+  final Pile pile;
 
   static const ValueKey<String> _scatterKey = ValueKey('scatter');
 
@@ -251,10 +509,18 @@ class _PileBody extends StatelessWidget {
     return switch (state.status) {
       PileStatus.loading => const SizedBox.shrink(),
       PileStatus.failure => _Message(title: context.l10n.pileLoadFailed),
-      PileStatus.ready when state.pile.isEmpty => _Message(
-        title: context.l10n.pileEmptyTitle,
-        body: context.l10n.pileEmptyBody,
-      ),
+      PileStatus.ready when state.pile.isEmpty =>
+        pile.id == Pile.defaultId
+            ? _Message(
+                title: context.l10n.pileEmptyTitle,
+                body: context.l10n.pileEmptyBody,
+              )
+            : _Message(
+                title: context.l10n.pileNewEmptyTitle(pile.label(context.l10n)),
+                body: pile.kind == PileKind.wish
+                    ? context.l10n.pileNewEmptyWishBody
+                    : context.l10n.pileNewEmptyBody,
+              ),
       PileStatus.ready => Stack(
         fit: StackFit.expand,
         children: [

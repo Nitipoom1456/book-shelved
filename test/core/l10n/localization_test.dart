@@ -15,16 +15,16 @@ Future<void> _pumpWithDeviceLocales(
 }
 
 void main() {
-  testWidgets('English device shows the pile title in English', (tester) async {
+  testWidgets('English device names the main pile in English', (tester) async {
     await _pumpWithDeviceLocales(tester, const [Locale('en', 'US')]);
 
-    expect(find.text('YOUR PILE'), findsOneWidget);
+    expect(find.text('Main'), findsOneWidget);
   });
 
-  testWidgets('Thai device shows the pile title in Thai', (tester) async {
+  testWidgets('Thai device names the main pile in Thai', (tester) async {
     await _pumpWithDeviceLocales(tester, const [Locale('th', 'TH')]);
 
-    expect(find.text('กองดอง'), findsOneWidget);
+    expect(find.text('กองหลัก'), findsOneWidget);
   });
 
   testWidgets('unsupported device locale falls back to English', (
@@ -32,7 +32,7 @@ void main() {
   ) async {
     await _pumpWithDeviceLocales(tester, const [Locale('fr', 'FR')]);
 
-    expect(find.text('YOUR PILE'), findsOneWidget);
+    expect(find.text('Main'), findsOneWidget);
   });
 
   testWidgets('English device names the app Gong Book', (tester) async {
