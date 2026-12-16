@@ -78,6 +78,7 @@ class BookDetailCubit extends Cubit<BookDetailState> {
         targetPileId: pileId,
       ),
       busy: true,
+      purchase: true,
     );
   }
 
@@ -99,6 +100,7 @@ class BookDetailCubit extends Cubit<BookDetailState> {
   Future<Book?> _save(
     Future<Book> Function(String id) change, {
     bool busy = false,
+    bool purchase = false,
   }) async {
     final book = state.book;
     if (book == null || isClosed) return null;
@@ -106,7 +108,11 @@ class BookDetailCubit extends Cubit<BookDetailState> {
     try {
       final saved = await change(book.id);
       if (isClosed) return null;
-      emit(state.copyWith(book: saved, busy: false));
+      emit(
+        purchase
+            ? state.copyWith(purchased: true)
+            : state.copyWith(book: saved, busy: false),
+      );
       return saved;
     } on DeskFull {
       if (isClosed) return null;
@@ -127,6 +133,7 @@ class BookDetailCubit extends Cubit<BookDetailState> {
   }
 
   void _bookChanged(Book? book) {
+    if (state.purchased) return;
     emit(
       book == null
           ? state.copyWith(status: BookDetailStatus.notFound)

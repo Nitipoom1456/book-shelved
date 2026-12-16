@@ -450,7 +450,7 @@ void main() {
     );
 
     blocTest<BookDetailCubit, BookDetailState>(
-      'marks a wish bought into the chosen pile and hands back the book',
+      'marks a wish bought, hands back the book and keeps showing the wish',
       build: () => build(initial: _book(status: BookStatus.wish)),
       act: (cubit) async {
         final result = await cubit.markBought(
@@ -459,6 +459,8 @@ void main() {
           pileId: 'work',
         );
         expect(result, bought);
+        book.add(bought);
+        await Future<void>.delayed(Duration.zero);
       },
       verify: (cubit) {
         verify(
@@ -469,8 +471,9 @@ void main() {
             targetPileId: 'work',
           ),
         ).called(1);
-        expect(cubit.state.book, bought);
-        expect(cubit.state.busy, isFalse);
+        expect(cubit.state.book?.status, BookStatus.wish);
+        expect(cubit.state.purchased, isTrue);
+        expect(cubit.state.busy, isTrue);
       },
     );
 

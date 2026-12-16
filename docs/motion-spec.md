@@ -277,7 +277,7 @@ A wish book (YEY-33) is a ghost spine (`docs/design-tokens.md` › Spine). "Boug
 
 | Step | What happens |
 | -- | -- |
-| Leave | the detail page closes. The spine is gone from the wish pile, because the book now lives in the bought pile |
+| Leave | the detail page closes with its page transition only: the cover does not fly back (no hero), and the page keeps showing the wish until it is gone, so the book has one motion, the fall. The spine is gone from the wish pile, because the book now lives in the bought pile |
 | Turn | the pile pages turn to the bought pile, as in moment 13 |
 | Fall | the book drops in exactly like a new book (moment 5). While it falls it turns from ghost to real: the see-through fill becomes solid, the dashed outline fades and the shadow comes in, all following the fall's progress |
 | Reduce motion | the moment 5 fade-in, and the ghost cross-fades to the real spine over the same `standard` duration |
@@ -285,7 +285,7 @@ A wish book (YEY-33) is a ghost spine (`docs/design-tokens.md` › Spine). "Boug
 - Into a scattered pile the book falls in with physics (moment 8) and is solid from the start.
 - Adding a book with "Want it" drops a ghost onto the wish pile with the same moment 5 fall; it stays a ghost.
 
-In code: `PilesCubit.arrive(book, bought: true)`, `Landing.ghost` (1 − fall progress), `SpineGhostScope` (overrides the ghost of the spine under it), `SpineGhost` (the ghost values).
+In code: `BookDetailState.purchased` (freezes the page and turns the cover hero off), `PilesCubit.arrive(book, bought: true)`, `Landing.ghost` (1 − fall progress), `SpineGhostScope` (overrides the ghost of the spine under it), `SpineGhost` (the ghost values).
 
 ## Checking motion in code
 
