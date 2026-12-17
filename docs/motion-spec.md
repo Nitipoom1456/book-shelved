@@ -242,14 +242,14 @@ The background behind the pile (YEY-34). It is ambient: slow, quiet, and never i
 | Dusk | three glows drift on slow sine paths, one loop about every 2 minutes (time × 0.05 in the shader) |
 | Rain | each streak falls at 35–60 % of the screen height a second, leaning 6 % to the right |
 | Cozy Library | motes rise 1–3 % of the screen a second, sway 12 px on a 20 s sine and twinkle |
-| Christmas | flakes fall 3–7 % of the screen a second and sway 6–18 px; the lights twinkle on a 4 s sine |
+| Christmas | flakes fall 5–9 % of the screen a second and sway 6–18 px; the lights twinkle on a 2.4 s cosine, each bulb out of step (moment 16) |
 
 - **Stops** (holds its current frame) with reduce motion, when the app is not in the foreground, when glass is `solid` (YEY-23), and while another page is on top of the pile, the see-through book detail page included. It picks up where it stopped.
 - In the Settings theme picker only the chosen tile moves; the others show their first frame.
 - Particles are a fixed list made once per theme (90 streaks, 40 motes, 110 flakes). Their positions are worked out from the time, so a frame allocates no particles.
 - Switching theme cross-fades the palette with the theme animation; the background swaps halfway through.
 
-In code: `ThemeBackdrop` (the clock and the stop rules), `BackgroundPainter` and its themes in `core/design_system/themes/`. The per-theme numbers live in the painters, next to the drawing they belong to.
+In code: `ThemeClock` (the clock and the stop rules, shared by the backdrop and the decorations of moment 16), `ThemeBackdrop`, `BackgroundPainter` and its themes in `core/design_system/themes/`. The per-theme numbers live in the painters, next to the drawing they belong to.
 
 ### 13. Swiping between piles
 
@@ -304,6 +304,21 @@ A free pile holds as many books as `EntitlementService.maxBooksPerPile` says (YE
 The floor is under the bottom of the pile, so in a tall pile the rolling book leaves the screen downwards. The card says where it went.
 
 In code: `PileCubit.justAdded`, `PileView.onLanded`, `PileCubit.landed`, `PileState.overflow` and `spilled`, `OverflowLayout`, `OverflowCard`.
+
+### 16. Christmas: snow settles, the pile is a tree, Santa on the desk
+
+The Christmas theme dresses the pile page (YEY-78). Every piece runs on the theme clock, so it stops and holds its frame under the same rules as the background (moment 12). With reduce motion or `solid` glass it is drawn still: full snow caps, lights at full glow, Santa at rest.
+
+| Piece | Motion |
+| -- | -- |
+| Snow cap | a bumpy cap of snow grows on the desk card's top edge and on the top book: 0 to 8 px over 40 s, easing out (`1 − (1 − t)²`), then stays |
+| Cap falls off | when the order of the pile changes (a book added or removed, Default, Shuffle, Re-arrange, gathering after Smash), the cap on the top book bursts into 10 flakes that scatter and fall for 0.7 s, then grows again from nothing. The desk cap stays. |
+| Lights | the garland bulbs, the star and the lights at the top twinkle on a 2.4 s cosine between 55 % and 100 % glow, each bulb out of step |
+| Santa | holds the desk card's top edge. Every 5 s he pulls himself up 8 px (easeOut over 10 % of the loop), sinks 5 px (easeInOut), then slides back down (easeIn). The loop is the ticket's 4–6 s; the canvas frame says 8 s. |
+| Santa wave | tapping his head raises his right mitten and waves it twice over 0.9 s, with a light haptic and no sound |
+| Smash | the scattered books are bare. The decorations come back when the pile reforms, each with its book as it lands, and the top cap starts again. |
+
+In code: `ChristmasLayer` (one repaint boundary on the theme clock), `SnowCapTimeline`, `ChristmasTreeRow`, `ChristmasSanta` in `core/design_system/themes/christmas/`.
 
 ## Checking motion in code
 
