@@ -13,11 +13,13 @@ const _safeTops = {
   'Android without a cutout': 24.0,
 };
 
-Future<ui.Image> _paint(double safeTop, double seconds) {
+final AppColors _christmas = AppTheme.christmas
+    .data(Brightness.dark)
+    .extension<AppColors>()!;
+
+Future<ui.Image> _paint(double safeTop, double seconds, {AppColors? palette}) {
   const size = Size(390, 844);
-  final colors = AppTheme.christmas
-      .data(Brightness.dark)
-      .extension<AppColors>()!;
+  final colors = palette ?? _christmas;
   final recorder = ui.PictureRecorder();
   AppTheme.christmas.background.paint(
     Canvas(recorder),
@@ -65,4 +67,21 @@ void main() {
       expect(above, plain);
     });
   }
+
+  testWidgets('repaints the sky when the palette changes mid-fade', (
+    tester,
+  ) async {
+    final halfway = _christmas.lerp(AppColors.light, 0.5);
+    final top = await tester.runAsync(() async {
+      await _paint(0, 0);
+      final image = await _paint(0, 0, palette: halfway);
+      final bytes = (await image.toByteData())!;
+      return [for (var i = 0; i < 3; i++) bytes.getUint8(i)];
+    });
+    final canvas = halfway.bgCanvas;
+
+    expect(top![0], closeTo(canvas.r * 255, 1));
+    expect(top[1], closeTo(canvas.g * 255, 1));
+    expect(top[2], closeTo(canvas.b * 255, 1));
+  });
 }

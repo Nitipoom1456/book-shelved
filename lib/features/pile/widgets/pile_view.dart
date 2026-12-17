@@ -231,7 +231,12 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     extents: [for (final row in _rows) _extentOf(row)],
     viewport: viewport,
     bottomInset: widget.bottomInset,
-    restingGap: AppSpacing.of(context).xl + widget.topInset,
+    restingGap:
+        math.max(
+          AppSpacing.of(context).xl,
+          ChristmasDecor.on(context) ? ChristmasTreeRow.headroom : 0,
+        ) +
+        widget.topInset,
   );
 
   void _refocus() {

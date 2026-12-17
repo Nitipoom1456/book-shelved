@@ -12,6 +12,7 @@ class ChristmasTreeRow extends StatefulWidget {
   const new({required this.bookId, required this.row, super.key, this.top});
 
   static const starRadius = 17.0;
+  static const double headroom = ChristmasSnowCap.maxHeight + starRadius * 1.9;
   static const bulbSpacing = 44.0;
   static const _baubleSalt = 0xba0b;
 

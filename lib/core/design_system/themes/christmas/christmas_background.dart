@@ -23,7 +23,7 @@ final class ChristmasBackground extends BackgroundPainter {
     ..color = ChristmasColors.wire
     ..style = PaintingStyle.stroke;
 
-  Size? _cachedFor;
+  (Size, Color)? _cachedFor;
   ui.Picture? _back;
   ui.Picture? _front;
 
@@ -35,7 +35,7 @@ final class ChristmasBackground extends BackgroundPainter {
     double seconds, {
     double safeTop = 0,
   }) {
-    if (size != _cachedFor) _record(size, colors);
+    if ((size, colors.bgCanvas) != _cachedFor) _record(size, colors);
     canvas
       ..drawPicture(_back!)
       ..save()
@@ -51,7 +51,7 @@ final class ChristmasBackground extends BackgroundPainter {
   void _record(Size size, AppColors colors) {
     _back?.dispose();
     _front?.dispose();
-    _cachedFor = size;
+    _cachedFor = (size, colors.bgCanvas);
     final back = ui.PictureRecorder();
     _paintSky(Canvas(back), size, colors);
     _back = back.endRecording();

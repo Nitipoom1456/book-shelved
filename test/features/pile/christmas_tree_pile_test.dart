@@ -1,6 +1,7 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_tree.dart';
+import 'package:book_shelved/features/pile/widgets/pile_action_bar.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:book_shelved/features/piles/widgets/pile_tabs.dart';
@@ -70,6 +71,22 @@ void main() {
     expect(dressed(tester).where((row) => row.top != null), hasLength(1));
     expect(topOf(tester), isNotNull);
     expect(find.byType(ChristmasGifts), findsOneWidget);
+  });
+
+  testWidgets('a tall pile leaves room for the star under the actions', (
+    tester,
+  ) async {
+    await pumpChristmas(tester, pile: pileBooks(30));
+    final top = find.byWidgetPredicate(
+      (widget) => widget is ChristmasTreeRow && widget.row == 0,
+    );
+    final actions = tester.getRect(find.byType(PileActionBar));
+    const tilt = 3.0;
+
+    expect(
+      tester.getRect(top).top - actions.bottom,
+      greaterThanOrEqualTo(ChristmasTreeRow.headroom - tilt),
+    );
   });
 
   testWidgets('a Paper pile is left plain', (tester) async {
