@@ -312,7 +312,9 @@ class _PileScreenState extends State<_PileScreen>
         drag: _drag,
         child: Stack(
           children: [
-            const Positioned.fill(child: ThemeBackdrop()),
+            Positioned.fill(
+              child: ThemeBackdrop(safeTop: MediaQuery.paddingOf(context).top),
+            ),
             if (reveal == null)
               scaffold(Colors.transparent)
             else

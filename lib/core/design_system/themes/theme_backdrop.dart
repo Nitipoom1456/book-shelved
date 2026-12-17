@@ -7,10 +7,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ThemeBackdrop extends StatefulWidget {
-  const new({super.key, this.painter, this.still = false});
+  const new({super.key, this.painter, this.still = false, this.safeTop = 0});
 
   final BackgroundPainter? painter;
   final bool still;
+  final double safeTop;
 
   @override
   State<ThemeBackdrop> createState() => _ThemeBackdropState();
@@ -98,26 +99,35 @@ class _ThemeBackdropState extends State<ThemeBackdrop>
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: CustomPaint(
-      painter: _BackdropPainter(_painter, AppColors.of(context), _seconds),
+      painter: _BackdropPainter(
+        _painter,
+        AppColors.of(context),
+        _seconds,
+        widget.safeTop,
+      ),
       child: const SizedBox.expand(),
     ),
   );
 }
 
 class _BackdropPainter extends CustomPainter {
-  new(this.background, this.colors, this.seconds) : super(repaint: seconds);
+  new(this.background, this.colors, this.seconds, this.safeTop)
+    : super(repaint: seconds);
 
   final BackgroundPainter background;
   final AppColors colors;
   final ValueListenable<double> seconds;
+  final double safeTop;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
-    background.paint(canvas, size, colors, seconds.value);
+    background.paint(canvas, size, colors, seconds.value, safeTop: safeTop);
   }
 
   @override
   bool shouldRepaint(_BackdropPainter oldDelegate) =>
-      oldDelegate.background != background || oldDelegate.colors != colors;
+      oldDelegate.background != background ||
+      oldDelegate.colors != colors ||
+      oldDelegate.safeTop != safeTop;
 }

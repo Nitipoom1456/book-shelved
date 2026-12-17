@@ -1,0 +1,68 @@
+import 'dart:ui' as ui;
+
+import 'package:book_shelved/core/design_system/app_theme.dart';
+import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _safeTops = {
+  'iPhone with a Dynamic Island': 59.0,
+  'iPhone with a notch': 47.0,
+  'iPhone SE': 20.0,
+  'Android with a punch-hole camera': 32.0,
+  'Android without a cutout': 24.0,
+};
+
+Future<ui.Image> _paint(double safeTop, double seconds) {
+  const size = Size(390, 844);
+  final colors = AppTheme.christmas
+      .data(Brightness.dark)
+      .extension<AppColors>()!;
+  final recorder = ui.PictureRecorder();
+  AppTheme.christmas.background.paint(
+    Canvas(recorder),
+    size,
+    colors,
+    seconds,
+    safeTop: safeTop,
+  );
+  return recorder.endRecording().toImage(
+    size.width.toInt(),
+    size.height.toInt(),
+  );
+}
+
+Future<Set<int>> _colorsAbove(ui.Image image, double safeTop) async {
+  final bytes = (await image.toByteData())!;
+  final seen = <int>{};
+  for (var y = 0; y < safeTop.floor(); y++) {
+    for (var x = 0; x < image.width; x++) {
+      seen.add(bytes.getUint32((y * image.width + x) * 4));
+    }
+  }
+  return seen;
+}
+
+void main() {
+  for (final MapEntry(key: device, value: safeTop) in _safeTops.entries) {
+    testWidgets('nothing is painted in the safe area on an $device', (
+      tester,
+    ) async {
+      final above = await tester.runAsync(() async {
+        final seen = <int>{};
+        for (final seconds in [0.0, 3.7, 11.2, 42.0]) {
+          seen.addAll(
+            await _colorsAbove(await _paint(safeTop, seconds), safeTop),
+          );
+        }
+        return seen;
+      });
+      final clipped = await tester.runAsync(() => _paint(844, 0));
+      final plain = await tester.runAsync(
+        () => _colorsAbove(clipped!, safeTop),
+      );
+
+      expect(above, plain);
+    });
+  }
+}

@@ -32,7 +32,13 @@ final class DuskBackground extends BackgroundPainter {
   }
 
   @override
-  void paint(Canvas canvas, Size size, AppColors colors, double seconds) {
+  void paint(
+    Canvas canvas,
+    Size size,
+    AppColors colors,
+    double seconds, {
+    double safeTop = 0,
+  }) {
     final rect = Offset.zero & size;
     final program = _program;
     if (program == null) {
@@ -76,7 +82,13 @@ final class RainBackground extends BackgroundPainter {
   final _stroke = Paint()..strokeCap = StrokeCap.round;
 
   @override
-  void paint(Canvas canvas, Size size, AppColors colors, double seconds) {
+  void paint(
+    Canvas canvas,
+    Size size,
+    AppColors colors,
+    double seconds, {
+    double safeTop = 0,
+  }) {
     final rect = Offset.zero & size;
     canvas.drawRect(
       rect,
@@ -117,7 +129,13 @@ final class CozyLibraryBackground extends BackgroundPainter {
   final _dot = Paint();
 
   @override
-  void paint(Canvas canvas, Size size, AppColors colors, double seconds) {
+  void paint(
+    Canvas canvas,
+    Size size,
+    AppColors colors,
+    double seconds, {
+    double safeTop = 0,
+  }) {
     final rect = Offset.zero & size;
     canvas
       ..drawColor(colors.bgCanvas, BlendMode.src)
@@ -165,10 +183,20 @@ final class ChristmasBackground extends BackgroundPainter {
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1.2;
   static const _bulbs = 9;
+  static const _lightsDrop = 4.0;
 
   @override
-  void paint(Canvas canvas, Size size, AppColors colors, double seconds) {
-    canvas.drawColor(colors.bgCanvas, BlendMode.src);
+  void paint(
+    Canvas canvas,
+    Size size,
+    AppColors colors,
+    double seconds, {
+    double safeTop = 0,
+  }) {
+    canvas
+      ..drawColor(colors.bgCanvas, BlendMode.src)
+      ..save()
+      ..clipRect(Rect.fromLTRB(0, safeTop, size.width, size.height));
     for (var i = 0; i < _flakes.count; i++) {
       final phase = _flakes.value(i, 2) * 2 * pi;
       final fall = between(0.03, 0.07, _flakes.value(i, 1));
@@ -188,11 +216,11 @@ final class ChristmasBackground extends BackgroundPainter {
         _dot,
       );
     }
-    _paintLights(canvas, size, seconds);
+    _paintLights(canvas, size, seconds, safeTop + _lightsDrop);
+    canvas.restore();
   }
 
-  void _paintLights(Canvas canvas, Size size, double seconds) {
-    final top = size.height * 0.01;
+  void _paintLights(Canvas canvas, Size size, double seconds, double top) {
     final sag = size.height * 0.05;
     Offset at(double t) => Offset(t * size.width, top + sag * sin(pi * t));
     final wire = Path()..moveTo(0, top);
