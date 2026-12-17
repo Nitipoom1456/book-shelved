@@ -170,7 +170,7 @@ Christmas also dresses the pile page (YEY-78, motion in `docs/motion-spec.md` mo
 | Star | on the top book, sitting on its snow cap; radius 17 px with a glow at 28 % | gold `#F2C14E`, edge `#B8860B`, glow `#FFD36E` |
 | Gifts | two or three on the floor line beside the bottom book, the biggest 44 px; left out when books lie on the floor or there is no room | box `#FBF8F3`, lid edge `#E3DACB`, ribbon `#C8102E` |
 | Empty pile | a 220 × 96 px snow mound with two gifts and the star lying at −24° | snowbank `#F7F9FC` |
-| Santa | 84 × 68 px: head, hat and mittens above the desk card's top edge, his body hidden behind it. He sits 136 px from the card's right edge, clear of the "1 of 3" count, with a 44 × 44 px tap target on his head. Our own drawing. | suit `#D7263D`, skin `#F4C7A1`, cheeks `#F2A57E`, nose `#E58E73`, beard `#FFFFFF` / `#F1F1F1`, mittens `#1F5E3B` |
+| Santa | 84 × 68 px: head, hat and mittens above the desk card's top edge, his body hidden behind it. His left edge sits 136/358 of the card's width in from its right edge (136 px on the canvas frame's 358 px card), so on a narrow phone he moves right, clear of the pile height above the desk, with a 44 × 44 px tap target on his head. Our own drawing. | suit `#D7263D`, skin `#F4C7A1`, cheeks `#F2A57E`, nose `#E58E73`, beard `#FFFFFF` / `#F1F1F1`, mittens `#1F5E3B` |
 
 `text/primary` and `text/secondary` on `bg/glass` pass 4.5:1 over every background tone. Tones are the large areas a line of text can sit on: glows count, single particles do not. `test/core/design_system/app_theme_test.dart` checks this.
 

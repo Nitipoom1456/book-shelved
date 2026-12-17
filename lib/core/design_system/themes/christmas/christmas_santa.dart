@@ -10,7 +10,7 @@ class ChristmasSanta extends StatefulWidget {
 
   static const size = Size(84, 68);
   static const edge = 58.0;
-  static const fromRight = 136.0;
+  static const double fromRight = 136 / 358;
   static const headTarget = Rect.fromLTWH(20, 14, 44, 44);
   static const loopSeconds = 5.0;
   static const pullUp = 8.0;

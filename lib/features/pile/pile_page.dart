@@ -290,8 +290,10 @@ class _PileScreenState extends State<_PileScreen>
                         link: _drag.deskLink,
                         showWhenUnlinked: false,
                         targetAnchor: Alignment.topRight,
-                        offset: const Offset(
-                          -ChristmasSanta.fromRight,
+                        offset: Offset(
+                          -ChristmasSanta.fromRight *
+                              (MediaQuery.sizeOf(context).width -
+                                  margin.horizontal),
                           -ChristmasSanta.edge,
                         ),
                         child: SplashChrome(

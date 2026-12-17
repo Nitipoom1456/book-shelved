@@ -3,6 +3,8 @@ import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_santa.dart';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_snow_cap.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
+import 'package:book_shelved/features/pile/widgets/pile_header.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -13,7 +15,14 @@ import 'pile_test_kit.dart';
 void main() {
   late AppDependencies deps;
 
-  setUpAll(() => registerFallbackValue(BookStatus.dong));
+  setUpAll(() async {
+    registerFallbackValue(BookStatus.dong);
+    for (final family in ['Fraunces', 'Anuphan']) {
+      await (FontLoader(
+        family,
+      )..addFont(rootBundle.load('assets/fonts/$family.ttf'))).load();
+    }
+  });
 
   setUp(() => deps = AppDependencies());
 
@@ -63,6 +72,40 @@ void main() {
 
       expect(tester.getRect(santa).overlaps(counter), isFalse);
     });
+
+    for (final width in [320.0, 360.0]) {
+      testWidgets(
+        'stays clear of a tall pile height at ${width.toInt()} wide',
+        (tester) async {
+          await pumpPilePage(
+            tester,
+            deps,
+            pile: pileBooks(50),
+            theme: christmas,
+            disableAnimations: true,
+            size: Size(width, 700),
+          );
+          final header = find.descendant(
+            of: find.byWidgetPredicate(
+              (widget) => widget is PileCounter && widget.kind != null,
+            ),
+            matching: find.byType(Text),
+          );
+          final rect = tester.getRect(santa);
+
+          expect(header, findsWidgets);
+          for (final text in header.evaluate()) {
+            expect(
+              tester
+                  .getRect(find.byElementPredicate((e) => e == text))
+                  .overlaps(rect),
+              isFalse,
+              reason: (text.widget as Text).data,
+            );
+          }
+        },
+      );
+    }
 
     testWidgets('waves back when his head is tapped', (tester) async {
       final haptics = await pumpChristmasDesk(tester);
