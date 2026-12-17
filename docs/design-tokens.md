@@ -61,7 +61,7 @@ Semantic tokens alias primitives. In code, light and dark are two instances of t
 | `berry/950`, `berry/900`, `berry/800` | `#5A0A12`, `#3A0D13`, `#4E1A20` |
 | `wine` | `#2A0A0E` |
 | `wine/700` | `#7A0C1A` |
-| `blush/200`, `blush/400` | `#F3D5CE`, `#CC958C` |
+| `blush/200`, `blush/400` | `#F7E0DA`, `#CC958C` |
 | `frost-edge` | `#FFEBE1` at 16 % |
 
 ### Semantic
@@ -146,7 +146,7 @@ A theme is a palette plus a background behind the pile (`AppTheme`, YEY-34). **P
 | Cozy Library | `lamp/950` | `lamp/900` | `lamp/800` | `lamp/900` at 55 %, 92 % | `ink/200` |
 | Christmas | `berry/950` | `berry/900` | `berry/800` | `wine` at 72 %, `berry/900` at 92 % | `blush/200` |
 
-Christmas also changes `text/tertiary` to `blush/400`, `border/glass` to `frost-edge`, `accent/primary` to `paper/50` and `text/on-accent` to `wine/700` (YEY-78): tangerine on red is only 1.8–2.9:1, so the main button turns cream with wine-red text (10.5:1).
+Christmas also changes `text/tertiary` to `blush/400`, `border/glass` to `frost-edge`, `accent/primary` to `paper/50` and `text/on-accent` to `wine/700` (YEY-78): tangerine on red is only 1.8–2.9:1, so the main button turns cream with wine-red text (10.5:1). `blush/200` is a shade lighter than the canvas frame's `#F3D5CE`: secondary text lies straight on the brightest red of the sky in the empty pile, where `#F3D5CE` is 4.3:1 and `#F7E0DA` is 4.7:1.
 
 The palettes are placeholders until the themes are designed in the Design System. Christmas follows the Design canvas frame "Theme · Christmas v2" (YEY-78).
 

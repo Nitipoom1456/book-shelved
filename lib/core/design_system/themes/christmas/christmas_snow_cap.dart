@@ -7,63 +7,42 @@ import 'package:book_shelved/core/design_system/themes/christmas/christmas_shape
 import 'package:book_shelved/core/design_system/themes/theme_clock.dart';
 import 'package:material_ui/material_ui.dart';
 
-class ChristmasSnowCap extends StatefulWidget {
-  const new({super.key, this.restartKey, this.seed = 0, this.inset = 0});
+final class SnowCapTimeline {
+  static const _unset = Object();
 
-  static const maxHeight = 8.0;
-  static const room = 14.0;
-  static const growSeconds = 40.0;
-  static const puffSeconds = 0.7;
-
-  final Object? restartKey;
-  final int seed;
-  final double inset;
-
-  static double heightAt(double grown, {required bool calm}) {
-    if (calm) return maxHeight;
-    final progress = (grown / growSeconds).clamp(0.0, 1.0);
-    return maxHeight * (1 - (1 - progress) * (1 - progress));
-  }
-
-  @override
-  State<ChristmasSnowCap> createState() => _ChristmasSnowCapState();
-}
-
-class _ChristmasSnowCapState extends State<ChristmasSnowCap> {
   final _puffs = Particles(10, seed: 41);
-  final _dot = Paint()..color = ChristmasColors.snow;
-  double? _since;
+  final _dot = Paint();
+  Object? _key = _unset;
+  double _since = 0;
   double _puffAt = double.negativeInfinity;
   double _puffHeight = 0;
 
-  double get _now => ThemeClock.maybeOf(context)?.seconds.value ?? 0;
-
-  @override
-  void didUpdateWidget(ChristmasSnowCap oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.restartKey == widget.restartKey) return;
-    final calm = ThemeClock.maybeOf(context)?.calm ?? true;
-    if (calm) return;
-    final now = _now;
-    _puffHeight = ChristmasSnowCap.heightAt(now - (_since ?? now), calm: false);
-    _puffAt = now;
+  void restart(Object? key, {required double now, required bool calm}) {
+    if (identical(_key, _unset)) {
+      _key = key;
+      _since = now;
+      return;
+    }
+    if (key == _key) return;
+    _key = key;
+    if (!calm) {
+      _puffHeight = height(now, calm: false);
+      _puffAt = now;
+    }
     _since = now;
   }
 
-  void _paint(Canvas canvas, Size size, double seconds, {required bool calm}) {
-    final since = _since ??= seconds;
-    final edge = Rect.fromLTRB(
-      widget.inset,
-      size.height,
-      size.width - widget.inset,
-      size.height,
-    );
-    ChristmasShapes.cap(
-      canvas,
-      edge,
-      ChristmasSnowCap.heightAt(seconds - since, calm: calm),
-      seed: widget.seed,
-    );
+  double height(double seconds, {required bool calm}) =>
+      ChristmasSnowCap.heightAt(seconds - _since, calm: calm);
+
+  void paint(
+    Canvas canvas,
+    Rect edge,
+    double seconds, {
+    required bool calm,
+    required int seed,
+  }) {
+    ChristmasShapes.cap(canvas, edge, height(seconds, calm: calm), seed: seed);
     final puff = (seconds - _puffAt) / ChristmasSnowCap.puffSeconds;
     if (calm || puff < 0 || puff >= 1 || _puffHeight < 1) return;
     for (var i = 0; i < _puffs.count; i++) {
@@ -83,7 +62,68 @@ class _ChristmasSnowCapState extends State<ChristmasSnowCap> {
       );
     }
   }
+}
+
+class SnowCapScope extends InheritedWidget {
+  const new({required this.timeline, required super.child, super.key});
+
+  final SnowCapTimeline timeline;
+
+  static SnowCapTimeline? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<SnowCapScope>()?.timeline;
 
   @override
-  Widget build(BuildContext context) => ChristmasLayer(paint: _paint);
+  bool updateShouldNotify(SnowCapScope oldWidget) =>
+      oldWidget.timeline != timeline;
+}
+
+class ChristmasSnowCap extends StatefulWidget {
+  const new({super.key, this.seed = 0, this.inset = 0});
+
+  static const maxHeight = 8.0;
+  static const room = 14.0;
+  static const growSeconds = 40.0;
+  static const puffSeconds = 0.7;
+
+  final int seed;
+  final double inset;
+
+  static double heightAt(double grown, {required bool calm}) {
+    if (calm) return maxHeight;
+    final progress = (grown / growSeconds).clamp(0.0, 1.0);
+    return maxHeight * (1 - (1 - progress) * (1 - progress));
+  }
+
+  @override
+  State<ChristmasSnowCap> createState() => _ChristmasSnowCapState();
+}
+
+class _ChristmasSnowCapState extends State<ChristmasSnowCap> {
+  final _timeline = SnowCapTimeline();
+
+  void _paint(Canvas canvas, Size size, double seconds, {required bool calm}) {
+    _timeline.paint(
+      canvas,
+      Rect.fromLTRB(
+        widget.inset,
+        size.height,
+        size.width - widget.inset,
+        size.height,
+      ),
+      seconds,
+      calm: calm,
+      seed: widget.seed,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final time = ThemeClock.maybeOf(context);
+    _timeline.restart(
+      null,
+      now: time?.seconds.value ?? 0,
+      calm: time?.calm ?? true,
+    );
+    return ChristmasLayer(paint: _paint);
+  }
 }

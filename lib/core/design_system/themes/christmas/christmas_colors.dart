@@ -21,7 +21,6 @@ abstract final class ChristmasColors {
   static const goldDeep = Color(0xFFB8860B);
   static const glow = Color(0xFFFFD36E);
   static const ribbon = Color(0xFFC8102E);
-  static const ribbonGreen = Color(0xFF1F5E3B);
   static const giftBox = Color(0xFFFBF8F3);
   static const giftEdge = Color(0xFFE3DACB);
   static const baubleRed = Color(0xFFD7263D);

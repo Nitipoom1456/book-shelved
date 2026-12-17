@@ -31,7 +31,7 @@ const _berry900 = Color(0xFF3A0D13);
 const _berry800 = Color(0xFF4E1A20);
 const _wine = Color(0xFF2A0A0E);
 const _wine700 = Color(0xFF7A0C1A);
-const _blush200 = Color(0xFFF3D5CE);
+const _blush200 = Color(0xFFF7E0DA);
 const _blush400 = Color(0xFFCC958C);
 const _frostEdge = Color.from(
   alpha: 0.16,

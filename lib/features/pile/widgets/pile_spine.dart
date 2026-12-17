@@ -31,6 +31,7 @@ class PileSpine extends StatefulWidget {
     this.focus,
     this.onTap,
     this.liftable = true,
+    this.decor,
   });
 
   final Book book;
@@ -43,6 +44,7 @@ class PileSpine extends StatefulWidget {
   final ValueListenable<Book?>? focus;
   final VoidCallback? onTap;
   final bool liftable;
+  final Widget? decor;
 
   @override
   State<PileSpine> createState() => _PileSpineState();
@@ -98,11 +100,21 @@ class _PileSpineState extends State<PileSpine> {
     final book = widget.book;
     final rest = widget.pose ?? SpineRestPose.of(book.id);
     final onTap = widget.onTap ?? _openDetail;
-    final face = BookSpine(
+    final decor = widget.decor;
+    final bare = BookSpine(
       book: book,
       baseLength: widget.baseLength,
       age: widget.age,
     );
+    final face = decor == null
+        ? bare
+        : Stack(
+            clipBehavior: Clip.none,
+            children: [
+              bare,
+              Positioned.fill(child: decor),
+            ],
+          );
     final spine = Listener(
       onPointerDown: _precacheCover,
       child: RepaintBoundary(

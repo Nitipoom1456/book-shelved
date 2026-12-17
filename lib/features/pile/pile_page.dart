@@ -10,6 +10,8 @@ import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_decor.dart';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_santa.dart';
+import 'package:book_shelved/core/design_system/themes/christmas/christmas_snow_cap.dart';
+import 'package:book_shelved/core/design_system/themes/christmas/christmas_tree.dart';
 import 'package:book_shelved/core/design_system/themes/theme_backdrop.dart';
 import 'package:book_shelved/core/design_system/themes/theme_clock.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
@@ -401,6 +403,7 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
   );
   late final _flight = PileFlight(vsync: this);
   final GlobalKey _bodyKey = GlobalKey(debugLabel: 'pile-body');
+  final _snow = SnowCapTimeline();
   bool _reportedLoaded = false;
   StreamSubscription<Entitlement>? _limits;
 
@@ -502,9 +505,12 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
                 builder: (_, height, _) => SizedBox(height: height),
               ),
               Expanded(
-                child: KeyedSubtree(
-                  key: _bodyKey,
-                  child: _PileBody(pile: widget.pile),
+                child: SnowCapScope(
+                  timeline: _snow,
+                  child: KeyedSubtree(
+                    key: _bodyKey,
+                    child: _PileBody(pile: widget.pile),
+                  ),
                 ),
               ),
             ],
@@ -561,18 +567,28 @@ class _PileBody extends StatelessWidget {
     return switch (state.status) {
       PileStatus.loading => const SizedBox.shrink(),
       PileStatus.failure => _Message(title: context.l10n.pileLoadFailed),
-      PileStatus.ready when state.pile.isEmpty =>
-        pile.id == Pile.defaultId
-            ? _Message(
-                title: context.l10n.pileEmptyTitle,
-                body: context.l10n.pileEmptyBody,
-              )
-            : _Message(
-                title: context.l10n.pileNewEmptyTitle(pile.label(context.l10n)),
-                body: pile.kind == PileKind.wish
-                    ? context.l10n.pileNewEmptyWishBody
-                    : context.l10n.pileNewEmptyBody,
-              ),
+      PileStatus.ready when state.pile.isEmpty => switch ((
+        pile.id == Pile.defaultId,
+        pile.kind == PileKind.dong && ChristmasDecor.on(context),
+      )) {
+        (final main, true) => _Message(
+          title: main
+              ? context.l10n.pileEmptyTitle
+              : context.l10n.pileNewEmptyTitle(pile.label(context.l10n)),
+          body: context.l10n.christmasEmptyPileHint,
+          art: const ChristmasEmptyPile(),
+        ),
+        (true, false) => _Message(
+          title: context.l10n.pileEmptyTitle,
+          body: context.l10n.pileEmptyBody,
+        ),
+        (false, false) => _Message(
+          title: context.l10n.pileNewEmptyTitle(pile.label(context.l10n)),
+          body: pile.kind == PileKind.wish
+              ? context.l10n.pileNewEmptyWishBody
+              : context.l10n.pileNewEmptyBody,
+        ),
+      },
       PileStatus.ready => Stack(
         fit: StackFit.expand,
         children: [
@@ -708,10 +724,11 @@ class _Actions extends StatelessWidget {
 }
 
 class _Message extends StatelessWidget {
-  const new({required this.title, this.body});
+  const new({required this.title, this.body, this.art});
 
   final String title;
   final String? body;
+  final Widget? art;
 
   @override
   Widget build(BuildContext context) {
@@ -726,6 +743,7 @@ class _Message extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: spacing.sm,
             children: [
+              ?art,
               Text(
                 title,
                 textAlign: TextAlign.center,
