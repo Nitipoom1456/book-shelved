@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:book_shelved/core/design_system/spine/stable_seed.dart';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_colors.dart';
@@ -53,39 +54,26 @@ class _ChristmasTreeRowState extends State<ChristmasTreeRow> {
     ..color = ChristmasColors.garlandWire;
 
   SnowCapTimeline? _own;
+  (Size, String, int)? _stillFor;
+  ui.Picture? _still;
+  List<Offset> _bulbs = const [];
 
-  SnowCapTimeline get _timeline =>
-      SnowCapScope.maybeOf(context) ?? (_own ??= SnowCapTimeline());
-
-  void _paint(
-    Canvas canvas,
-    Size size,
-    double seconds, {
-    required bool calm,
-    SnowCapTimeline? cap,
-  }) {
+  void _record(Size size) {
+    _still?.dispose();
     final row = widget.row;
-    final unit = (size.height / 20).clamp(0.6, 1.0);
+    _stillFor = (size, widget.bookId, row);
+    final unit = _unit(size);
     final points = ChristmasTreeRow.garland(size, row);
+    final bulbs = (points.length - 1) ~/ 2;
+    _bulbs = [for (var i = 0; i < bulbs; i++) points[2 * i + 1]];
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
     final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (final point in points.skip(1)) {
       path.lineTo(point.dx, point.dy);
     }
     _wire.strokeWidth = 1.4 * unit;
     canvas.drawPath(path, _wire);
-    final bulbs = (points.length - 1) ~/ 2;
-    for (var i = 0; i < bulbs; i++) {
-      ChristmasShapes.bulb(
-        canvas,
-        points[2 * i + 1],
-        ChristmasColors.bulbs[(row + i) % ChristmasColors.bulbs.length],
-        unit: unit,
-        glow: calm
-            ? 1
-            : ChristmasShapes.twinkle(seconds, row * 0.37 + i * 0.61),
-        capped: false,
-      );
-    }
     final seed = StableSeed.hash(widget.bookId);
     for (final (k, at) in ChristmasTreeRow.baubles(
       widget.bookId,
@@ -99,7 +87,45 @@ class _ChristmasTreeRowState extends State<ChristmasTreeRow> {
         drop: 2 * unit,
       );
     }
+    _still = recorder.endRecording();
+  }
+
+  static double _unit(Size size) => (size.height / 20).clamp(0.6, 1.0);
+
+  @override
+  void dispose() {
+    _still?.dispose();
+    super.dispose();
+  }
+
+  SnowCapTimeline get _timeline =>
+      SnowCapScope.maybeOf(context) ?? (_own ??= SnowCapTimeline());
+
+  void _paint(
+    Canvas canvas,
+    Size size,
+    double seconds, {
+    required bool calm,
+    SnowCapTimeline? cap,
+  }) {
+    final row = widget.row;
+    if (_stillFor != (size, widget.bookId, row)) _record(size);
+    canvas.drawPicture(_still!);
+    final unit = _unit(size);
+    for (final (i, bulb) in _bulbs.indexed) {
+      ChristmasShapes.bulb(
+        canvas,
+        bulb,
+        ChristmasColors.bulbs[(row + i) % ChristmasColors.bulbs.length],
+        unit: unit,
+        glow: calm
+            ? 1
+            : ChristmasShapes.twinkle(seconds, row * 0.37 + i * 0.61),
+        capped: false,
+      );
+    }
     if (cap == null) return;
+    final seed = StableSeed.hash(widget.bookId);
     cap.paint(
       canvas,
       Rect.fromLTRB(size.width * 0.06, 0, size.width * 0.94, 0),
