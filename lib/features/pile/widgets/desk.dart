@@ -2,6 +2,7 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
+import 'package:book_shelved/core/design_system/themes/christmas/christmas_snow_cap.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
@@ -44,22 +45,39 @@ class Desk extends StatelessWidget {
             scale: open ? AppMotion.deskHoverScale : 1,
             duration: reduceMotion ? Duration.zero : AppMotion.deskHover,
             curve: AppMotion.standardCurve,
-            child: AnimatedContainer(
-              key: drag.deskKey,
-              duration: AppMotion.deskHover,
-              curve: AppMotion.standardCurve,
-              decoration: BoxDecoration(
-                color: colors.bgSurface,
-                borderRadius: BorderRadius.circular(AppRadii.of(context).lg),
-                boxShadow: AppElevation.of(context).mid,
-                border: Border.all(
-                  color: open
-                      ? colors.accentPrimary
-                      : colors.accentPrimary.withValues(alpha: 0),
-                  width: AppSizes.dropTargetBorder,
-                ),
+            child: CompositedTransformTarget(
+              link: drag.deskLink,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedContainer(
+                    key: drag.deskKey,
+                    duration: AppMotion.deskHover,
+                    curve: AppMotion.standardCurve,
+                    decoration: BoxDecoration(
+                      color: colors.bgSurface,
+                      borderRadius: BorderRadius.circular(
+                        AppRadii.of(context).lg,
+                      ),
+                      boxShadow: AppElevation.of(context).mid,
+                      border: Border.all(
+                        color: open
+                            ? colors.accentPrimary
+                            : colors.accentPrimary.withValues(alpha: 0),
+                        width: AppSizes.dropTargetBorder,
+                      ),
+                    ),
+                    child: child,
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: -ChristmasSnowCap.room,
+                    height: ChristmasSnowCap.room,
+                    child: ChristmasSnowCap(inset: AppRadii.of(context).lg / 2),
+                  ),
+                ],
               ),
-              child: child,
             ),
           ),
         );

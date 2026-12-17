@@ -5,8 +5,11 @@ import 'package:book_shelved/core/data/covers/cover_cache.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/brand/brand_mark.dart';
 import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
+import 'package:book_shelved/core/design_system/platform/haptics.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
+import 'package:book_shelved/core/design_system/themes/christmas/christmas_decor.dart';
+import 'package:book_shelved/core/design_system/themes/christmas/christmas_santa.dart';
 import 'package:book_shelved/core/design_system/themes/theme_backdrop.dart';
 import 'package:book_shelved/core/design_system/themes/theme_clock.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
@@ -277,6 +280,27 @@ class _PileScreenState extends State<_PileScreen>
                     ],
                   ),
                 ),
+                if (ChristmasDecor.on(context))
+                  Positioned.fill(
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: CompositedTransformFollower(
+                        link: _drag.deskLink,
+                        showWhenUnlinked: false,
+                        targetAnchor: Alignment.topRight,
+                        offset: const Offset(
+                          -ChristmasSanta.fromRight,
+                          -ChristmasSanta.edge,
+                        ),
+                        child: SplashChrome(
+                          child: ChristmasSanta(
+                            label: context.l10n.christmasSanta,
+                            onTap: () => Haptics.of(context).light().ignore(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

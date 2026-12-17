@@ -99,6 +99,7 @@ class DeskDrag extends ChangeNotifier {
   final AnimationController _shake;
 
   final GlobalKey deskKey = GlobalKey(debugLabel: 'desk');
+  final LayerLink deskLink = LayerLink();
   final GlobalKey pileKey = GlobalKey(debugLabel: 'pile');
   final List<GlobalKey> deskSlotKeys = List.generate(
     deskCapacity,

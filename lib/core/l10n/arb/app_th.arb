@@ -53,6 +53,8 @@
   "pileDeskTitle": "บนโต๊ะ",
   "pileDeskCount": "{count}/{capacity}",
   "pileDeskEmpty": "เล่มที่กำลังอ่านจะวางอยู่ตรงนี้ ได้ทีละไม่เกิน 3 เล่ม",
+  "christmasSanta": "ซานต้า",
+  "christmasEmptyPileHint": "ดองเล่มแรก แล้วดาวจะขึ้นไปอยู่บนยอดกอง",
   "pileDeskBuyFirst": "ซื้อก่อนนะ",
   "pileDeskFull": "โต๊ะวางได้แค่ {capacity} เล่ม",
   "pileStartReading": "เริ่มอ่าน",

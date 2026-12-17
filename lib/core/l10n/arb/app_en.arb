@@ -277,6 +277,14 @@
   "@pileDeskEmpty": {
     "description": "Shown on the desk when nothing is being read."
   },
+  "christmasSanta": "Santa",
+  "@christmasSanta": {
+    "description": "Accessibility label for the small Santa climbing onto the desk in the Christmas theme. Tapping him makes him wave."
+  },
+  "christmasEmptyPileHint": "Pile up your first book and the star goes on top.",
+  "@christmasEmptyPileHint": {
+    "description": "Hint under the empty pile in the Christmas theme, where a star and gifts wait in the snow."
+  },
   "pileDeskBuyFirst": "Buy it first",
   "@pileDeskBuyFirst": {
     "description": "Shown on the desk when a wished-for book, not bought yet, is dragged onto it."
