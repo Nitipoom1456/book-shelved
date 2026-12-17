@@ -1,5 +1,6 @@
 import 'package:book_shelved/core/design_system/themes/app_background.dart';
 import 'package:book_shelved/core/design_system/themes/background_painter.dart';
+import 'package:book_shelved/core/design_system/themes/christmas/christmas_background.dart';
 import 'package:book_shelved/core/design_system/themes/scene_backgrounds.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';

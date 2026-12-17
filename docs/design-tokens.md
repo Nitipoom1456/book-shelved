@@ -58,7 +58,11 @@ Semantic tokens alias primitives. In code, light and dark are two instances of t
 | `dusk/950`, `dusk/900`, `dusk/800` | `#161827`, `#1F2236`, `#2C3048` |
 | `rain/950`, `rain/900`, `rain/800` | `#11171C`, `#1A2229`, `#27313A` |
 | `lamp/950`, `lamp/900`, `lamp/800` | `#1B130E`, `#261B14`, `#36281D` |
-| `pine/950`, `pine/900`, `pine/800` | `#0E1A15`, `#16261F`, `#22382D` |
+| `berry/950`, `berry/900`, `berry/800` | `#5A0A12`, `#3A0D13`, `#4E1A20` |
+| `wine` | `#2A0A0E` |
+| `wine/700` | `#7A0C1A` |
+| `blush/200`, `blush/400` | `#F3D5CE`, `#CC958C` |
+| `frost-edge` | `#FFEBE1` at 16 % |
 
 ### Semantic
 
@@ -140,9 +144,11 @@ A theme is a palette plus a background behind the pile (`AppTheme`, YEY-34). **P
 | Dusk | `dusk/950` | `dusk/900` | `dusk/800` | `dusk/900` at 55 %, 92 % | `ink/200` |
 | Rain | `rain/950` | `rain/900` | `rain/800` | `rain/900` at 55 %, 92 % | `ink/200` |
 | Cozy Library | `lamp/950` | `lamp/900` | `lamp/800` | `lamp/900` at 55 %, 92 % | `ink/200` |
-| Christmas | `pine/950` | `pine/900` | `pine/800` | `pine/900` at 55 %, 92 % | `ink/200` |
+| Christmas | `berry/950` | `berry/900` | `berry/800` | `wine` at 72 %, `berry/900` at 92 % | `blush/200` |
 
-The palettes are placeholders until the themes are designed in the Design System.
+Christmas also changes `text/tertiary` to `blush/400`, `border/glass` to `frost-edge`, `accent/primary` to `paper/50` and `text/on-accent` to `wine/700` (YEY-78): tangerine on red is only 1.8–2.9:1, so the main button turns cream with wine-red text (10.5:1).
+
+The palettes are placeholders until the themes are designed in the Design System. Christmas follows the Design canvas frame "Theme · Christmas v2" (YEY-78).
 
 Background colors:
 
@@ -152,7 +158,7 @@ Background colors:
 | Dusk | three soft glows drifting over `bg/canvas` (fragment shader `shaders/dusk.frag`) | rose `#C96A7A`, amber `#E0A35A`, teal `#3E7F8C`, each at 20–25 % |
 | Rain | 90 streaks falling down a window, `bg/canvas` to `#1B262E` from top to bottom | streaks `#CFE0EA` at 6–20 % |
 | Cozy Library | a lamp glow from the top left and 40 dust motes rising | glow `#F2B66B` at 22 %, motes `#F6D9A8` at 15–45 % |
-| Christmas | 110 snowflakes and a string of 9 lights | snow `#F4F1EA` at 30–80 %, wire `#0A120E`, lights `#E0553F`, `#F2C14E`, `#7FBF6A` |
+| Christmas | a red sky (radial, centre at 50 % across and 78 % down, 120 % wide and 75 % tall), 9 bokeh glows, 110 snowflakes in three sizes (radius 1.5, 2.4 and 3–4 with a soft halo), two big six-armed snowflakes in a snowbank 116 px tall, and a string of 15 bulbs in three swags hung 4 px below the top safe area. Sizes are for a 390 px wide screen and scale with width. Snow and lights never enter the top safe area. | sky `#C8102E`, `#A00E24`, `#8E0E1F` to `bg/canvas`; bokeh `#FFD7A8`, `#F7A6A0` at 11–20 %; snow `#FFFFFF`, shade `#DCE4EE`, snowbank `#F7F9FC`; wire `#2B1A12`; bulbs `#FFD36E`, `#FFF4D6`, `#7BD389`, `#9AD8FF`, twinkling over 2.4 s out of step |
 
 `text/primary` and `text/secondary` on `bg/glass` pass 4.5:1 over every background tone. Tones are the large areas a line of text can sit on: glows count, single particles do not. `test/core/design_system/app_theme_test.dart` checks this.
 
