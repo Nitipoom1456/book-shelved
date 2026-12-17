@@ -1,12 +1,11 @@
-import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/design_system/themes/app_background.dart';
 import 'package:book_shelved/core/design_system/themes/background_painter.dart';
+import 'package:book_shelved/core/design_system/themes/theme_clock.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
-class ThemeBackdrop extends StatefulWidget {
+class ThemeBackdrop extends StatelessWidget {
   const new({super.key, this.painter, this.still = false, this.safeTop = 0});
 
   final BackgroundPainter? painter;
@@ -14,110 +13,46 @@ class ThemeBackdrop extends StatefulWidget {
   final double safeTop;
 
   @override
-  State<ThemeBackdrop> createState() => _ThemeBackdropState();
+  Widget build(BuildContext context) {
+    final backdrop = _Backdrop(painter: painter, safeTop: safeTop);
+    if (ThemeClock.maybeOf(context) != null) return backdrop;
+    return ThemeClock(painter: painter, still: still, child: backdrop);
+  }
 }
 
-class _ThemeBackdropState extends State<ThemeBackdrop>
-    with SingleTickerProviderStateMixin {
-  late final Ticker _ticker = createTicker(_tick);
-  late final AppLifecycleListener _lifecycle;
-  final _seconds = ValueNotifier<double>(0);
-  Duration _banked = Duration.zero;
-  Duration _elapsed = Duration.zero;
-  BackgroundPainter? _prepared;
-  bool _calm = true;
+class _Backdrop extends StatelessWidget {
+  const new({required this.painter, required this.safeTop});
 
-  BackgroundPainter get _painter => widget.painter ?? AppBackground.of(context);
+  final BackgroundPainter? painter;
+  final double safeTop;
 
   @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(onStateChange: (_) => _sync());
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _refresh();
-  }
-
-  @override
-  void didUpdateWidget(ThemeBackdrop oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _refresh();
-  }
-
-  void _refresh() {
-    _calm =
-        widget.still ||
-        !(ModalRoute.of(context)?.isCurrent ?? true) ||
-        MediaQuery.disableAnimationsOf(context) ||
-        GlassQualityScope.of(context) != GlassQuality.blur;
-    _prepare();
-    _sync();
-  }
-
-  void _prepare() {
-    final painter = _painter;
-    if (identical(painter, _prepared)) return;
-    _prepared = painter;
-    painter.prepare().then((_) {
-      if (mounted) setState(() {});
-    }).ignore();
-  }
-
-  bool get _resumed => switch (SchedulerBinding.instance.lifecycleState) {
-    null || AppLifecycleState.resumed => true,
-    _ => false,
-  };
-
-  void _sync() {
-    final move = (_prepared?.moves ?? false) && !_calm && _resumed;
-    if (move && !_ticker.isActive) {
-      _ticker.start();
-    } else if (!move && _ticker.isActive) {
-      _banked += _elapsed;
-      _elapsed = Duration.zero;
-      _ticker.stop();
-    }
-  }
-
-  void _tick(Duration elapsed) {
-    _elapsed = elapsed;
-    _seconds.value =
-        (_banked + elapsed).inMicroseconds / Duration.microsecondsPerSecond;
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    _ticker.dispose();
-    _seconds.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(
-      painter: _BackdropPainter(
-        _painter,
-        AppColors.of(context),
-        _seconds,
-        widget.safeTop,
+  Widget build(BuildContext context) {
+    final time = ThemeClock.maybeOf(context)!;
+    return RepaintBoundary(
+      child: CustomPaint(
+        painter: _BackdropPainter(
+          painter ?? AppBackground.of(context),
+          AppColors.of(context),
+          time.seconds,
+          safeTop,
+          time.ready,
+        ),
+        child: const SizedBox.expand(),
       ),
-      child: const SizedBox.expand(),
-    ),
-  );
+    );
+  }
 }
 
 class _BackdropPainter extends CustomPainter {
-  new(this.background, this.colors, this.seconds, this.safeTop)
+  new(this.background, this.colors, this.seconds, this.safeTop, this.ready)
     : super(repaint: seconds);
 
   final BackgroundPainter background;
   final AppColors colors;
   final ValueListenable<double> seconds;
   final double safeTop;
+  final int ready;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -129,5 +64,6 @@ class _BackdropPainter extends CustomPainter {
   bool shouldRepaint(_BackdropPainter oldDelegate) =>
       oldDelegate.background != background ||
       oldDelegate.colors != colors ||
-      oldDelegate.safeTop != safeTop;
+      oldDelegate.safeTop != safeTop ||
+      oldDelegate.ready != ready;
 }

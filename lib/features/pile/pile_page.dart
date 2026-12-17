@@ -8,6 +8,7 @@ import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/themes/theme_backdrop.dart';
+import 'package:book_shelved/core/design_system/themes/theme_clock.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
@@ -310,22 +311,26 @@ class _PileScreenState extends State<_PileScreen>
       ],
       child: DeskDragScope(
         drag: _drag,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: ThemeBackdrop(safeTop: MediaQuery.paddingOf(context).top),
-            ),
-            if (reveal == null)
-              scaffold(Colors.transparent)
-            else
-              ListenableBuilder(
-                listenable: reveal,
-                builder: (context, _) => scaffold(
-                  AppColors.of(context).brandCi
-                      .withValues(alpha: 1 - reveal.background),
+        child: ThemeClock(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: ThemeBackdrop(
+                  safeTop: MediaQuery.paddingOf(context).top,
                 ),
               ),
-          ],
+              if (reveal == null)
+                scaffold(Colors.transparent)
+              else
+                ListenableBuilder(
+                  listenable: reveal,
+                  builder: (context, _) => scaffold(
+                    AppColors.of(context).brandCi
+                        .withValues(alpha: 1 - reveal.background),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
