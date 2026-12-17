@@ -126,6 +126,30 @@ Measured 2026-12-16 for YEY-34, same emulator and method, `GLASS=auto`, one run 
 - **Once glass is solid, the background holds still** (by design), so later flows in the Rain run mostly measure a still frame.
 - A real phone is needed to settle the cost. Until then, an animated theme on a weak GPU falls back the same way Paper does: solid glass and a still background.
 
+### Christmas decorations
+
+Measured 2026-12-17 for YEY-78, same emulator and method, `GLASS=auto`, one run each, back to back in one session (`make perf THEME=christmas`, then `THEME=paper`). Christmas here means the red sky, the tree decorations on every book, the desk snow cap and Santa, all on the theme clock. Dropped counts gaps of 25–100 ms, as above.
+
+| Flow | Theme | Frames | Build avg / p99 (ms) | Raster avg / p99 / worst (ms) | Dropped |
+| -- | -- | --: | --: | --: | --: |
+| `pile_scroll` | Paper | 724 | 3.3 / 10.3 | 17.7 / 37.8 / 58.5 | 63 |
+| `pile_scroll` | Christmas | 737 | 4.6 / 30.7 | 16.9 / 44.1 / 135.4 | 38 |
+| `focus_line` | Paper | 944 | 2.2 / 13.8 | 17.4 / 33.3 / 62.6 | 83 |
+| `focus_line` | Christmas | 1021 | 1.9 / 6.1 | 11.5 / 20.6 / 32.4 | 9 |
+| `hero_to_detail` | Paper | 525 | 0.5 / 3.2 | 16.9 / 28.4 / 83.7 | 19 |
+| `hero_to_detail` | Christmas | 544 | 0.5 / 3.1 | 16.3 / 22.7 / 33.1 | 3 |
+| `detail_scroll` | Paper | 483 | 0.3 / 1.5 | 16.3 / 26.8 / 30.6 | 9 |
+| `detail_scroll` | Christmas | 482 | 0.3 / 1.1 | 16.7 / 19 / 74.5 | 1 |
+| `drag_to_desk` | Paper | 314 | 1.5 / 8.8 | 16.7 / 25.9 / 33.9 | 7 |
+| `drag_to_desk` | Christmas | 315 | 1.6 / 6.4 | 7.5 / 17.3 / 19.6 | 0 |
+| `smash` | Paper | 241 | 2.3 / 11.3 | 15.1 / 19.7 / 22.3 | 1 |
+| `smash` | Christmas | 241 | 2 / 6.1 | 16 / 19.3 / 21.2 | 0 |
+
+- **Christmas tripped the glass fallback; Paper did not.** The Christmas run ended on `glass solid`, Paper on `glass blur`. The first flow, the pile scroll, is where the decorations repaint every frame while the pile moves, and its build p99 is three times Paper's (30.7 against 10.3 ms). That is the cost to watch.
+- **After the fallback, Christmas holds still**: solid glass stops the theme clock, so the later Christmas rows measure a still frame on solid glass. That is why they look better than Paper's, which kept blurring.
+- **The fallback did its job.** A device that can't keep up drops to solid glass, and the sky, the snow and the decorations stop with it.
+- **Still to measure on a mid-range Android phone.** If the pile scroll janks there before the fallback trips, the cheap levers are fewer bulbs per book or twinkling only some of them.
+
 ### The book detail glass
 
 The detail page sits on one full-screen `GlassSurface` over the pile, and the book scrolls over it. That is the full-screen blur behind scrolling content that YEY-23 asks to remove. It is also the costliest glass in the table above. It is not removed yet, because every cheap fix changes how the page looks:
