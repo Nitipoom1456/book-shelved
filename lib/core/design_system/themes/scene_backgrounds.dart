@@ -12,9 +12,6 @@ const _rainWindowLow = Color(0xFF1B262E);
 const _rainStreak = Color(0xFFCFE0EA);
 const _lampGlow = Color(0x38F2B66B);
 const _lampDust = Color(0xFFF6D9A8);
-const _snow = Color(0xFFF4F1EA);
-const _lightsWire = Color(0xFF0A120E);
-const _lights = [Color(0xFFE0553F), Color(0xFFF2C14E), Color(0xFF7FBF6A)];
 
 Color _over(Color top, Color bottom) => Color.alphaBlend(top, bottom);
 
@@ -32,7 +29,13 @@ final class DuskBackground extends BackgroundPainter {
   }
 
   @override
-  void paint(Canvas canvas, Size size, AppColors colors, double seconds) {
+  void paint(
+    Canvas canvas,
+    Size size,
+    AppColors colors,
+    double seconds, {
+    double safeTop = 0,
+  }) {
     final rect = Offset.zero & size;
     final program = _program;
     if (program == null) {
@@ -76,7 +79,13 @@ final class RainBackground extends BackgroundPainter {
   final _stroke = Paint()..strokeCap = StrokeCap.round;
 
   @override
-  void paint(Canvas canvas, Size size, AppColors colors, double seconds) {
+  void paint(
+    Canvas canvas,
+    Size size,
+    AppColors colors,
+    double seconds, {
+    double safeTop = 0,
+  }) {
     final rect = Offset.zero & size;
     canvas.drawRect(
       rect,
@@ -117,7 +126,13 @@ final class CozyLibraryBackground extends BackgroundPainter {
   final _dot = Paint();
 
   @override
-  void paint(Canvas canvas, Size size, AppColors colors, double seconds) {
+  void paint(
+    Canvas canvas,
+    Size size,
+    AppColors colors,
+    double seconds, {
+    double safeTop = 0,
+  }) {
     final rect = Offset.zero & size;
     canvas
       ..drawColor(colors.bgCanvas, BlendMode.src)
@@ -153,65 +168,4 @@ final class CozyLibraryBackground extends BackgroundPainter {
     colors.bgCanvas,
     _over(_lampGlow, colors.bgCanvas),
   ];
-}
-
-final class ChristmasBackground extends BackgroundPainter {
-  new();
-
-  final _flakes = Particles(110, seed: 25);
-  final _dot = Paint();
-  final _wire = Paint()
-    ..color = _lightsWire
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.2;
-  static const _bulbs = 9;
-
-  @override
-  void paint(Canvas canvas, Size size, AppColors colors, double seconds) {
-    canvas.drawColor(colors.bgCanvas, BlendMode.src);
-    for (var i = 0; i < _flakes.count; i++) {
-      final phase = _flakes.value(i, 2) * 2 * pi;
-      final fall = between(0.03, 0.07, _flakes.value(i, 1));
-      final y = wrap(_flakes.value(i, 2) + seconds * fall) * size.height;
-      final sway = sin(
-        seconds * between(0.4, 0.9, _flakes.value(i, 1)) + phase,
-      );
-      final x =
-          _flakes.value(i, 0) * size.width +
-          sway * between(6, 18, _flakes.value(i, 3));
-      _dot.color = _snow.withValues(
-        alpha: between(0.3, 0.8, _flakes.value(i, 1)),
-      );
-      canvas.drawCircle(
-        Offset(x, y),
-        between(1, 2.6, _flakes.value(i, 3)),
-        _dot,
-      );
-    }
-    _paintLights(canvas, size, seconds);
-  }
-
-  void _paintLights(Canvas canvas, Size size, double seconds) {
-    final top = size.height * 0.01;
-    final sag = size.height * 0.05;
-    Offset at(double t) => Offset(t * size.width, top + sag * sin(pi * t));
-    final wire = Path()..moveTo(0, top);
-    for (var step = 1; step <= 24; step++) {
-      final point = at(step / 24);
-      wire.lineTo(point.dx, point.dy);
-    }
-    canvas.drawPath(wire, _wire);
-    for (var i = 0; i < _bulbs; i++) {
-      final center = at((i + 0.5) / _bulbs);
-      final color = _lights[i % _lights.length];
-      final twinkle = 0.6 + 0.4 * sin(seconds * 1.5 + i * 1.3);
-      _dot.color = color.withValues(alpha: 0.25 * twinkle);
-      canvas.drawCircle(center, size.width * 0.024, _dot);
-      _dot.color = color.withValues(alpha: twinkle);
-      canvas.drawCircle(center, size.width * 0.0075, _dot);
-    }
-  }
-
-  @override
-  List<Color> tones(AppColors colors) => [colors.bgCanvas];
 }

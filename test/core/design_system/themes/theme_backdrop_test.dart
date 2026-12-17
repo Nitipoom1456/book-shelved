@@ -10,10 +10,19 @@ final class _Recorder extends BackgroundPainter {
   new();
 
   double last = -1;
+  double safeTop = -1;
 
   @override
-  void paint(Canvas canvas, Size size, AppColors colors, double seconds) =>
-      last = seconds;
+  void paint(
+    Canvas canvas,
+    Size size,
+    AppColors colors,
+    double seconds, {
+    double safeTop = 0,
+  }) {
+    last = seconds;
+    this.safeTop = safeTop;
+  }
 
   @override
   List<Color> tones(AppColors colors) => const [];
@@ -59,6 +68,17 @@ void main() {
             method == #drawColor && args.first == AppColors.light.bgCanvas,
       ),
     );
+  });
+
+  testWidgets('hands the safe area top to the painter', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: ThemeBackdrop(painter: recorder, safeTop: 59),
+      ),
+    );
+
+    expect(recorder.safeTop, 59);
   });
 
   testWidgets('a moving background plays', (tester) async {

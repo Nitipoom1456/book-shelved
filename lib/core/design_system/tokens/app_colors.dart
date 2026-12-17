@@ -26,9 +26,19 @@ const _rain800 = Color(0xFF27313A);
 const _lamp950 = Color(0xFF1B130E);
 const _lamp900 = Color(0xFF261B14);
 const _lamp800 = Color(0xFF36281D);
-const _pine950 = Color(0xFF0E1A15);
-const _pine900 = Color(0xFF16261F);
-const _pine800 = Color(0xFF22382D);
+const _berry950 = Color(0xFF5A0A12);
+const _berry900 = Color(0xFF3A0D13);
+const _berry800 = Color(0xFF4E1A20);
+const _wine = Color(0xFF2A0A0E);
+const _wine700 = Color(0xFF7A0C1A);
+const _blush200 = Color(0xFFF7E0DA);
+const _blush400 = Color(0xFFCC958C);
+const _frostEdge = Color.from(
+  alpha: 0.16,
+  red: 255 / 255,
+  green: 235 / 255,
+  blue: 225 / 255,
+);
 const _dustLight = Color.from(
   alpha: 0.45,
   red: 110 / 255,
@@ -164,7 +174,15 @@ class AppColors extends ThemeExtension<AppColors> {
 
   static final AppColors cozyLibrary = _darkWith(_lamp950, _lamp900, _lamp800);
 
-  static final AppColors christmas = _darkWith(_pine950, _pine900, _pine800);
+  static final AppColors christmas = _darkWith(_berry950, _berry900, _berry800)
+      .copyWith(
+        bgGlass: _wine.withValues(alpha: 0.72),
+        borderGlass: _frostEdge,
+        textSecondary: _blush200,
+        textTertiary: _blush400,
+        accentPrimary: _paper50,
+        textOnAccent: _wine700,
+      );
 
   static AppColors _darkWith(Color canvas, Color surface, Color border) =>
       dark.copyWith(

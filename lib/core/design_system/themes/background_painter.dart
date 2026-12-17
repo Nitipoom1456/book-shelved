@@ -11,7 +11,13 @@ abstract base class BackgroundPainter {
 
   Future<void> prepare() async {}
 
-  void paint(Canvas canvas, Size size, AppColors colors, double seconds);
+  void paint(
+    Canvas canvas,
+    Size size,
+    AppColors colors,
+    double seconds, {
+    double safeTop = 0,
+  });
 
   List<Color> tones(AppColors colors);
 }
@@ -23,8 +29,13 @@ final class PaperBackground extends BackgroundPainter {
   bool get moves => false;
 
   @override
-  void paint(Canvas canvas, Size size, AppColors colors, double seconds) =>
-      canvas.drawColor(colors.bgCanvas, BlendMode.src);
+  void paint(
+    Canvas canvas,
+    Size size,
+    AppColors colors,
+    double seconds, {
+    double safeTop = 0,
+  }) => canvas.drawColor(colors.bgCanvas, BlendMode.src);
 
   @override
   List<Color> tones(AppColors colors) => [colors.bgCanvas];

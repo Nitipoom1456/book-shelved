@@ -126,6 +126,30 @@ Measured 2026-12-16 for YEY-34, same emulator and method, `GLASS=auto`, one run 
 - **Once glass is solid, the background holds still** (by design), so later flows in the Rain run mostly measure a still frame.
 - A real phone is needed to settle the cost. Until then, an animated theme on a weak GPU falls back the same way Paper does: solid glass and a still background.
 
+### Christmas decorations
+
+Measured 2026-12-17 for YEY-78, same emulator and method, `GLASS=auto`. Christmas means the red sky, the tree decorations on every book, the desk snow cap and Santa, all on the theme clock. Dropped counts gaps of 25–100 ms, as above. The table is the clean pair, run back to back with nothing else running on the Mac (`make perf THEME=paper`, then `THEME=christmas`), after each book's wire and baubles were cached in a picture.
+
+| Flow | Theme | Frames | Build avg / p99 (ms) | Raster avg / p99 / worst (ms) | Dropped |
+| -- | -- | --: | --: | --: | --: |
+| `pile_scroll` | Paper | 760 | 4.8 / 23.3 | 15.7 / 32.5 / 101.7 | 19 |
+| `pile_scroll` | Christmas | 708 | 4.1 / 16.9 | 18.3 / 38 / 44.2 | 90 |
+| `focus_line` | Paper | 1012 | 2.3 / 8.3 | 5.9 / 19.2 / 92.8 | 9 |
+| `focus_line` | Christmas | 910 | 3.5 / 20.8 | 18.5 / 37.3 / 50.1 | 120 |
+| `hero_to_detail` | Paper | 541 | 0.7 / 5.7 | 13.7 / 19.5 / 55.1 | 3 |
+| `hero_to_detail` | Christmas | 541 | 0.5 / 3.2 | 16.5 / 26 / 36.8 | 6 |
+| `detail_scroll` | Paper | 488 | 0.4 / 2.8 | 4.5 / 10 / 14.1 | 0 |
+| `detail_scroll` | Christmas | 487 | 0.3 / 1.3 | 6.9 / 17 / 29.9 | 0 |
+| `drag_to_desk` | Paper | 315 | 1.9 / 9.2 | 12 / 18.7 / 20.2 | 0 |
+| `drag_to_desk` | Christmas | 313 | 1.5 / 5.1 | 5.1 / 15.9 / 81.3 | 1 |
+| `smash` | Paper | 237 | 2.5 / 19.8 | 15.9 / 27.7 / 40.6 | 5 |
+| `smash` | Christmas | 241 | 3 / 7.9 | 15.6 / 18.8 / 19.4 | 0 |
+
+- **Both runs ended on solid glass,** so here the fallback doesn't separate the themes. In an earlier pair (Christmas first, before the picture cache), Christmas tripped it and Paper didn't, and the Christmas pile scroll had a build p99 of 30.7 ms against Paper's 10.3 ms. A third pair ran while tests were running on the Mac and is not counted.
+- **The UI thread is fine now.** With the wire and baubles recorded once per book, Christmas builds as fast as Paper.
+- **The cost is raster, while the theme still moves.** In the pile scroll and the focus line, Christmas drops 90 and 120 frames against Paper's 19 and 9, with raster averages of about 18 ms against 6–16 ms. Every book's decorations repaint on every clock tick, moving or not, on top of 110 snowflakes. Once glass falls back to solid, the theme holds still, and the later flows measure a still frame.
+- **The emulator can't measure GPU cost** (see above), so this has to be settled on a mid-range Android phone. If it drops frames there, the levers, cheapest first: twinkle only a few bulbs per book, put fewer bulbs on each book, or repaint the decorations at a lower rate than the snow. When glass falls back to solid on a slow phone, the sky, the snow and the decorations hold still, so the user sees a still Christmas pile.
+
 ### The book detail glass
 
 The detail page sits on one full-screen `GlassSurface` over the pile, and the book scrolls over it. That is the full-screen blur behind scrolling content that YEY-23 asks to remove. It is also the costliest glass in the table above. It is not removed yet, because every cheap fix changes how the page looks:

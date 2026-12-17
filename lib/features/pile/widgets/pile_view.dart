@@ -9,6 +9,8 @@ import 'package:book_shelved/core/design_system/spine/spine_ghost.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
 import 'package:book_shelved/core/design_system/spine/stable_seed.dart';
+import 'package:book_shelved/core/design_system/themes/christmas/christmas_decor.dart';
+import 'package:book_shelved/core/design_system/themes/christmas/christmas_tree.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
@@ -229,7 +231,12 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     extents: [for (final row in _rows) _extentOf(row)],
     viewport: viewport,
     bottomInset: widget.bottomInset,
-    restingGap: AppSpacing.of(context).xl + widget.topInset,
+    restingGap:
+        math.max(
+          AppSpacing.of(context).xl,
+          ChristmasDecor.on(context) ? ChristmasTreeRow.headroom : 0,
+        ) +
+        widget.topInset,
   );
 
   void _refocus() {
@@ -679,6 +686,10 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     final rows = _rows;
     final spacing = AppSpacing.of(context);
     final baseLength = _baseLength;
+    final christmas = ChristmasDecor.on(context);
+    final order = christmas
+        ? (widget.key, Object.hashAll(widget.books.map((book) => book.id)))
+        : null;
     final landing = _landing;
     final landingRow = landing == null ? -1 : _rowOf(landing);
     final indexByKey = {
@@ -740,6 +751,13 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
                     row: index,
                     count: rows.length,
                     focus: focus,
+                    decor: christmas
+                        ? ChristmasTreeRow(
+                            bookId: book.id,
+                            row: index,
+                            top: index == 0 ? order : null,
+                          )
+                        : null,
                   ),
                 ),
               ),
@@ -747,18 +765,42 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
             },
           ),
         SliverToBoxAdapter(
-          child: Center(
-            child: SizedBox(
-              key: PileView.floorKey,
-              width: baseLength + spacing.xxxl,
-              height: AppSizes.hairline,
-              child: ColoredBox(color: AppColors.of(context).borderSubtle),
-            ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Center(
+                child: SizedBox(
+                  key: PileView.floorKey,
+                  width: baseLength + spacing.xxxl,
+                  height: AppSizes.hairline,
+                  child: ColoredBox(color: AppColors.of(context).borderSubtle),
+                ),
+              ),
+              if (christmas &&
+                  widget.floor.isEmpty &&
+                  widget.spilled.isEmpty &&
+                  rows.isNotEmpty)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: ChristmasGifts.height,
+                  child: ChristmasGifts(clear: _clearOf(rows.last.book)),
+                ),
+            ],
           ),
         ),
         SliverToBoxAdapter(child: SizedBox(height: layout.bottom)),
       ],
     );
+  }
+
+  double _clearOf(Book book) {
+    final size = SpineMetrics.size(book, baseLength: _baseLength);
+    final rest = SpineRestPose.of(book.id);
+    return size.width / 2 +
+        rest.offsetX.abs() +
+        size.height * math.sin(rest.rotation.abs()) / 2;
   }
 
   int _stackIndex(int row) =>

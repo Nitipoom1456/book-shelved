@@ -149,6 +149,7 @@ Future<PileLibrary> pumpPilePage(
   PileLibrary? library,
   List<Object?>? haptics,
   Size size = phone,
+  ThemeData? theme,
 }) async {
   final shelf = library ?? PileLibrary(deps, pile: pile, scatter: scatter);
   if (library == null) addTearDown(shelf.close);
@@ -191,7 +192,7 @@ Future<PileLibrary> pumpPilePage(
         child: MaterialApp.router(
           key: UniqueKey(),
           routerConfig: router,
-          theme: AppTheme.light(),
+          theme: theme ?? AppTheme.light(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
