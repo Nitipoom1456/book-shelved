@@ -77,11 +77,7 @@ class ScatterWorld {
             angle: pose.angle,
             linearVelocity: _meters(velocity),
             angularVelocity: spin,
-            linearDamping: lerpDouble(
-              AppMotion.smashLinearDampingLight,
-              AppMotion.smashLinearDampingHeavy,
-              weight,
-            )!,
+            linearDamping: AppMotion.smashLinearDamping,
             angularDamping: AppMotion.smashAngularDamping,
             isAwake: awake,
             userData: id,

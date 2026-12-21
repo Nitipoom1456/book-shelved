@@ -5,6 +5,7 @@ import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
+import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/features/pile/drag/drag_layer.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
@@ -223,6 +224,23 @@ void main() {
       await smash(tester);
       await tester.pumpAndSettle();
       expect(deps.gong.thuds, isEmpty);
+    });
+
+    testWidgets('the camera shakes as the books land', (tester) async {
+      await pumpPile(tester, pile: pileBooks(12));
+
+      await smash(tester);
+      var shake = 0.0;
+      for (var frame = 0; frame < 120; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final camera = tester
+            .widget<Transform>(find.byKey(ScatterView.cameraKey))
+            .transform;
+        shake = math.max(shake, camera.getTranslation().y.abs());
+      }
+
+      expect(shake, greaterThan(0.5));
+      expect(shake, lessThanOrEqualTo(AppMotion.smashShakeOffset));
     });
 
     testWidgets('dust puffs up and pages flutter out as the books land', (
@@ -506,11 +524,18 @@ void main() {
       await frames(tester, const Duration(seconds: 3));
 
       expect(find.byType(ScatterView), findsNothing);
-      final screen = Offset.zero & tester.view.physicalSize / 3;
+      final pile = tester.getRect(find.byType(PileView));
       for (final book in pileBooks(30)) {
         if (book.id == id) continue;
         final center = tester.getCenter(spineOf(book.id));
-        expect(center.dx, inInclusiveRange(screen.left, screen.right));
+        expect(center.dx, inInclusiveRange(pile.left, pile.right));
+        expect(
+          center.dy,
+          inInclusiveRange(
+            pile.top + AppSizes.pileActionBarHeight,
+            pile.bottom,
+          ),
+        );
       }
     });
 

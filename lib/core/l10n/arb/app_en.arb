@@ -529,9 +529,9 @@
   "@settingsGongSound": {
     "description": "Settings switch: play the gong sound when a book is marked finished."
   },
-  "settingsGongSoundHint": "Plays on Finished it. Silent mode mutes it.",
+  "settingsGongSoundHint": "Plays on Finished it, with a thud when you Smash the pile. Silent mode mutes both.",
   "@settingsGongSoundHint": {
-    "description": "Caption under the gong switch. 'Finished it' is the detail page button label."
+    "description": "Caption under the gong switch. The same switch also mutes the thud when the pile is smashed. 'Finished it' is the detail page button label; 'Smash' is the pile action."
   },
   "settingsHearGong": "Hear the gong",
   "@settingsHearGong": {

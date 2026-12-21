@@ -107,6 +107,28 @@ void main() {
     expect(slide(1), lessThan(slide(0)));
   });
 
+  test('a heavy book lands at least as hard as a light one', () {
+    double landing(double weight) {
+      final landings = <Landing>[];
+      final world =
+          ScatterWorld(
+              area: _area,
+              floor: _floor,
+              walls: _walls,
+              onLanding: landings.add,
+            )
+            ..add('a', _spine, (
+              center: const Offset(196, 100),
+              angle: 0,
+            ), weight: weight)
+            ..arm();
+      _runUntilSettled(world);
+      return landings.single.speed;
+    }
+
+    expect(landing(1), greaterThanOrEqualTo(landing(0) - 1));
+  });
+
   test('each book lands once, and only after arming', () {
     final landings = <Landing>[];
     ScatterWorld world() =>

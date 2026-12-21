@@ -226,10 +226,14 @@ class _ScatterViewState extends State<ScatterView>
       final book = _bookOf(id);
       if (book == null) continue;
       final size = _sizeOf(book);
-      final pose = ScatterLayout.lean(from, pivot: _pivot, angle: angle);
-      final tip = ScatterLayout.tip(id, pose, pivot: _pivot);
       final cheap = simulated >= AppMotion.smashMaxBodies;
       if (!cheap) simulated++;
+      final pose = ScatterLayout.lean(
+        cheap ? ScatterLayout.lowered(id, from) : from,
+        pivot: _pivot,
+        angle: angle,
+      );
+      final tip = ScatterLayout.tip(id, pose, pivot: _pivot);
       world.add(
         id,
         size,
@@ -518,6 +522,7 @@ class _ScatterViewState extends State<ScatterView>
 
   void _scaleStarted(ScaleStartDetails details) {
     _cameraMove.stop();
+    _fitWhenSettled = false;
     _gestureFrom = _camera.value;
     _focalFrom = details.localFocalPoint;
     _pointers = details.pointerCount;

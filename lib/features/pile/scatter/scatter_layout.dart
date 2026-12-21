@@ -21,6 +21,7 @@ abstract final class ScatterLayout {
   static const _kickSalt = 0x6c1c;
   static const _liftSalt = 0x11f7;
   static const _layerSalt = 0x1a7e;
+  static const _lowerSalt = 0x10e5;
 
   static Walls walls(Size area) {
     final width =
@@ -74,6 +75,14 @@ abstract final class ScatterLayout {
       bottom -= item.size.height;
     }
     return poses;
+  }
+
+  static ScatterPose lowered(String id, ScatterPose pose) {
+    final lowest =
+        -AppMotion.smashCheapDrop * (1 + StableSeed.unit(id, salt: _lowerSalt));
+    return pose.center.dy >= lowest
+        ? pose
+        : (center: Offset(pose.center.dx, lowest), angle: pose.angle);
   }
 
   static Tip tip(String id, ScatterPose pose, {required Offset pivot}) {

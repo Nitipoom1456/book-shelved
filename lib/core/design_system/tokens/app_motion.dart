@@ -90,6 +90,7 @@ abstract final class AppMotion {
   static const smashMaxStepsPerFrame = 8;
   static const smashMaxDuration = Duration(milliseconds: 1500);
   static const smashMaxBodies = 30;
+  static const smashCheapDrop = 160.0;
   static const smashBuildUp = Duration(milliseconds: 300);
   static const smashLeanDegrees = 3.0;
   static const smashTremorDegrees = 0.6;
@@ -106,8 +107,7 @@ abstract final class AppMotion {
   static const smashFrictionHeavy = 0.9;
   static const smashRestitutionLight = 0.3;
   static const smashRestitutionHeavy = 0.08;
-  static const smashLinearDampingLight = 0.3;
-  static const smashLinearDampingHeavy = 0.9;
+  static const smashLinearDamping = 0.4;
   static const smashAngularDamping = 0.6;
   static const smashImpactSpeed = 300.0;
   static const smashImpactFullSpeed = 1800.0;
