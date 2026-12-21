@@ -624,18 +624,30 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     required double floorTop,
   }) {
     final baseLength = _baseLength;
-    return OverflowLayout.beside(
+    final unzoomed = _unzoomed(area);
+    final shift = (area.width - unzoomed.width) / 2;
+    final poses = OverflowLayout.beside(
       [
         for (final book in widget.spilled)
           (id: book.id, size: SpineMetrics.size(book, baseLength: baseLength)),
       ],
-      width: area.width,
+      width: unzoomed.width,
       floor: floorTop,
       pileHalfWidth:
           baseLength * SpineMetrics.maxLengthFactor / 2 +
           AppMotion.restMaxOffset,
       gap: AppSpacing.of(context).xs,
     );
+    if (shift == 0) return poses;
+    return {
+      for (final MapEntry(key: id, value: pose) in poses.entries)
+        id: (center: pose.center + Offset(shift, 0), angle: pose.angle),
+    };
+  }
+
+  Size _unzoomed(Size area) {
+    final box = area * _scale;
+    return Size(box.width, box.height - (_zoom?.room ?? 0) * _hidden);
   }
 
   ScatterPose _floorPose(
@@ -644,13 +656,20 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     Size area, {
     required double floorTop,
   }) {
-    final pose = ScatterLayout.restored(position, area);
-    final scatterFloor = area.height - widget.bottomInset - AppSizes.hairline;
+    final unzoomed = _unzoomed(area);
+    final pose = ScatterLayout.restored(position, unzoomed);
+    final scatterFloor =
+        unzoomed.height - widget.bottomInset - AppSizes.hairline;
     final size = SpineMetrics.size(book, baseLength: _baseLength);
     final half = ScatterLayout.bounds([(pose, size)]).width / 2;
+    final x = clampDouble(
+      pose.center.dx,
+      half,
+      math.max(half, unzoomed.width - half),
+    );
     return (
       center: Offset(
-        clampDouble(pose.center.dx, half, math.max(half, area.width - half)),
+        x + (area.width - unzoomed.width) / 2,
         pose.center.dy + floorTop - scatterFloor,
       ),
       angle: pose.angle,

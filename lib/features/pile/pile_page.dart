@@ -308,10 +308,14 @@ class _PileScreenState extends State<_PileScreen>
                                   margin.horizontal),
                           -ChristmasSanta.edge,
                         ),
-                        child: SplashChrome(
-                          child: ChristmasSanta(
-                            label: context.l10n.christmasSanta,
-                            onTap: () => Haptics.of(context).light().ignore(),
+                        child: _ZoomChrome(
+                          zoom: _zoom,
+                          lifted: _drag.hidden,
+                          child: SplashChrome(
+                            child: ChristmasSanta(
+                              label: context.l10n.christmasSanta,
+                              onTap: () => Haptics.of(context).light().ignore(),
+                            ),
                           ),
                         ),
                       ),
@@ -521,9 +525,9 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
             children: [
               Padding(
                 padding: margin.copyWith(bottom: spacing.lg),
-                child: Transform.scale(
-                  scale: 1 + (AppMotion.pileZoomCounterGrow - 1) * hidden,
-                  alignment: AlignmentDirectional.topStart,
+                child: _ZoomGrow(
+                  hidden: hidden,
+                  lifted: DeskDragScope.maybeOf(context)?.hidden,
                   child: SplashChrome(
                     child: PileCounter(kind: widget.pile.kind),
                   ),
@@ -835,6 +839,29 @@ class _ZoomChrome extends StatelessWidget {
         );
       },
       child: child,
+    );
+  }
+}
+
+class _ZoomGrow extends StatelessWidget {
+  const new({required this.hidden, required this.child, this.lifted});
+
+  final double hidden;
+  final ValueListenable<String?>? lifted;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final lifted = this.lifted;
+    Widget grown(double hidden) => Transform.scale(
+      scale: 1 + (AppMotion.pileZoomCounterGrow - 1) * hidden,
+      alignment: AlignmentDirectional.topStart,
+      child: child,
+    );
+    if (lifted == null) return grown(hidden);
+    return ValueListenableBuilder<String?>(
+      valueListenable: lifted,
+      builder: (context, book, _) => grown(book == null ? hidden : 0),
     );
   }
 }

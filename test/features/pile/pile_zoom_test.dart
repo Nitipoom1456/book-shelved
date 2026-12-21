@@ -2,6 +2,7 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
+import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/features/pile/drag/drag_layer.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/focus_label.dart';
@@ -330,6 +331,94 @@ void main() {
       );
 
       expect(zoomOf(tester), AppMotion.pileMaxZoom);
+    });
+  });
+
+  group('the rest of the pile zooms with it', () {
+    Offset fromFloor(WidgetTester tester, String id) =>
+        tester.getCenter(spineOf(id)) -
+        tester.getRect(find.byKey(PileView.floorKey)).topCenter;
+
+    Future<void> zoomsWithThePile(WidgetTester tester, List<String> ids) async {
+      await tester.flingFrom(emptySpot(tester), const Offset(0, -3000), 3000);
+      await tester.pumpAndSettle();
+      final before = {for (final id in ids) id: fromFloor(tester, id)};
+
+      await doubleTapEmpty(tester);
+
+      final zoom = zoomOf(tester);
+      expect(zoom, lessThan(1));
+      for (final id in ids) {
+        final after = fromFloor(tester, id);
+        expect(after.dx, closeTo(before[id]!.dx * zoom, 1), reason: id);
+        expect(after.dy, closeTo(before[id]!.dy * zoom, 1), reason: id);
+      }
+    }
+
+    testWidgets('books over the cap stay on the floor beside the pile', (
+      tester,
+    ) async {
+      await pumpPilePage(tester, deps, pile: pileBooks(53));
+      final spilled = [
+        for (final book in pileCubitOf(tester).state.spilled) book.id,
+      ];
+      expect(spilled, hasLength(3));
+      pileCubitOf(tester).closeOverflowCard();
+      await tester.pumpAndSettle();
+
+      await zoomsWithThePile(tester, spilled);
+    });
+
+    testWidgets('books left on the floor stay where they lie', (tester) async {
+      await pumpPilePage(
+        tester,
+        deps,
+        pile: pileBooks(40),
+        scatter: const [
+          ScatterPosition(bookId: 'b0', x: 0.12, y: 0.95, angle: 0.2),
+          ScatterPosition(bookId: 'b1', x: 0.86, y: 0.93, angle: -0.4),
+        ],
+      );
+
+      await zoomsWithThePile(tester, ['b0', 'b1']);
+    });
+
+    testWidgets('a paid pile of 100 builds only the spines on screen', (
+      tester,
+    ) async {
+      deps.entitlements.setForDevelopment(Entitlement.lifetime);
+      await pumpPilePage(tester, deps, pile: pileBooks(100));
+      expect(pileCubitOf(tester).state.stack, hasLength(100));
+      expect(pileSpines().evaluate().length, lessThan(100));
+
+      await doubleTapEmpty(tester);
+
+      expect(pileSpines(), findsNWidgets(100));
+      expect(
+        tester.widgetList<BookSpine>(pileSpines()).any((s) => s.detailed),
+        isFalse,
+      );
+    });
+
+    testWidgets('a sideways drag still sways the pile', (tester) async {
+      await pumpPilePage(tester, deps, pile: pileBooks(40));
+      await doubleTapEmpty(tester);
+      final zoom = zoomOf(tester);
+      final focused = focusedTitle(tester);
+      final start = tester.getCenter(spineOf('b20'));
+
+      final gesture = await tester.startGesture(start);
+      for (var i = 1; i <= 8; i++) {
+        await gesture.moveTo(start + Offset(12.0 * i, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump(AppMotion.wobbleMaxLag * 2);
+      expect(tester.getCenter(spineOf('b20')).dx, greaterThan(start.dx + 1));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(zoomOf(tester), zoom);
+      expect(focusedTitle(tester), focused);
     });
   });
 }
