@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
+import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/paywall/paywall_page.dart';
@@ -150,6 +151,7 @@ Future<PileLibrary> pumpPilePage(
   List<Object?>? haptics,
   Size size = phone,
   ThemeData? theme,
+  GlassQuality glass = GlassQuality.blur,
 }) async {
   final shelf = library ?? PileLibrary(deps, pile: pile, scatter: scatter);
   if (library == null) addTearDown(shelf.close);
@@ -189,12 +191,15 @@ Future<PileLibrary> pumpPilePage(
       providers: deps.providers,
       child: MediaQuery(
         data: MediaQueryData(size: size, disableAnimations: disableAnimations),
-        child: MaterialApp.router(
-          key: UniqueKey(),
-          routerConfig: router,
-          theme: theme ?? AppTheme.light(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
+        child: GlassQualityScope(
+          quality: glass,
+          child: MaterialApp.router(
+            key: UniqueKey(),
+            routerConfig: router,
+            theme: theme ?? AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
         ),
       ),
     ),

@@ -7,5 +7,10 @@ abstract base class Gong {
 
   Future<void> play();
 
+  Future<void> playThud({required double loudness});
+
   Future<void> ring() => soundOn ? play() : Future.value();
+
+  Future<void> thud({required double loudness}) =>
+      soundOn ? playThud(loudness: loudness) : Future.value();
 }

@@ -64,6 +64,7 @@ class _Lifted {
     required this.grab,
     required this.haptics,
     required this.reduceMotion,
+    this.scale = 1,
   });
 
   final Book book;
@@ -75,6 +76,7 @@ class _Lifted {
   final Offset grab;
   final Haptics haptics;
   final bool reduceMotion;
+  final double scale;
 }
 
 class DeskDrag extends ChangeNotifier {
@@ -172,6 +174,7 @@ class DeskDrag extends ChangeNotifier {
     required Offset pointer,
     required Haptics haptics,
     required bool reduceMotion,
+    double scale = 1,
   }) {
     if (_lifted != null) return false;
     _session++;
@@ -185,6 +188,7 @@ class DeskDrag extends ChangeNotifier {
       grab: center - pointer,
       haptics: haptics,
       reduceMotion: reduceMotion,
+      scale: scale,
     );
     _phase = _Phase.dragging;
     _pointer = pointer;
@@ -310,7 +314,7 @@ class DeskDrag extends ChangeNotifier {
     final lifted = _lifted!;
     _fly(_Flight.home, (
       center: lifted.home,
-      scale: 1,
+      scale: lifted.scale,
       rotation: lifted.rest,
       shadow: 0,
       opacity: 1,
@@ -363,7 +367,7 @@ class DeskDrag extends ChangeNotifier {
     final lift = _lift.value;
     return (
       center: _pointer + lifted.grab,
-      scale: lerpDouble(1, AppMotion.liftScale, lift)!,
+      scale: lerpDouble(lifted.scale, AppMotion.liftScale, lift)!,
       rotation: lerpDouble(lifted.rest, 0, lift)! + _tilt.value,
       shadow: lift,
       opacity: 1,

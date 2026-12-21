@@ -48,6 +48,8 @@ final class FakeGong extends Gong {
 
   int plays = 0;
 
+  final thuds = <double>[];
+
   final _changes = StreamController<bool>.broadcast();
 
   @override
@@ -61,6 +63,10 @@ final class FakeGong extends Gong {
 
   @override
   Future<void> play() async => plays++;
+
+  @override
+  Future<void> playThud({required double loudness}) async =>
+      thuds.add(loudness);
 }
 
 final class FakeThemeStore extends ThemeStore {

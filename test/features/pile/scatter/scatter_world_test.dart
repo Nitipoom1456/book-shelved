@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 const _area = Size(393, 800);
 const _floor = 700.0;
 const _spine = Size(280, 30);
+const Walls _walls = (left: -100.0, right: 493.0);
 
 void _runUntilSettled(ScatterWorld world) {
   for (var frame = 0; frame < 600 && !world.isSettled; frame++) {
@@ -18,7 +19,7 @@ double _bottomOf(ScatterPose pose) => pose.center.dy + _spine.height / 2;
 
 void main() {
   test('a book dropped from above comes to rest on the floor', () {
-    final world = ScatterWorld(area: _area, floor: _floor)
+    final world = ScatterWorld(area: _area, floor: _floor, walls: _walls)
       ..add('a', _spine, (center: const Offset(196, 100), angle: 0));
 
     _runUntilSettled(world);
@@ -28,22 +29,27 @@ void main() {
     expect(world.poseOf('a').angle, closeTo(0, 0.05));
   });
 
-  test('a book flung sideways stays between the walls', () {
-    final world = ScatterWorld(area: _area, floor: _floor)
+  test('a book flung sideways flies off the screen, inside the walls', () {
+    final world = ScatterWorld(area: _area, floor: _floor, walls: _walls)
       ..add('a', _spine, (
         center: const Offset(196, 400),
         angle: 0,
       ), velocity: const Offset(3000, 0));
 
-    _runUntilSettled(world);
+    var furthest = 0.0;
+    for (var frame = 0; frame < 600 && !world.isSettled; frame++) {
+      world.advance(AppMotion.smashStep);
+      final x = world.poseOf('a').center.dx;
+      if (x > furthest) furthest = x;
+      expect(x, inInclusiveRange(_walls.left, _walls.right));
+    }
 
-    final pose = world.poseOf('a');
-    expect(pose.center.dx, inInclusiveRange(0, _area.width));
-    expect(_bottomOf(pose), lessThanOrEqualTo(_floor + 2));
+    expect(furthest, greaterThan(_area.width - _spine.width / 2));
+    expect(_bottomOf(world.poseOf('a')), lessThanOrEqualTo(_floor + 2));
   });
 
   test('books on different layers pass through each other', () {
-    final world = ScatterWorld(area: _area, floor: _floor)
+    final world = ScatterWorld(area: _area, floor: _floor, walls: _walls)
       ..add('low', _spine, (center: const Offset(196, 600), angle: 0))
       ..add('high', _spine, (
         center: const Offset(196, 300),
@@ -57,7 +63,7 @@ void main() {
   });
 
   test('books land on each other instead of passing through', () {
-    final world = ScatterWorld(area: _area, floor: _floor)
+    final world = ScatterWorld(area: _area, floor: _floor, walls: _walls)
       ..add('low', _spine, (center: const Offset(196, 600), angle: 0))
       ..add('high', _spine, (center: const Offset(196, 300), angle: 0));
 
@@ -69,46 +75,81 @@ void main() {
     );
   });
 
-  test('rests on the heap', () {
-    final world = ScatterWorld(
-      area: _area,
-      floor: _floor,
-      heap: const Rect.fromLTRB(-300, 600, 56, _floor),
-    )..add('a', const Size(80, 30), (center: const Offset(30, 300), angle: 0));
+  test('a cheap book only meets the floor and the walls', () {
+    final world = ScatterWorld(area: _area, floor: _floor, walls: _walls)
+      ..add('low', _spine, (center: const Offset(196, 600), angle: 0))
+      ..add('cheap', _spine, (
+        center: const Offset(196, 300),
+        angle: 0,
+      ), cheap: true);
 
     _runUntilSettled(world);
 
-    expect(world.poseOf('a').center.dy + 15, closeTo(600, 3));
+    expect(world.isCheap('cheap'), isTrue);
+    expect(world.simulated, 1);
+    expect(_bottomOf(world.poseOf('cheap')), closeTo(_floor, 2));
   });
 
-  test('an impact plays once, and only after arming', () {
-    var impacts = 0;
+  test('a heavy book slides less than a light one', () {
+    double slide(double weight) {
+      final world = ScatterWorld(area: _area, floor: _floor, walls: _walls)
+        ..add(
+          'a',
+          _spine,
+          (center: const Offset(100, 684), angle: 0),
+          velocity: const Offset(600, 0),
+          weight: weight,
+        );
+      _runUntilSettled(world);
+      return world.poseOf('a').center.dx - 100;
+    }
+
+    expect(slide(1), lessThan(slide(0)));
+  });
+
+  test('each book lands once, and only after arming', () {
+    final landings = <Landing>[];
     ScatterWorld world() =>
-        ScatterWorld(area: _area, floor: _floor, onImpact: () => impacts++)
+        ScatterWorld(
+            area: _area,
+            floor: _floor,
+            walls: _walls,
+            onLanding: landings.add,
+          )
           ..add('a', _spine, (center: const Offset(196, 100), angle: 0))
           ..add('b', _spine, (center: const Offset(196, 40), angle: 0));
 
     _runUntilSettled(world());
-    expect(impacts, 0);
+    expect(landings, isEmpty);
 
     _runUntilSettled(world()..arm());
-    expect(impacts, 1);
+    expect({for (final landing in landings) landing.id}, {'a', 'b'});
+    expect(landings, hasLength(2));
+    for (final landing in landings) {
+      expect(landing.speed, greaterThanOrEqualTo(AppMotion.smashImpactSpeed));
+      expect(landing.at.dy, closeTo(_floor, 40));
+    }
   });
 
-  test('a gentle touch is not an impact', () {
-    var impacts = 0;
+  test('a gentle touch is not a landing', () {
+    final landings = <Landing>[];
     final world =
-        ScatterWorld(area: _area, floor: _floor, onImpact: () => impacts++)
+        ScatterWorld(
+            area: _area,
+            floor: _floor,
+            walls: _walls,
+            onLanding: landings.add,
+          )
           ..add('a', _spine, (center: const Offset(196, 684), angle: 0))
           ..arm();
 
     _runUntilSettled(world);
 
-    expect(impacts, 0);
+    expect(landings, isEmpty);
   });
 
   test('a sleeping book stays where it was put', () {
-    final world = ScatterWorld(area: _area, floor: _floor)
+    final world = ScatterWorld(area: _area, floor: _floor, walls: _walls)
       ..add('a', _spine, (
         center: const Offset(196, 300),
         angle: 0.3,
@@ -123,7 +164,7 @@ void main() {
   });
 
   test('a nudge wakes the books and pushes them sideways', () {
-    final world = ScatterWorld(area: _area, floor: _floor)
+    final world = ScatterWorld(area: _area, floor: _floor, walls: _walls)
       ..add('a', _spine, (center: const Offset(196, 685), angle: 0));
     _runUntilSettled(world);
     final before = world.poseOf('a').center.dx;
@@ -138,7 +179,7 @@ void main() {
   });
 
   test('stops moving after the longest smash', () {
-    final world = ScatterWorld(area: _area, floor: _floor)
+    final world = ScatterWorld(area: _area, floor: _floor, walls: _walls)
       ..add('a', _spine, (center: const Offset(196, 100), angle: 0));
 
     for (
@@ -153,7 +194,7 @@ void main() {
   });
 
   test('catches up on a long frame a few steps at a time', () {
-    final world = ScatterWorld(area: _area, floor: _floor)
+    final world = ScatterWorld(area: _area, floor: _floor, walls: _walls)
       ..add('a', _spine, (center: const Offset(196, 100), angle: 0))
       ..advance(const Duration(seconds: 10));
 
@@ -161,7 +202,7 @@ void main() {
   });
 
   test('remembers and forgets books', () {
-    final world = ScatterWorld(area: _area, floor: _floor)
+    final world = ScatterWorld(area: _area, floor: _floor, walls: _walls)
       ..add('a', _spine, (center: const Offset(196, 100), angle: 0))
       ..add('b', _spine, (center: const Offset(196, 200), angle: 0))
       ..remove('a');

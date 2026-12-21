@@ -48,6 +48,7 @@ void main() {
     }
     for (final events in [
       'xyz.luan/audioplayers/events/gong',
+      'xyz.luan/audioplayers/events/thud',
       'xyz.luan/audioplayers.global/events',
     ]) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
