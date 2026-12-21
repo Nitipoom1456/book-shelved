@@ -359,9 +359,10 @@ The normal pile (not scattered) zooms out until the whole pile fits on the scree
 | Past the ends | `pileZoomRubber` = 0.3 of the extra pinch, then on release a `springSoft` back to the end. Under reduce motion the pinch stops at the ends. A release within `pileZoomSnap` = 0.05 of 1× snaps to 1×. |
 | Double-tap | on empty space beside the pile, so a tap on a spine opens it without waiting. From 1×: to `fit`, or to 2× when the pile already fits. From any other zoom: back to 1×. `springSoft`, `springCalm` under reduce motion, so it never overshoots. |
 | Anchor | the focused book stays on the focus line. While zooming out, the line moves from the middle of the screen up to the top of the pile area, so at `fit` the pile rests on the floor and scrolling moves the focus line from the top book down to the bottom one (moment 2, moment 17). |
-| Chrome | the desk, the season card, the action bar, the over-the-cap card and the Add button fade with `1 − hidden`, where `hidden = (1 − scale) / (1 − fit)`, through `pileZoomChromeFade` = `quick`. While hidden they take no taps. The desk's room goes to the pile in the same proportion. A lifted book brings the desk back, so it can still be dropped there (moment 4). |
-| Height | the height number and count grow up to `pileZoomCounterGrow` = 1.4×, anchored top-start, by the same `hidden` |
+| Chrome | the desk, the season card, Santa, the action bar, the over-the-cap card and the Add button fade with `1 − hidden`, where `hidden = (1 − scale) / (1 − fit)`, through `pileZoomChromeFade` = `quick`. While hidden they take no taps. The desk's room goes to the pile in the same proportion. A lifted book brings the desk back, so it can still be dropped there (moment 4). |
+| Height | the height number and count grow up to `pileZoomCounterGrow` = 1.4×, anchored top-start, by the same `hidden`. While a book is lifted it is back to its normal size, so it clears the desk. |
 | Focus label | stays full size and follows the focused book's line on screen |
+| Floor books | books left on the floor and books over the cap keep their distance from the pile and the floor, so they zoom with the pile |
 | Cheap spines | below `pileZoomDetailFrom` = 0.5× the spines drop their dust specks and shadow. The aged cover and pages stay. |
 | Back to 1× | before Default, Shuffle, Re-arrange, Smash, a new book landing, a change of pile or of the free cap, the pile jumps back to 1× |
 
