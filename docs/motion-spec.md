@@ -2,7 +2,7 @@
 
 How every motion in Gong Book behaves, written as numbers so code can match it. `AppMotion` in `lib/core/design_system/` mirrors the token names below one to one. Feature code uses the tokens, never raw durations, curves or springs.
 
-Physics moments use fake physics: `SpringSimulation` driven by an `AnimationController`, not a physics engine. Smash (moment 8) is the one exception: it runs forge2d for the books on screen.
+Physics moments use fake physics: `SpringSimulation` driven by an `AnimationController`, not a physics engine. Smash (moment 8) is the one exception: it runs forge2d for the scattered books.
 
 ## Principles
 
@@ -163,21 +163,33 @@ A book is no longer in the pile once it's on the desk. Finishing or DNF removes 
 
 ### 8. Smash: the pile falls and books scatter
 
-The one moment that uses a real physics engine: forge2d (Box2D), for the books on screen only. The world steps only while something moves and is dropped from the ticker once every body sleeps.
+The one moment that uses a real physics engine: forge2d (Box2D). The world steps only while something moves and is dropped from the ticker once every body sleeps and the last particle is gone.
 
 | Property | Value |
 | -- | -- |
-| Start | every spine on screen becomes a body at exactly the pose it had in the pile (sway included). At most 30 bodies, the bottom-most ones on screen. Scale 100 px per meter, gravity 4000 px/s², fixed step 1/60 s, at most 8 steps per frame. |
-| Tip | the pile turns over to the right around its bottom-right corner at 3.5 rad/s. Each spine gets a seeded kick of up to 900 px/s (sideways either way, and upward) and a seeded extra spin of up to ±4 rad/s. |
-| Depth | spines are spread over 3 seeded depth layers. A spine collides with the floor, the walls and the spines in its own layer, and passes in front of or behind the others, so the scatter reads as a heap with depth instead of one flat stack. |
-| Material | density 1, friction 1.0, restitution 0.25, linear damping 0.1, angular damping 0.4. The screen edges are walls; the pile always falls away from the heap. |
-| Impact | `Haptics.heavy` once, on the first contact faster than 300 px/s |
-| Off screen | spines that weren't on screen, and any past the 30 bodies, fade into a heap at the bottom-left (`standard`): stacked flat, 45 % overlap, ±4° seeded, only the last 56 px of each spine visible. The heap is a static body, so falling spines land on it. |
-| End | the world freezes when every body sleeps, or after 5 s at most. Positions are saved per pile on the device (`pile_scatter`, never synced) and restored, asleep, on the next launch. |
-| While scattered | tap, hold to jiggle and lift work as in the pile. Smash is off until every book is back on the pile; Default, Shuffle and Re-arrange gather them (moment 9). A horizontal swipe nudges every spine by 25 % of the swipe velocity (at most 600 px/s). A new book falls in from 120 px above the screen at a seeded x and ±15° tilt; once 30 bodies exist it goes onto the heap instead. A drop-in contact plays `Haptics.medium`. |
-| Reduce motion | no physics. The pile cross-fades (`standard`) into a loose grid of standing spines: rows from the floor upward, 12 px gaps, ±2° seeded; what doesn't fit goes onto the heap. A new book fades into the next grid spot. Swipes don't nudge. |
+| Build-up | for 300 ms the whole pile leans over to the right around its bottom-right corner, easing in to 3°, with a tremor of up to 0.6° (5 cycles) that grows as it goes. Then it falls from the leaning pose. |
+| Slow start | the first 200 ms of the fall run at 30 % speed, easing back to full speed (`exitCurve`). Only the time fed to the world changes; the fixed step stays 1/60 s. |
+| Start | every book becomes a body. Books on screen start at exactly the pose they had in the pile (sway included). Books off screen, above or below, stack on above the top of the pile in pile order, so the hidden part of the pile comes down from above. Scale 100 px per meter, gravity 4000 px/s², at most 8 steps per frame. |
+| Bodies | the bottom-most 30 books on screen are fully simulated. The rest are cheaper bodies that meet only the floor and the walls, so they still land in real places. |
+| Tip | the pile turns over at 3.5 rad/s around its bottom-right corner; the turning arm counts up to 320 px. Each book gets a seeded kick of up to 900 px/s (sideways either way, and upward) and a seeded extra spin of up to ±6 rad/s, so books tumble end over end. |
+| Weight | a book's weight runs from light (14 px thick) to heavy (56 px, page count via `SpineMetrics`). Heavy books grip and bounce less: friction 0.5 → 0.9, restitution 0.3 → 0.08, linear damping 0.3 → 0.9. Angular damping 0.6, density 1 (so mass also follows size). Weight also makes a landing feel harder. |
+| Depth | books are spread over 3 seeded depth layers. A book collides with the floor, the walls and the books in its own layer, and passes in front of or behind the others. |
+| World | wider than the screen: the side walls stand where every book still fits on screen at the smallest zoom, `(screen width − 2 × 24) / 0.4` wide, centred. Books really land off screen; there is no heap. |
+| Landing | each book's first contact faster than 300 px/s is a landing. Its strength is `speed / 1800` (at most 1) × 0.5–1 by weight. |
+| Haptics | one per landing, light / medium / heavy by strength (above ⅓ medium, above ⅔ heavy), at most 6 per smash or drop. |
+| Thud | one per smash or drop, at the first landing, louder with strength (40–100 %). It follows the Sound setting (`gong_sound_on`). The sound and its licence: `docs/sound.md`. |
+| Camera shake | each landing shakes the camera (not the widgets) up and down: up to 6 px × strength, 3 cycles over 320 ms, fading out. A stronger landing restarts it. |
+| Dust | each landing puffs `round(8 × (0.2 + 0.8 × age))` motes of `color/spine/dust` sideways from the contact point (up to 140 px/s), 3 px growing ×2.5 and fading over 700 ms. At most 60 at a time. |
+| Pages | a landing stronger than 0.4 lets a page (`size/scatter-page`, `color/spine/page-block`) pop up and flutter down, swaying 28 px at 1.4 Hz and tumbling, falling at 90 px/s, gone after 1.4 s. At most 4 per smash. |
+| End | the world freezes when every body sleeps, or 1.5 s after the fall starts at most. Positions are saved per pile on the device (`pile_scatter`, never synced, off-screen positions included) and restored, asleep, on the next launch. |
+| Camera | once the books settle, the camera zooms out to fit every book (`emphasized`, `emphasizedCurve`), never past 1x and never below 0.4x, 24 px clear of the sides and the action bar. The floor stays on its line, so the books stay on the theme ground. A restored scatter opens already fitted. |
+| Zoom | pinch from 0.4x to 2x; the floor stays put while pinching. A double tap on empty space toggles between fit-all and 1x (and 2x when fit-all is 1x). A double tap on a book is just a tap, so taps on books are never delayed. |
+| Pan | one finger pans while there is more to see than the screen. When everything is already on screen, a horizontal swipe nudges every book by 25 % of the swipe velocity (at most 600 px/s) instead. The floor never rises above its line. |
+| While scattered | tap, hold to jiggle and lift work at any zoom; a lifted book grows from its zoomed size to `liftScale`, and flies home to it. Smash is off until every book is back on the pile; Default, Shuffle and Re-arrange gather them (moment 9). A new book falls in from 120 px above the top of what is on screen, at a seeded x on screen and ±15° tilt. |
+| Low end | dust and pages are not drawn when `GlassQuality` is solid. |
+| Reduce motion | no physics, shake, dust, pages or camera animation. The pile cross-fades (`standard`) into a loose grid of standing spines: rows from the floor upward, 12 px gaps, ±2° seeded. When the rows would reach the action bar, the grid spreads across the whole world instead, and the camera jumps straight to fit-all. A new book fades into the next grid spot. Swipes don't nudge. |
 
-In code: `AppMotion.smash*`, `ScatterWorld` (forge2d), `ScatterLayout` (tip, layers, heap, grid, drop), `ScatterView`. `PileCubit.smash` starts it; `defaultOrder`, `shuffle` and `gather` (moment 9) leave it.
+In code: `AppMotion.smash*`, `ScatterWorld` (forge2d), `ScatterLayout` (walls, weight, build-up, tip, layers, grid, drop, bounds), `ScatterCamera`, `ScatterParticles`, `ScatterView`. `PileCubit.smash` starts it; `defaultOrder`, `shuffle` and `gather` (moment 9) leave it. Books gathered from a zoomed scatter fly at screen size from where they appear. A floor book left behind by a partial gather is kept inside the screen width in the pile.
 
 ### 9. Arranging the pile
 

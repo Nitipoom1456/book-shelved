@@ -228,6 +228,7 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/pile-action-min-width` | 72 | narrowest a pile action button gets; below 4 of these the bar folds into one "Arrange" menu button |
 | `size/pile-action-bar-height` | 56 | the glass pile action bar; the pile starts this much (plus `spacing/sm`) lower |
 | `size/add-button-height` | 40 | the visible add button (Material 3 filled button); the pile floor sits `spacing/lg` above its top edge |
+| `size/scatter-page-width` × `size/scatter-page-height` | 10 × 13 | a page fluttering out of a landing book after Smash (motion-spec moment 8) |
 | `size/splash-mark` | 216 | the logo mark on the splash, centred on the whole screen (not the safe area). The native splash uses the same size: 216 pt on iOS, 216 dp on Android, and a 288 dp Android 12 icon with the mark in its 192 dp circle |
 | `size/gong-ring-stroke` | 2 | stroke of the rings around the cover when the gong rings |
 | `size/glass-icon-button` | 44 | round glass icon button, such as Settings in the pile header |
