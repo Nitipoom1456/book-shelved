@@ -1,10 +1,10 @@
 # Sound
 
-Gong Book has one sound: the gong.
+Gong Book has two sounds: the gong, and the thud of books landing after Smash. Both follow the Sound setting (`gong_sound_on`).
 
 ## Source and licence
 
-**Made by us.** The gong is synthesized from a recipe: 8 inharmonic partials and a short mallet noise. It uses no recordings or third-party material, so Gong Book owns it and no licence is needed. The Design System README has the same note under Sound.
+**Made by us.** Both sounds are synthesized from the recipes below. The gong is 8 inharmonic partials and a short mallet noise; the thud is a falling low tone and a short paper slap. They use no recordings or third-party material, so Gong Book owns them and no licence is needed. The Design System README has the same note under Sound.
 
 ## Files
 
@@ -30,3 +30,13 @@ Sample rate `rate`, length 0.95 s, output starts at zero.
 afconvert -f caff -d LEI16 gong.wav gong.caf
 afconvert -f m4af -d aac gong.wav gong.m4a
 ```
+
+## Thud recipe
+
+Sample rate 48 kHz, length 0.32 s, mono, output starts at zero. Pitched up from a real book drop so phone speakers can play it.
+
+- **Body:** a sine whose frequency falls from 180 Hz to 90 Hz: `90 + 90 e^(−t / 0.03)` Hz, decaying with a time constant of 70 ms. A second sine at 2.3× that frequency, at 0.3, decaying with 40 ms. A 2 ms raised-cosine attack on both.
+- **Slap:** the first 40 ms add white noise (Park–Miller generator, seed 11, scaled to −1…1) through a one-pole low-pass at 1.8 kHz, at 0.6, decaying with a time constant of 12 ms.
+- **End:** a raised-cosine fade over the last 80 ms, then normalise the peak to −3 dBFS.
+
+`thud.m4a` is converted from the 48 kHz 16-bit WAV with `afconvert -f m4af -d aac thud.wav thud.m4a`. There is no notification version.

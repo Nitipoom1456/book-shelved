@@ -6,10 +6,11 @@ import 'package:book_shelved/core/sound/gong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final class AudioGong extends Gong {
-  new(this._prefs, this._player);
+  new(this._prefs, this._player, this._thud);
 
   static const _soundOnKey = 'gong_sound_on';
   static const _asset = 'audio/gong.m4a';
+  static const _thudAsset = 'audio/thud.m4a';
 
   static Future<AudioGong> load() async {
     final prefs = await SharedPreferencesWithCache.create(
@@ -17,16 +18,25 @@ final class AudioGong extends Gong {
         allowList: {_soundOnKey},
       ),
     );
-    return AudioGong(prefs, AudioPlayer(playerId: 'gong'))..preload().ignore();
+    return AudioGong(
+      prefs,
+      AudioPlayer(playerId: 'gong'),
+      AudioPlayer(playerId: 'thud'),
+    )..preload().ignore();
   }
 
   final SharedPreferencesWithCache _prefs;
   final AudioPlayer _player;
+  final AudioPlayer _thud;
   final _changes = StreamController<bool>.broadcast();
 
   Future<void> preload() async {
-    await _player.setPlayerMode(PlayerMode.lowLatency);
-    await _player.setAudioContext(
+    await Future.wait([_prepare(_player, _asset), _prepare(_thud, _thudAsset)]);
+  }
+
+  Future<void> _prepare(AudioPlayer player, String asset) async {
+    await player.setPlayerMode(PlayerMode.lowLatency);
+    await player.setAudioContext(
       AudioContext(
         android: const AudioContextAndroid(
           contentType: AndroidContentType.sonification,
@@ -36,8 +46,8 @@ final class AudioGong extends Gong {
         iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient),
       ),
     );
-    await _player.setReleaseMode(ReleaseMode.stop);
-    await _player.setSource(AssetSource(_asset));
+    await player.setReleaseMode(ReleaseMode.stop);
+    await player.setSource(AssetSource(asset));
   }
 
   @override
@@ -56,5 +66,12 @@ final class AudioGong extends Gong {
   Future<void> play() async {
     await _player.stop();
     await _player.resume();
+  }
+
+  @override
+  Future<void> playThud({required double loudness}) async {
+    await _thud.stop();
+    await _thud.setVolume(loudness.clamp(0, 1));
+    await _thud.resume();
   }
 }

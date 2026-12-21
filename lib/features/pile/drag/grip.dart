@@ -80,6 +80,10 @@ class _GripState extends State<Grip> with SingleTickerProviderStateMixin {
       child: widget.child,
       center: box.localToGlobal(box.size.center(Offset.zero)),
       size: box.size,
+      scale:
+          (box.localToGlobal(const Offset(1, 0)) -
+                  box.localToGlobal(Offset.zero))
+              .distance,
       rotation: widget.rotation,
       pointer: pointer,
       haptics: Haptics.of(context),

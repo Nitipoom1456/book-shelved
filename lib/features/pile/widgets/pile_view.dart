@@ -479,6 +479,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
       for (final book in widget.floor)
         if (widget.floorPositions[book.id] case final position?)
           book.id: _floorPose(
+            book,
             position,
             area,
             floorTop: layout.screenY(
@@ -513,14 +514,20 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
   }
 
   ScatterPose _floorPose(
+    Book book,
     ScatterPosition position,
     Size area, {
     required double floorTop,
   }) {
     final pose = ScatterLayout.restored(position, area);
     final scatterFloor = area.height - widget.bottomInset - AppSizes.hairline;
+    final size = SpineMetrics.size(book, baseLength: _baseLength);
+    final half = ScatterLayout.bounds([(pose, size)]).width / 2;
     return (
-      center: pose.center.translate(0, floorTop - scatterFloor),
+      center: Offset(
+        clampDouble(pose.center.dx, half, math.max(half, area.width - half)),
+        pose.center.dy + floorTop - scatterFloor,
+      ),
       angle: pose.angle,
     );
   }
@@ -702,7 +709,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
               if (widget.floorPositions[book.id] case final position?)
                 _floorSpine(
                   book,
-                  _floorPose(position, area, floorTop: floorTop),
+                  _floorPose(book, position, area, floorTop: floorTop),
                   baseLength,
                 ),
             for (final MapEntry(key: id, value: pose) in _spilledPoses(

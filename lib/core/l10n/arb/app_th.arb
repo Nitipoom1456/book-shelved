@@ -101,7 +101,7 @@
   "settingsTitle": "การตั้งค่า",
   "settingsSound": "เสียง",
   "settingsGongSound": "ตีฆ้องเมื่ออ่านจบ",
-  "settingsGongSoundHint": "ดังเมื่อแตะ “อ่านจบแล้ว” โหมดเงียบของโทรศัพท์จะปิดเสียงนี้",
+  "settingsGongSoundHint": "ดังเมื่อแตะ “อ่านจบแล้ว” และมีเสียงหนังสือล้มเมื่อ “ถล่มกอง” โหมดเงียบของโทรศัพท์จะปิดทั้งสองเสียง",
   "settingsHearGong": "ฟังเสียงฆ้อง",
   "notificationsTitle": "การแจ้งเตือน",
   "notificationsAnniversaries": "วันครบรอบหนังสือดอง",

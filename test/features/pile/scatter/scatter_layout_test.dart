@@ -16,67 +16,100 @@ List<ScatterItem> _items(int count, {double thickness = 30}) => [
 double _degrees(double radians) => radians * 180 / math.pi;
 
 void main() {
-  group('heap', () {
-    test('shows only the end of each book at the left edge', () {
-      final heap = ScatterLayout.heap(_items(3), top: _floor);
+  group('walls', () {
+    test('every book fits on screen when zoomed all the way out', () {
+      final walls = ScatterLayout.walls(_area);
 
-      for (final pose in heap.values) {
-        expect(pose.center.dx + 140, AppMotion.smashHeapReveal);
-        expect(ScatterLayout.isHeap(pose), isTrue);
-        expect(
-          _degrees(pose.angle).abs(),
-          lessThanOrEqualTo(AppMotion.smashHeapMaxRotationDegrees),
-        );
+      expect(walls.left, lessThan(0));
+      expect(walls.right, greaterThan(_area.width));
+      expect(
+        (walls.right - walls.left) * AppMotion.smashMinZoom,
+        closeTo(_area.width - 2 * AppMotion.smashFitMargin, 0.001),
+      );
+      expect(walls.left + walls.right, closeTo(_area.width, 0.001));
+    });
+  });
+
+  test('a thicker book weighs more, from light to heavy', () {
+    expect(ScatterLayout.weight(const Size(280, 14)), 0);
+    expect(ScatterLayout.weight(const Size(280, 56)), 1);
+    expect(
+      ScatterLayout.weight(const Size(280, 28)),
+      lessThan(ScatterLayout.weight(const Size(280, 42))),
+    );
+  });
+
+  group('build-up', () {
+    test('starts upright and ends leaning the full way', () {
+      expect(ScatterLayout.windup(0), 0);
+      expect(
+        _degrees(ScatterLayout.windup(1)),
+        closeTo(AppMotion.smashLeanDegrees, 0.001),
+      );
+    });
+
+    test('trembles on the way over', () {
+      final angles = [
+        for (var i = 0; i <= 20; i++) ScatterLayout.windup(i / 20),
+      ];
+      var turns = 0;
+      for (var i = 2; i < angles.length; i++) {
+        final before = angles[i - 1] - angles[i - 2];
+        final now = angles[i] - angles[i - 1];
+        if (before.sign != now.sign) turns++;
       }
+      expect(turns, greaterThan(2));
     });
 
-    test('piles up from the floor, each book overlapping the one below', () {
-      final heap = ScatterLayout.heap(_items(3), top: _floor);
+    test('leans the pile around its bottom corner', () {
+      const pivot = Offset(336, _floor);
 
-      expect(heap['b0']!.center.dy, _floor - 15);
-      expect(
-        heap['b0']!.center.dy - heap['b1']!.center.dy,
-        30 * AppMotion.smashHeapOverlap,
+      final corner = ScatterLayout.lean(
+        (center: pivot, angle: 0),
+        pivot: pivot,
+        angle: 0.1,
       );
-      expect(
-        heap['b1']!.center.dy - heap['b2']!.center.dy,
-        30 * AppMotion.smashHeapOverlap,
+      final top = ScatterLayout.lean(
+        (center: const Offset(196, 200), angle: 0.02),
+        pivot: pivot,
+        angle: 0.1,
       );
-    });
 
-    test('a new book continues the heap where it stopped', () {
-      final first = ScatterLayout.heap(_items(2), top: _floor);
-      final top = ScatterLayout.heapTop([
-        for (final pose in first.values) (pose, const Size(280, 30)),
-      ], floor: _floor);
-
-      final next = ScatterLayout.heap([
-        (id: 'b2', size: const Size(280, 30)),
-      ], top: top);
-
+      expect(corner.center, pivot);
+      expect(top.angle, closeTo(0.12, 1e-9));
+      expect(top.center.dx, greaterThan(196));
       expect(
-        next['b2']!.center.dy,
-        ScatterLayout.heap(_items(3), top: _floor)['b2']!.center.dy,
+        (top.center - pivot).distance,
+        closeTo((const Offset(196, 200) - pivot).distance, 1e-6),
       );
     });
+  });
 
-    test('an empty heap starts at the floor and takes no room', () {
-      expect(ScatterLayout.heapTop([], floor: _floor), _floor);
-      expect(ScatterLayout.heapRect([], floor: _floor), isNull);
-    });
+  test('books off the screen stack on, above the top of the pile', () {
+    final above = ScatterLayout.above(_items(3), top: -10, centerX: 196);
 
-    test('takes the room the books on it need', () {
-      final heap = ScatterLayout.heap(_items(3), top: _floor);
+    expect(above['b0']!.center.dy, -10 - 15);
+    expect(above['b1']!.center.dy, -10 - 45);
+    expect(above['b2']!.center.dy, -10 - 75);
+    for (final pose in above.values) {
+      expect(
+        (pose.center.dx - 196).abs(),
+        lessThanOrEqualTo(AppMotion.restMaxOffset),
+      );
+    }
+  });
 
-      final rect = ScatterLayout.heapRect([
-        for (final pose in heap.values) (pose, const Size(280, 30)),
-      ], floor: _floor)!;
+  test('the box around the books covers each turned book', () {
+    final box = ScatterLayout.bounds([
+      ((center: const Offset(100, 600), angle: 0.0), const Size(280, 30)),
+      (
+        (center: const Offset(500, 650), angle: math.pi / 2),
+        const Size(280, 30),
+      ),
+    ]);
 
-      expect(rect.right, AppMotion.smashHeapReveal);
-      expect(rect.bottom, _floor);
-      expect(rect.top, heap['b2']!.center.dy - 15);
-      expect(rect.left, -280);
-    });
+    expect(box, const Rect.fromLTRB(-40, 510, 515, 790));
+    expect(ScatterLayout.bounds(const []), Rect.zero);
   });
 
   group('tip', () {
@@ -88,7 +121,7 @@ void main() {
         angle: 0,
       ), pivot: pivot);
       final high = ScatterLayout.tip('b0', (
-        center: const Offset(196, 200),
+        center: const Offset(196, 500),
         angle: 0,
       ), pivot: pivot);
 
@@ -96,12 +129,27 @@ void main() {
       expect(high.velocity.distance, greaterThan(low.velocity.distance));
       expect(
         high.velocity.dx,
-        closeTo(AppMotion.smashTipSpin * (pivot.dy - 200), AppMotion.smashKick),
+        closeTo(AppMotion.smashTipSpin * (pivot.dy - 500), AppMotion.smashKick),
+      );
+    });
+
+    test('a book far up the pile turns no faster than the longest arm', () {
+      final far = ScatterLayout.tip('b0', (
+        center: const Offset(196, -2000),
+        angle: 0,
+      ), pivot: pivot);
+
+      expect(
+        far.velocity.distance,
+        lessThanOrEqualTo(
+          AppMotion.smashTipSpin * AppMotion.smashTipMaxArm +
+              AppMotion.smashKick * math.sqrt2,
+        ),
       );
     });
 
     test('each book is kicked and spun a little differently', () {
-      const pose = (center: Offset(196, 200), angle: 0.0);
+      const pose = (center: Offset(196, 500), angle: 0.0);
       final tips = [
         for (final id in ['a', 'b', 'c', 'd'])
           ScatterLayout.tip(id, pose, pivot: pivot),
@@ -138,13 +186,13 @@ void main() {
     ]);
   });
 
-  test('a new book drops in from above the scatter, inside the walls', () {
+  test('a new book drops in from above what is on screen', () {
     for (final item in _items(20)) {
-      final pose = ScatterLayout.drop(item, area: _area);
+      final pose = ScatterLayout.drop(item, left: -50, right: 500, top: -20);
 
-      expect(pose.center.dy + 15, lessThan(0));
-      expect(pose.center.dx - 140, greaterThanOrEqualTo(0));
-      expect(pose.center.dx + 140, lessThanOrEqualTo(_area.width));
+      expect(pose.center.dy + 15, lessThan(-20));
+      expect(pose.center.dx - 140, greaterThanOrEqualTo(-50));
+      expect(pose.center.dx + 140, lessThanOrEqualTo(500));
       expect(
         _degrees(pose.angle).abs(),
         lessThanOrEqualTo(AppMotion.smashDropRotationDegrees),
@@ -156,9 +204,9 @@ void main() {
     test('stands the books up in rows from the floor', () {
       final grid = ScatterLayout.grid(
         _items(3),
-        area: _area,
-        floor: _floor,
         left: AppMotion.smashGridGap,
+        right: _area.width,
+        floor: _floor,
         rowHeight: 280,
       );
 
@@ -179,9 +227,9 @@ void main() {
     test('starts a new row when the row is full', () {
       final grid = ScatterLayout.grid(
         _items(12),
-        area: _area,
-        floor: _floor,
         left: AppMotion.smashGridGap,
+        right: _area.width,
+        floor: _floor,
         rowHeight: 280,
       );
       final rows = grid.values.map((pose) => pose.center.dy).toSet();
@@ -192,43 +240,41 @@ void main() {
       }
     });
 
-    test('leaves out the books that do not fit', () {
+    test('keeps stacking rows for as many books as there are', () {
       final grid = ScatterLayout.grid(
         _items(60),
-        area: _area,
-        floor: _floor,
         left: AppMotion.smashGridGap,
+        right: _area.width,
+        floor: _floor,
         rowHeight: 280,
       );
 
-      expect(grid.length, lessThan(60));
-      for (final pose in grid.values) {
-        expect(pose.center.dy - 140, greaterThanOrEqualTo(0));
-      }
+      expect(grid, hasLength(60));
+      expect(
+        grid.values.map((pose) => pose.center.dy).toSet().length,
+        greaterThan(2),
+      );
     });
 
-    test('keeps clear of the heap', () {
+    test('starts at the left edge it is given', () {
       final grid = ScatterLayout.grid(
         _items(1),
-        area: _area,
+        left: -200,
+        right: _area.width,
         floor: _floor,
-        left: AppMotion.smashHeapReveal + AppMotion.smashGridGap,
         rowHeight: 280,
       );
 
-      expect(
-        grid['b0']!.center.dx - 15,
-        AppMotion.smashHeapReveal + AppMotion.smashGridGap,
-      );
+      expect(grid['b0']!.center.dx - 15, -200);
     });
 
     test('has nothing to place for no books', () {
       expect(
         ScatterLayout.grid(
           [],
-          area: _area,
-          floor: _floor,
           left: 0,
+          right: _area.width,
+          floor: _floor,
           rowHeight: 280,
         ),
         isEmpty,
@@ -252,14 +298,16 @@ void main() {
     );
   });
 
-  test('a heap book stays on the heap after a round trip', () {
-    final pose = ScatterLayout.heap(_items(1), top: _floor)['b0']!;
+  test('a book off the screen keeps its place after a round trip', () {
+    const pose = (center: Offset(-180, 690), angle: 3.1);
 
     final back = ScatterLayout.restored(
       ScatterLayout.stored('b0', pose, _area),
       _area,
     );
 
-    expect(ScatterLayout.isHeap(back), isTrue);
+    expect(back.center.dx, closeTo(-180, 1e-9));
+    expect(back.center.dy, closeTo(690, 1e-9));
+    expect(back.angle, 3.1);
   });
 }

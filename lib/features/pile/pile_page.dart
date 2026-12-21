@@ -652,6 +652,7 @@ class _Arrangement extends StatelessWidget {
               books: state.pile,
               positions: state.scatter,
               bottomInset: bottomInset,
+              topInset: AppSizes.pileActionBarHeight + spacing.sm,
               start: state.smashFrom,
               ageOf: state.ageOf,
               landing: state.landing,
