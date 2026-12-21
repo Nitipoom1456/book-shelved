@@ -15,6 +15,7 @@ final class ChristmasBackground extends BackgroundPainter {
   static const _bulbCount = 15;
   static const _swags = 3;
   static const _lightsDrop = 4.0;
+  static const _floorInBank = 14.0;
 
   final _flakes = Particles(110, seed: 25);
   final _bokeh = Particles(9, seed: 31);
@@ -23,7 +24,7 @@ final class ChristmasBackground extends BackgroundPainter {
     ..color = ChristmasColors.wire
     ..style = PaintingStyle.stroke;
 
-  (Size, Color)? _cachedFor;
+  (Size, Color, double?)? _cachedFor;
   ui.Picture? _back;
   ui.Picture? _front;
 
@@ -34,8 +35,11 @@ final class ChristmasBackground extends BackgroundPainter {
     AppColors colors,
     double seconds, {
     double safeTop = 0,
+    double? floorInset,
   }) {
-    if ((size, colors.bgCanvas) != _cachedFor) _record(size, colors);
+    if ((size, colors.bgCanvas, floorInset) != _cachedFor) {
+      _record(size, colors, floorInset);
+    }
     canvas
       ..drawPicture(_back!)
       ..save()
@@ -48,15 +52,15 @@ final class ChristmasBackground extends BackgroundPainter {
 
   double _unit(Size size) => size.width / designWidth;
 
-  void _record(Size size, AppColors colors) {
+  void _record(Size size, AppColors colors, double? floorInset) {
     _back?.dispose();
     _front?.dispose();
-    _cachedFor = (size, colors.bgCanvas);
+    _cachedFor = (size, colors.bgCanvas, floorInset);
     final back = ui.PictureRecorder();
     _paintSky(Canvas(back), size, colors);
     _back = back.endRecording();
     final front = ui.PictureRecorder();
-    _paintGround(Canvas(front), size);
+    _paintGround(Canvas(front), size, floorInset);
     _front = front.endRecording();
   }
 
@@ -105,24 +109,26 @@ final class ChristmasBackground extends BackgroundPainter {
     }
   }
 
-  void _paintGround(Canvas canvas, Size size) {
+  void _paintGround(Canvas canvas, Size size, double? floorInset) {
     final unit = _unit(size);
     final floor = size.height;
+    final top = floorInset == null
+        ? floor - snowbankHeight * unit
+        : floor - floorInset - _floorInBank * unit;
     ChristmasShapes.snowflake(
       canvas,
-      Offset(27 * unit, floor - 139 * unit),
+      Offset(27 * unit, top - 23 * unit),
       66 * unit,
       angle: 12 * pi / 180,
       opacity: 0.9,
     );
     ChristmasShapes.snowflake(
       canvas,
-      Offset(size.width - 26 * unit, floor - 112 * unit),
+      Offset(size.width - 26 * unit, top + 4 * unit),
       56 * unit,
       angle: -8 * pi / 180,
       opacity: 0.85,
     );
-    final top = floor - snowbankHeight * unit;
     double x(double design) => design * size.width / designWidth;
     double y(double design) => top + design * unit;
     Path ridge() => Path()

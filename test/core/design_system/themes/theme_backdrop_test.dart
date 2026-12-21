@@ -19,6 +19,7 @@ final class _Recorder extends BackgroundPainter {
     AppColors colors,
     double seconds, {
     double safeTop = 0,
+    double? floorInset,
   }) {
     last = seconds;
     this.safeTop = safeTop;

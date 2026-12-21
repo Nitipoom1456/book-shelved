@@ -17,7 +17,12 @@ final AppColors _christmas = AppTheme.christmas
     .data(Brightness.dark)
     .extension<AppColors>()!;
 
-Future<ui.Image> _paint(double safeTop, double seconds, {AppColors? palette}) {
+Future<ui.Image> _paint(
+  double safeTop,
+  double seconds, {
+  AppColors? palette,
+  double? floorInset,
+}) {
   const size = Size(390, 844);
   final colors = palette ?? _christmas;
   final recorder = ui.PictureRecorder();
@@ -27,11 +32,23 @@ Future<ui.Image> _paint(double safeTop, double seconds, {AppColors? palette}) {
     colors,
     seconds,
     safeTop: safeTop,
+    floorInset: floorInset,
   );
   return recorder.endRecording().toImage(
     size.width.toInt(),
     size.height.toInt(),
   );
+}
+
+Future<double> _snowbankShare(ui.Image image, double y) async {
+  final bytes = (await image.toByteData())!;
+  final row = y.floor() * image.width;
+  var snow = 0;
+  for (var x = 0; x < image.width; x++) {
+    final rgba = bytes.getUint32((row + x) * 4);
+    if (rgba == 0xF7F9FCFF) snow++;
+  }
+  return snow / image.width;
 }
 
 Future<Set<int>> _colorsAbove(ui.Image image, double safeTop) async {
@@ -84,4 +101,22 @@ void main() {
     expect(top[1], closeTo(canvas.g * 255, 1));
     expect(top[2], closeTo(canvas.b * 255, 1));
   });
+
+  for (final floorInset in [110.0, 250.0]) {
+    testWidgets('the snowbank meets a floor $floorInset px above the bottom', (
+      tester,
+    ) async {
+      const height = 844.0;
+      final shares = await tester.runAsync(() async {
+        final image = await _paint(0, 0, floorInset: floorInset);
+        return (
+          below: await _snowbankShare(image, height - floorInset + 40),
+          above: await _snowbankShare(image, height - floorInset - 40),
+        );
+      });
+
+      expect(shares!.below, greaterThan(0.95));
+      expect(shares.above, lessThan(0.1));
+    });
+  }
 }

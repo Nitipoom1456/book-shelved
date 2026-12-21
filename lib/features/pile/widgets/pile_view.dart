@@ -20,6 +20,7 @@ import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/flight/pile_flight.dart';
 import 'package:book_shelved/features/pile/landing.dart';
 import 'package:book_shelved/features/pile/overflow_layout.dart';
+import 'package:book_shelved/features/pile/pile_floor_physics.dart';
 import 'package:book_shelved/features/pile/pile_layout.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_layout.dart';
@@ -96,6 +97,12 @@ class _Gap {
 
 class _PileViewState extends State<PileView> with TickerProviderStateMixin {
   late final _sway = PileSway(vsync: this);
+  late final _squash = AnimationController.unbounded(vsync: this);
+  late final _physics = PileFloorPhysics(
+    floor: () => _landsAt,
+    onFloor: _hitFloor,
+  );
+  double _landsAt = 0;
   final _focused = ValueNotifier<Book?>(null);
   ScrollController? _scroll;
   Duration? _lastTick;
@@ -334,8 +341,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
       ..top = layout.top
       ..extent = layout.extents[row]
       ..fallFrom =
-          -(layout.rowTop(row) -
-              position.pixels +
+          -(layout.screenY(layout.rowTop(row), position.pixels) +
               AppMotion.landingFallHeight +
               thickness / 2);
     setState(() => landing.falling = true);
@@ -355,15 +361,13 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     final layout = _layoutFor(position.viewportDimension);
     final thickness = SpineMetrics.thickness(_rows[row].book.pageCount);
     final bottom = layout.rowTop(row) + layout.extents[row];
-    final visibleBottom =
-        position.pixels + position.viewportDimension - widget.bottomInset;
-    if (bottom - thickness >= position.pixels && bottom <= visibleBottom) {
+    final screenBottom = layout.screenY(bottom, position.pixels);
+    if (screenBottom - thickness >= 0 && screenBottom <= layout.floor) {
       return;
     }
-    final target = (bottom - thickness / 2 - layout.line).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
+    final target = layout
+        .offsetFor(bottom - thickness / 2)
+        .clamp(position.minScrollExtent, position.maxScrollExtent);
     if (landing.reduced) {
       position.jumpTo(target);
       return;
@@ -435,7 +439,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     final rows = _rows;
     final poses = <String, ScatterPose>{};
     for (final (row, entry) in rows.indexed) {
-      final top = layout.rowTop(row) - position.pixels;
+      final top = layout.screenY(layout.rowTop(row), position.pixels);
       final extent = layout.extents[row];
       final onScreen = top + extent > 0 && top < position.viewportDimension;
       if (entry.gap != null || !onScreen) continue;
@@ -467,7 +471,8 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
             count: rows.length,
             center: Offset(
               area.width / 2,
-              layout.rowTop(row) - position.pixels + layout.extents[row] / 2,
+              layout.screenY(layout.rowTop(row), position.pixels) +
+                  layout.extents[row] / 2,
             ),
             swaying: swaying,
           ),
@@ -476,11 +481,14 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
           book.id: _floorPose(
             position,
             area,
-            floorTop: layout.top + layout.pileExtent - scroll.offset,
+            floorTop: layout.screenY(
+              layout.top + layout.pileExtent,
+              scroll.offset,
+            ),
           ),
       ..._spilledPoses(
         area,
-        floorTop: layout.top + layout.pileExtent - scroll.offset,
+        floorTop: layout.screenY(layout.top + layout.pileExtent, scroll.offset),
       ),
     };
   }
@@ -546,7 +554,9 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
   void _grab(DragStartDetails details) {
     final scroll = _scroll!;
     final layout = _layoutFor(scroll.position.viewportDimension);
-    _sway.grab(row: layout.rowAt(details.localPosition.dy + scroll.offset));
+    _sway.grab(
+      row: layout.rowAt(layout.pileY(details.localPosition.dy, scroll.offset)),
+    );
   }
 
   void _drag(DragUpdateDetails details) => _sway.drag(details.primaryDelta!);
@@ -564,6 +574,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     _flight?.detach(_poses);
     _reveal?.removeListener(_revealed);
     _wiggle.dispose();
+    _squash.dispose();
     _sway.dispose();
     _scroll?.dispose();
     _focused.dispose();
@@ -580,13 +591,22 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
         final scroll = _scroll ??= ScrollController(
           initialScrollOffset: layout.restingOffset,
         )..addListener(_refocus);
+        _landsAt = layout.landsAt;
         final calm = AppMotion.reduceMotion(context) || widget.rearranging;
         final sway = calm ? null : _sway;
-        final pile = _pile(
-          layout,
-          scroll,
-          sway: sway,
-          focus: calm || _revealing ? null : _focused,
+        final pile = AnimatedBuilder(
+          animation: _squash,
+          builder: (context, child) => Transform(
+            transform: Matrix4.diagonal3Values(1, 1 + _squash.value, 1),
+            origin: Offset(0, layout.floor),
+            child: child,
+          ),
+          child: _pile(
+            layout,
+            scroll,
+            sway: sway,
+            focus: calm || _revealing ? null : _focused,
+          ),
         );
         return Stack(
           children: [
@@ -594,18 +614,25 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
               Positioned.fill(
                 child: _floorLayer(layout, scroll, constraints.biggest),
               ),
-            if (sway == null)
-              pile
-            else
-              GestureDetector(
-                onHorizontalDragStart: _grab,
-                onHorizontalDragUpdate: _drag,
-                onHorizontalDragEnd: _release,
-                onHorizontalDragCancel: _cancel,
-                child: pile,
-              ),
+            GestureDetector(
+              onHorizontalDragStart: sway == null ? null : _grab,
+              onHorizontalDragUpdate: sway == null ? null : _drag,
+              onHorizontalDragEnd: sway == null ? null : _release,
+              onHorizontalDragCancel: sway == null ? null : _cancel,
+              child: pile,
+            ),
             if (!widget.rearranging)
-              Positioned.fill(
+              ListenableBuilder(
+                listenable: scroll,
+                builder: (context, child) => Positioned(
+                  left: 0,
+                  right: 0,
+                  top: layout.lineAt(_offsetOf(scroll, layout)),
+                  child: FractionalTranslation(
+                    translation: const Offset(0, -0.5),
+                    child: child,
+                  ),
+                ),
                 child: SplashChrome(
                   child: FocusLabel(
                     focus: _focused,
@@ -620,6 +647,44 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     );
   }
 
+  static double _offsetOf(ScrollController scroll, PileLayout layout) =>
+      scroll.hasClients ? scroll.offset : layout.restingOffset;
+
+  void _hitFloor(double velocity) {
+    if (!mounted || velocity < AppMotion.floorShakeMinVelocity) return;
+    final strength = (velocity / AppMotion.floorShakeFullVelocity).clamp(
+      0.0,
+      1.0,
+    );
+    final haptics = Haptics.of(context);
+    (switch ((strength * 3).ceil()) {
+      <= 1 => haptics.light(),
+      2 => haptics.medium(),
+      _ => haptics.heavy(),
+    }).ignore();
+    final rows = _rows;
+    if (AppMotion.reduceMotion(context) || widget.rearranging || rows.isEmpty) {
+      return;
+    }
+    final bottom = rows.length - 1;
+    final side = SpineRestPose.of(rows[bottom].book.id).rotation < 0 ? -1 : 1;
+    _sway.nudge(
+      row: bottom,
+      impulse: side * strength * AppMotion.floorShakeImpulse,
+    );
+    _squash.animateWith(
+      SpringSimulation(
+        AppMotion.springBouncy,
+        _squash.value,
+        0,
+        -AppMotion.impulseForPeak(
+          AppMotion.springBouncy,
+          AppMotion.floorSquashPeak * strength,
+        ),
+      ),
+    );
+  }
+
   double get _baseLength =>
       SpineMetrics.baseLengthFor(MediaQuery.sizeOf(context).width);
 
@@ -628,8 +693,8 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     return ListenableBuilder(
       listenable: scroll,
       builder: (context, _) {
-        final offset = scroll.hasClients ? scroll.offset : layout.restingOffset;
-        final floorTop = layout.top + layout.pileExtent - offset;
+        final offset = _offsetOf(scroll, layout);
+        final floorTop = layout.screenY(layout.top + layout.pileExtent, offset);
         final spilled = {for (final book in widget.spilled) book.id: book};
         return Stack(
           children: [
@@ -698,11 +763,18 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     return CustomScrollView(
       key: PileView.scrollKey,
       controller: scroll,
+      physics: _physics,
       hitTestBehavior: widget.floor.isEmpty && widget.spilled.isEmpty
           ? HitTestBehavior.opaque
           : HitTestBehavior.translucent,
       slivers: [
-        SliverToBoxAdapter(child: SizedBox(height: layout.top)),
+        SliverToBoxAdapter(
+          child: ListenableBuilder(
+            listenable: scroll,
+            builder: (context, _) =>
+                SizedBox(height: layout.topSpace(_offsetOf(scroll, layout))),
+          ),
+        ),
         if (widget.rearranging)
           SliverReorderableList(
             itemCount: rows.length,
@@ -790,7 +862,13 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
             ],
           ),
         ),
-        SliverToBoxAdapter(child: SizedBox(height: layout.bottom)),
+        SliverToBoxAdapter(
+          child: ListenableBuilder(
+            listenable: scroll,
+            builder: (context, _) =>
+                SizedBox(height: layout.bottomSpace(_offsetOf(scroll, layout))),
+          ),
+        ),
       ],
     );
   }

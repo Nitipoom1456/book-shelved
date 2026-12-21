@@ -30,20 +30,45 @@ class PileLayout {
 
   double get top => math.max(_restingTop, _reach);
 
-  double get bottom => math.max(bottomInset, _reach - AppSizes.hairline);
+  double get floor => viewport - bottomInset - AppSizes.hairline;
+
+  double get lineStart =>
+      top > _reach && extents.isNotEmpty ? top + extents.first / 2 : line;
+
+  double get landsAt => math.max(0, top + pileExtent - floor);
+
+  double get travel =>
+      extents.isEmpty ? 0 : math.max(0, floor - extents.last / 2 - lineStart);
 
   double get restingOffset => top - _restingTop;
 
-  double get contentExtent => top + pileExtent + AppSizes.hairline + bottom;
+  double get contentExtent =>
+      math.max(viewport, top + pileExtent + AppSizes.hairline + bottomInset) +
+      travel;
+
+  double pin(double offset) => (offset - landsAt).clamp(0, travel);
+
+  double topSpace(double offset) => top + pin(offset);
+
+  double bottomSpace(double offset) =>
+      contentExtent - top - pileExtent - AppSizes.hairline - pin(offset);
+
+  double lineAt(double offset) => lineStart + pin(offset);
+
+  double screenY(double pileY, double offset) => pileY - offset + pin(offset);
+
+  double pileY(double screenY, double offset) => screenY + offset - pin(offset);
+
+  double offsetFor(double pileY) => pileY - lineStart;
 
   double rowTop(int row) =>
       top + extents.take(row).fold(0.0, (total, extent) => total + extent);
 
-  int rowAt(double contentY) {
+  int rowAt(double pileY) {
     var end = top;
     for (final (row, extent) in extents.indexed) {
       end += extent;
-      if (contentY < end) return row;
+      if (pileY < end) return row;
     }
     return math.max(0, extents.length - 1);
   }
@@ -55,7 +80,7 @@ class PileLayout {
   }) {
     if (extents.isEmpty) return null;
     final canFocus = focusable ?? (_) => true;
-    final at = offset + line;
+    final at = offset + lineStart;
     if (current != null && current < extents.length && canFocus(current)) {
       final start = rowTop(current);
       const slack = AppMotion.focusHysteresis;

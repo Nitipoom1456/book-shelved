@@ -6,25 +6,41 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ThemeBackdrop extends StatelessWidget {
-  const new({super.key, this.painter, this.still = false, this.safeTop = 0});
+  const new({
+    super.key,
+    this.painter,
+    this.still = false,
+    this.safeTop = 0,
+    this.floorInset,
+  });
 
   final BackgroundPainter? painter;
   final bool still;
   final double safeTop;
+  final double? floorInset;
 
   @override
   Widget build(BuildContext context) {
-    final backdrop = _Backdrop(painter: painter, safeTop: safeTop);
+    final backdrop = _Backdrop(
+      painter: painter,
+      safeTop: safeTop,
+      floorInset: floorInset,
+    );
     if (ThemeClock.maybeOf(context) != null) return backdrop;
     return ThemeClock(painter: painter, still: still, child: backdrop);
   }
 }
 
 class _Backdrop extends StatelessWidget {
-  const new({required this.painter, required this.safeTop});
+  const new({
+    required this.painter,
+    required this.safeTop,
+    required this.floorInset,
+  });
 
   final BackgroundPainter? painter;
   final double safeTop;
+  final double? floorInset;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +52,7 @@ class _Backdrop extends StatelessWidget {
           AppColors.of(context),
           time.seconds,
           safeTop,
+          floorInset,
           time.ready,
         ),
         child: const SizedBox.expand(),
@@ -45,19 +62,33 @@ class _Backdrop extends StatelessWidget {
 }
 
 class _BackdropPainter extends CustomPainter {
-  new(this.background, this.colors, this.seconds, this.safeTop, this.ready)
-    : super(repaint: seconds);
+  new(
+    this.background,
+    this.colors,
+    this.seconds,
+    this.safeTop,
+    this.floorInset,
+    this.ready,
+  ) : super(repaint: seconds);
 
   final BackgroundPainter background;
   final AppColors colors;
   final ValueListenable<double> seconds;
   final double safeTop;
+  final double? floorInset;
   final int ready;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
-    background.paint(canvas, size, colors, seconds.value, safeTop: safeTop);
+    background.paint(
+      canvas,
+      size,
+      colors,
+      seconds.value,
+      safeTop: safeTop,
+      floorInset: floorInset,
+    );
   }
 
   @override
@@ -65,5 +96,6 @@ class _BackdropPainter extends CustomPainter {
       oldDelegate.background != background ||
       oldDelegate.colors != colors ||
       oldDelegate.safeTop != safeTop ||
+      oldDelegate.floorInset != floorInset ||
       oldDelegate.ready != ready;
 }

@@ -17,6 +17,7 @@ abstract base class BackgroundPainter {
     AppColors colors,
     double seconds, {
     double safeTop = 0,
+    double? floorInset,
   });
 
   List<Color> tones(AppColors colors);
@@ -35,6 +36,7 @@ final class PaperBackground extends BackgroundPainter {
     AppColors colors,
     double seconds, {
     double safeTop = 0,
+    double? floorInset,
   }) => canvas.drawColor(colors.bgCanvas, BlendMode.src);
 
   @override

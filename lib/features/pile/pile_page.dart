@@ -345,6 +345,7 @@ class _PileScreenState extends State<_PileScreen>
               Positioned.fill(
                 child: ThemeBackdrop(
                   safeTop: MediaQuery.paddingOf(context).top,
+                  floorInset: PileAddButton.floorInset(context),
                 ),
               ),
               if (reveal == null)
@@ -639,8 +640,7 @@ class _Arrangement extends StatelessWidget {
     final cubit = context.read<PileCubit>();
     final spacing = AppSpacing.of(context);
     final reduced = AppMotion.reduceMotion(context);
-    final bottomInset =
-        MediaQuery.paddingOf(context).bottom + spacing.xxxl + spacing.xxl;
+    final bottomInset = PileAddButton.floorInset(context);
     void gather(String id) => _arrange(context, () => cubit.gather(id));
     return AnimatedSwitcher(
       duration: reduced ? AppMotion.arrangeReduced : Duration.zero,

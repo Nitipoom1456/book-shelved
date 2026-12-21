@@ -28,6 +28,10 @@ abstract final class AppMotion {
   static const wobbleLagPerRow = Duration(milliseconds: 12);
   static const wobbleMaxLag = Duration(milliseconds: 96);
   static const wobbleBaseAmplitude = 0.3;
+  static const floorShakeMinVelocity = 1500.0;
+  static const floorShakeFullVelocity = 6000.0;
+  static const floorShakeImpulse = 14.0;
+  static const floorSquashPeak = 0.025;
 
   static const Duration hero = emphasized;
   static const Curve heroCurve = emphasizedCurve;
