@@ -10,16 +10,18 @@ class PileLayout {
     required this.viewport,
     required this.bottomInset,
     required this.restingGap,
+    this.focusLine,
   });
 
   final List<double> extents;
   final double viewport;
   final double bottomInset;
   final double restingGap;
+  final double? focusLine;
 
   double get pileExtent => extents.fold(0, (total, extent) => total + extent);
 
-  double get line => viewport / 2;
+  double get line => focusLine ?? viewport / 2;
 
   double get _reach => line - SpineMetrics.minThickness / 2;
 

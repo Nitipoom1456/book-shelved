@@ -16,6 +16,7 @@ class BookSpine extends StatelessWidget {
     super.key,
     this.baseLength = SpineMetrics.baseLength,
     this.age = 0,
+    this.detailed = true,
   });
 
   static const dustSalt = 0xd057;
@@ -23,6 +24,7 @@ class BookSpine extends StatelessWidget {
   final Book book;
   final double baseLength;
   final double age;
+  final bool detailed;
 
   static Object heroTag(String bookId) => 'book-spine/$bookId';
 
@@ -51,6 +53,7 @@ class BookSpine extends StatelessWidget {
     Book book, {
     double age = 0,
     double? ghost,
+    bool detailed = true,
   }) {
     final colors = AppColors.of(context);
     return BoundSpinePainter(
@@ -59,7 +62,7 @@ class BookSpine extends StatelessWidget {
       radius: AppRadii.of(context).xs,
       age: age,
       pageAged: colors.spinePageAged,
-      dust: colors.spineDust,
+      dust: detailed ? colors.spineDust : null,
       dustSeed: StableSeed.hash(book.id, salt: dustSalt),
       ghost: ghost ?? ghostOf(book),
     );
@@ -79,11 +82,19 @@ class BookSpine extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(radius),
-            boxShadow: _fade(AppElevation.of(context).low, 1 - ghost),
+            boxShadow: detailed
+                ? _fade(AppElevation.of(context).low, 1 - ghost)
+                : null,
           ),
           child: CustomPaint(
             size: SpineMetrics.size(book, baseLength: baseLength),
-            painter: painterFor(context, book, age: age, ghost: ghost),
+            painter: painterFor(
+              context,
+              book,
+              age: age,
+              ghost: ghost,
+              detailed: detailed,
+            ),
           ),
         ),
       ),

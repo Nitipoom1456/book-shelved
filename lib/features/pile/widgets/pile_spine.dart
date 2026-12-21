@@ -32,6 +32,7 @@ class PileSpine extends StatefulWidget {
     this.onTap,
     this.liftable = true,
     this.decor,
+    this.detailed = true,
   });
 
   final Book book;
@@ -45,6 +46,7 @@ class PileSpine extends StatefulWidget {
   final VoidCallback? onTap;
   final bool liftable;
   final Widget? decor;
+  final bool detailed;
 
   @override
   State<PileSpine> createState() => _PileSpineState();
@@ -105,6 +107,7 @@ class _PileSpineState extends State<PileSpine> {
       book: book,
       baseLength: widget.baseLength,
       age: widget.age,
+      detailed: widget.detailed,
     );
     final face = decor == null
         ? bare
