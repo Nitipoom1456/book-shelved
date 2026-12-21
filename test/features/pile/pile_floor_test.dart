@@ -170,7 +170,7 @@ void main() {
       expect(shake.squashed, isTrue);
       expect(shake.upper, greaterThan(1));
       expect(shake.upper, greaterThan(shake.lower));
-    });
+    }, variant: TargetPlatformVariant.mobile());
 
     testWidgets('stops the pile on the floor', (tester) async {
       await pumpPilePage(tester, deps, pile: pileBooks(30));
@@ -187,7 +187,7 @@ void main() {
         moreOrLessEquals(16, epsilon: 0.01),
       );
       expect(position.pixels, lessThan(position.maxScrollExtent));
-    });
+    }, variant: TargetPlatformVariant.mobile());
 
     testWidgets('only rings the haptic with reduce motion', (tester) async {
       await pumpPilePage(
@@ -250,7 +250,7 @@ void main() {
 
     expect(impacts(), 0);
     expect(shake.squashed, isFalse);
-  });
+  }, variant: TargetPlatformVariant.mobile());
 
   testWidgets('past the floor the line moves down to the bottom book', (
     tester,
