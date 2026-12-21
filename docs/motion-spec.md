@@ -327,8 +327,8 @@ The pile stands on a floor 16 px above the top edge of the add button (YEY-79): 
 | Property | Value |
 | -- | -- |
 | Landing | a fling down that would carry the pile past the floor stops there: the pile lands and the fling ends. Scrolling on from the floor moves the focus line down (moment 2). |
-| Trigger | the speed at the moment the pile lands. Below 1500 px/s nothing happens, so a slow arrival is calm. A drag that pushes the pile onto the floor never shakes it, nor does the camera, nor a fling up to the top. |
-| Strength | `clamp(speed / 6000 px/s, 0, 1)` |
+| Trigger | the speed at the moment the pile lands. Below 1000 px/s nothing happens, so a slow arrival is calm. A drag that pushes the pile onto the floor never shakes it, nor does the camera, nor a fling up to the top. |
+| Strength | `clamp(speed / 4000 px/s, 0, 1)`. Tuned on the emulator, where an 850 px swipe lands at about 900 px/s over 200 ms, 1600 over 150 ms, 2800 over 100 ms and 3800 over 80 ms. |
 | Sway | a `springWobble` impulse of `strength × 14 /s` on the pile sway from the bottom row, toward the side the bottom book leans. Upper books sway more (moment 1, Height). |
 | Squash | the pile squashes toward the floor line and springs back with `springBouncy`, peaking at `strength × 2.5 %` of its height |
 | Haptic | by strength: up to ⅓ `Haptics.light`, up to ⅔ `Haptics.medium`, above `Haptics.heavy` |

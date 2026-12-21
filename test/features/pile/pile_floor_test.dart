@@ -227,7 +227,7 @@ void main() {
     await tester.fling(
       find.byKey(PileView.scrollKey),
       const Offset(0, -100),
-      1400,
+      800,
     );
     final shake = await _watch(tester);
 
