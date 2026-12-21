@@ -158,7 +158,7 @@ Background colors:
 | Dusk | three soft glows drifting over `bg/canvas` (fragment shader `shaders/dusk.frag`) | rose `#C96A7A`, amber `#E0A35A`, teal `#3E7F8C`, each at 20–25 % |
 | Rain | 90 streaks falling down a window, `bg/canvas` to `#1B262E` from top to bottom | streaks `#CFE0EA` at 6–20 % |
 | Cozy Library | a lamp glow from the top left and 40 dust motes rising | glow `#F2B66B` at 22 %, motes `#F6D9A8` at 15–45 % |
-| Christmas | a red sky (radial, centre at 50 % across and 78 % down, 120 % wide and 75 % tall), 9 bokeh glows, 110 snowflakes in three sizes (radius 1.5, 2.4 and 3–4 with a soft halo), two big six-armed snowflakes in a snowbank 116 px tall, and a string of 15 bulbs in three swags hung 4 px below the top safe area. Sizes are for a 390 px wide screen and scale with width. Snow and lights never enter the top safe area. | sky `#C8102E`, `#A00E24`, `#8E0E1F` to `bg/canvas`; bokeh `#FFD7A8`, `#F7A6A0` at 11–20 %; snow `#FFFFFF`, shade `#DCE4EE`, snowbank `#F7F9FC`; wire `#2B1A12`; bulbs `#FFD36E`, `#FFF4D6`, `#7BD389`, `#9AD8FF`, twinkling over 2.4 s out of step |
+| Christmas | a red sky (radial, centre at 50 % across and 78 % down, 120 % wide and 75 % tall), 9 bokeh glows, 110 snowflakes in three sizes (radius 1.5, 2.4 and 3–4 with a soft halo), two big six-armed snowflakes in a snowbank whose ridge meets the pile floor (the floor line sits 14 px below the bank's top; 116 px tall where no floor is given, as in previews), and a string of 15 bulbs in three swags hung 4 px below the top safe area. Sizes are for a 390 px wide screen and scale with width. Snow and lights never enter the top safe area. | sky `#C8102E`, `#A00E24`, `#8E0E1F` to `bg/canvas`; bokeh `#FFD7A8`, `#F7A6A0` at 11–20 %; snow `#FFFFFF`, shade `#DCE4EE`, snowbank `#F7F9FC`; wire `#2B1A12`; bulbs `#FFD36E`, `#FFF4D6`, `#7BD389`, `#9AD8FF`, twinkling over 2.4 s out of step |
 
 Christmas also dresses the pile page (YEY-78, motion in `docs/motion-spec.md` moment 16). Sizes are in logical px.
 
@@ -227,6 +227,7 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/focus-label-max-width` | 220 | widest the focus line label gets; the title wraps to 2 lines, then ellipsis |
 | `size/pile-action-min-width` | 72 | narrowest a pile action button gets; below 4 of these the bar folds into one "Arrange" menu button |
 | `size/pile-action-bar-height` | 56 | the glass pile action bar; the pile starts this much (plus `spacing/sm`) lower |
+| `size/add-button-height` | 40 | the visible add button (Material 3 filled button); the pile floor sits `spacing/lg` above its top edge |
 | `size/splash-mark` | 216 | the logo mark on the splash, centred on the whole screen (not the safe area). The native splash uses the same size: 216 pt on iOS, 216 dp on Android, and a 288 dp Android 12 icon with the mark in its 192 dp circle |
 | `size/gong-ring-stroke` | 2 | stroke of the rings around the cover when the gong rings |
 | `size/glass-icon-button` | 44 | round glass icon button, such as Settings in the pile header |

@@ -35,6 +35,7 @@ final class DuskBackground extends BackgroundPainter {
     AppColors colors,
     double seconds, {
     double safeTop = 0,
+    double? floorInset,
   }) {
     final rect = Offset.zero & size;
     final program = _program;
@@ -85,6 +86,7 @@ final class RainBackground extends BackgroundPainter {
     AppColors colors,
     double seconds, {
     double safeTop = 0,
+    double? floorInset,
   }) {
     final rect = Offset.zero & size;
     canvas.drawRect(
@@ -132,6 +134,7 @@ final class CozyLibraryBackground extends BackgroundPainter {
     AppColors colors,
     double seconds, {
     double safeTop = 0,
+    double? floorInset,
   }) {
     final rect = Offset.zero & size;
     canvas

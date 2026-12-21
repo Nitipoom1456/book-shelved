@@ -25,11 +25,17 @@ void main() {
       expect(layout.restingOffset, 0);
     });
 
-    test('can scroll until its bottom spine reaches the line', () {
+    test('stays on the floor while the scroll moves the line down it', () {
       final maxOffset = layout.contentExtent - _viewport;
-      final line = maxOffset + layout.line;
+      final floorTop = layout.top + layout.pileExtent;
 
-      expect(layout.rowAt(line), 2);
+      expect(maxOffset, 90 - 40 / 2 - 20 / 2);
+      for (final offset in [0.0, maxOffset / 2, maxOffset]) {
+        expect(layout.screenY(floorTop, offset), layout.floor);
+      }
+      expect(layout.focusedRow(offset: 0), 0);
+      expect(layout.focusedRow(offset: maxOffset), 2);
+      expect(layout.lineAt(maxOffset), layout.floor - 40 / 2);
     });
   });
 
@@ -46,10 +52,38 @@ void main() {
       expect(layout.top - layout.restingOffset, _gap);
     });
 
-    test('leaves room below it so the bottom spine can reach the line', () {
-      final maxOffset = layout.contentExtent - _viewport;
+    test(
+      'lands on the floor, then the line moves down to the bottom spine',
+      () {
+        final maxOffset = layout.contentExtent - _viewport;
+        final floorTop = layout.top + layout.pileExtent;
 
-      expect(layout.focusedRow(offset: maxOffset), 39);
+        expect(layout.screenY(floorTop, layout.landsAt), layout.floor);
+        expect(layout.lineAt(layout.landsAt), layout.line);
+        expect(layout.screenY(floorTop, maxOffset), layout.floor);
+        expect(layout.lineAt(maxOffset), layout.floor - 30 / 2);
+        expect(layout.focusedRow(offset: maxOffset), 39);
+      },
+    );
+
+    test('keeps the content the same length while the pile is pinned', () {
+      final maxOffset = layout.contentExtent - _viewport;
+      for (final offset in [0.0, layout.landsAt, maxOffset - 7, maxOffset]) {
+        expect(
+          layout.topSpace(offset) +
+              layout.pileExtent +
+              AppSizes.hairline +
+              layout.bottomSpace(offset),
+          layout.contentExtent,
+        );
+      }
+    });
+
+    test('offsetFor puts a pile position on the line', () {
+      final middle = layout.rowTop(20) + 15;
+      final offset = layout.offsetFor(middle);
+
+      expect(layout.screenY(middle, offset), layout.lineAt(offset));
     });
 
     test('rowTop is where a row starts in the scroll content', () {

@@ -71,11 +71,11 @@ In code: `PileSway` (`lib/features/pile/pile_sway.dart`) and `AppMotion.wobble*`
 
 | Property | Value |
 | -- | -- |
-| Line | horizontal, at 50 % of the pile viewport height. Never drawn. |
+| Line | horizontal, at 50 % of the pile viewport height. Never drawn. It leaves the middle only near the floor (Reach). |
 | Focused spine | the spine whose vertical bounds contain the line. Hysteresis 4 px so a spine on the line does not flicker. When the line is above or below the pile (a short pile), the nearest spine is focused, so even one book gets a label. A gap closing behind a book that left is never focused. |
-| Reach | the scroll view has room above and below the pile so every spine, the top and the bottom one included, can be scrolled onto the line. The screen still opens with the top of the pile just under the desk (`spacing/xl` below the viewport top); scrolling up brings the top spine down to the line. A short pile still rests on the floor and can be lifted until its bottom spine reaches the line. |
+| Reach | every spine, the top and the bottom one included, can be put on the line. Above the pile the scroll view has room, so scrolling up brings the top spine down to the middle. The screen still opens with the top of the pile just under the desk (`spacing/xl` below the viewport top). Below, the scroll ends when the pile stands on the floor (moment 17), so the line comes to the books instead: once the pile is on the floor, the last stretch of scrolling holds the pile still and moves the line down until it sits on the bottom spine. A short pile always stands on the floor; scrolling moves the line from its top spine to its bottom one. |
 | Grow | scale 1.0 → 1.06 around the spine center, `springSnappy`. The spine that loses focus scales back with the same spring. |
-| Label place | one glass label for the whole pile, vertically centered on the line, right-aligned to the screen margin, at most `size/focus-label-max-width` wide. Spines take most of the screen width, so the label floats over the right end of the spine rather than beside it. It ignores touches, so the spine under it still takes taps and drags. |
+| Label place | one glass label for the whole pile, vertically centered on the line (it follows the line down near the floor), right-aligned to the screen margin, at most `size/focus-label-max-width` wide. Spines take most of the screen width, so the label floats over the right end of the spine rather than beside it. It ignores touches, so the spine under it still takes taps and drags. |
 | Label in | opacity 0 → 1 and x +8 → 0 px, `quick`, `enter` |
 | Label out | opacity 1 → 0, `instant`, `exit`. No slide. |
 | Label content | title (Heading/Book title, max 2 lines, then ellipsis) + "ดอง N วัน" · author (Body/Secondary, 1 line, then ellipsis). The days come first so a long author name never cuts them off. |
@@ -319,6 +319,22 @@ The Christmas theme dresses the pile page (YEY-78). Every piece runs on the them
 | Smash | the scattered books are bare. The decorations come back when the pile reforms, each with its book as it lands, and the top cap starts again. |
 
 In code: `ChristmasLayer` (one repaint boundary on the theme clock), `SnowCapTimeline`, `ChristmasTreeRow`, `ChristmasSanta` in `core/design_system/themes/christmas/`.
+
+### 17. The floor: the pile lands above the add button and shakes on a hard landing
+
+The pile stands on a floor 16 px above the top edge of the add button (YEY-79): `bottom safe area + 16 (FAB margin) + 4 (half the padding the 48 px tap target adds) + 40 (size/add-button-height) + spacing/lg`. The theme ground starts from the same line, so the Christmas snowbank's ridge meets the bottom book (`floorInset` on `BackgroundPainter.paint`). Scattered books after Smash and books over the cap lie on the same floor.
+
+| Property | Value |
+| -- | -- |
+| Landing | a fling down that would carry the pile past the floor stops there: the pile lands and the fling ends. Scrolling on from the floor moves the focus line down (moment 2). |
+| Trigger | the speed at the moment the pile lands. Below 1000 px/s nothing happens, so a slow arrival is calm. A drag that pushes the pile onto the floor never shakes it, nor does the camera, nor a fling up to the top. |
+| Strength | `clamp(speed / 4000 px/s, 0, 1)`. Tuned on the emulator, where an 850 px swipe lands at about 900 px/s over 200 ms, 1600 over 150 ms, 2800 over 100 ms and 3800 over 80 ms. |
+| Sway | a `springWobble` impulse of `strength × 14 /s` on the pile sway from the bottom row, toward the side the bottom book leans. Upper books sway more (moment 1, Height). |
+| Squash | the pile squashes toward the floor line and springs back with `springBouncy`, peaking at `strength × 2.5 %` of its height |
+| Haptic | by strength: up to ⅓ `Haptics.light`, up to ⅔ `Haptics.medium`, above `Haptics.heavy` |
+| Reduce motion, Re-arrange | the haptic only |
+
+In code: `PileFloorPhysics` (stops the fling and reports its speed), `PileLayout` (`floor`, `landsAt`, `travel`, `lineAt`), `PileAddButton.floorInset`, `AppMotion.floorShake*` and `floorSquashPeak`.
 
 ## Checking motion in code
 
