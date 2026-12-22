@@ -194,6 +194,10 @@ class AppColors extends ThemeExtension<AppColors> {
         textSecondary: _ink200,
       );
 
+  static const wrappedWashLight = 0.75;
+  static const wrappedWashDark = 0.45;
+  static const wrappedTrack = 0.25;
+
   static AppColors of(BuildContext context) =>
       Theme.of(context).extension<AppColors>()!;
 

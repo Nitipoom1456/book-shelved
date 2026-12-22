@@ -101,8 +101,8 @@ void main() {
 
   group('WrappedSeason', () {
     test('opens in December only', () {
-      expect(WrappedSeason(now: december, forced: false).openYear, 2026);
-      expect(WrappedSeason(now: november, forced: false).openYear, isNull);
+      expect(WrappedSeason(now: december).openYear, 2026);
+      expect(WrappedSeason(now: november).openYear, isNull);
     });
 
     test('the flag opens it in any month', () {

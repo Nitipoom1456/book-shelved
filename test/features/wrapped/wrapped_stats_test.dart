@@ -56,8 +56,8 @@ void main() {
   test('the slides come in the board order', () {
     final stats = WrappedStats.of(2026, [
       wrappedBook(
-        added: DateTime(2026, 1),
-        bought: DateTime(2026, 1),
+        added: DateTime(2026),
+        bought: DateTime(2026),
         price: 300,
         authors: ['A'],
       ),
@@ -143,7 +143,7 @@ void main() {
     test('sums the prices it knows and finds the oldest receipt', () {
       final stats = WrappedStats.of(2026, [
         wrappedBook(
-          added: DateTime(2026, 1),
+          added: DateTime(2026),
           bought: DateTime(2024, 6, 3),
           price: 350,
         ),
@@ -169,7 +169,7 @@ void main() {
 
     test('is skipped when no book in the pile has a price', () {
       expect(
-        stats([wrappedBook(added: DateTime(2026, 1))]).slides
+        stats([wrappedBook(added: DateTime(2026))]).slides
             .whereType<MoneyInPileSlide>(),
         isEmpty,
       );
@@ -212,8 +212,8 @@ void main() {
 
     test('counts the days it has waited', () {
       final waiting = wrappedBook(
-        added: DateTime(2026, 3, 1),
-        bought: DateTime(2026, 3, 1),
+        added: DateTime(2026, 3),
+        bought: DateTime(2026, 3),
         price: 500,
       );
 
@@ -224,7 +224,7 @@ void main() {
   group('longest read', () {
     test('counts calendar days from start to finish', () {
       final kitchen = wrappedBook(
-        added: DateTime(2026, 1),
+        added: DateTime(2026),
         status: BookStatus.finished,
         started: DateTime(2026, 10, 2, 22),
         finished: DateTime(2026, 12, 5, 7),
@@ -238,7 +238,7 @@ void main() {
 
     test('a book read in a day counts as one day', () {
       final quick = wrappedBook(
-        added: DateTime(2026, 1),
+        added: DateTime(2026),
         status: BookStatus.finished,
         started: DateTime(2026, 6, 1, 9),
         finished: DateTime(2026, 6, 1, 21),
@@ -252,13 +252,13 @@ void main() {
 
     test('on a tie, the one finished first wins', () {
       final first = wrappedBook(
-        added: DateTime(2026, 1),
+        added: DateTime(2026),
         status: BookStatus.finished,
         started: DateTime(2026, 2),
         finished: DateTime(2026, 2, 11),
       );
       final second = wrappedBook(
-        added: DateTime(2026, 1),
+        added: DateTime(2026),
         status: BookStatus.finished,
         started: DateTime(2026, 5),
         finished: DateTime(2026, 5, 11),
@@ -269,7 +269,7 @@ void main() {
 
     test('leaves out books given up on', () {
       final given = wrappedBook(
-        added: DateTime(2026, 1),
+        added: DateTime(2026),
         status: BookStatus.dnf,
         started: DateTime(2026, 2),
         finished: DateTime(2026, 9),
@@ -281,7 +281,7 @@ void main() {
 
   test('longest in the pile counts days since it became dong', () {
     final old = wrappedBook(
-      added: DateTime(2026, 1),
+      added: DateTime(2026),
       bought: DateTime(2024, 6, 3),
     );
 
@@ -293,7 +293,7 @@ void main() {
 
   group('top author', () {
     Book finishedBy(List<String> authors) => wrappedBook(
-      added: DateTime(2026, 1),
+      added: DateTime(2026),
       status: BookStatus.finished,
       authors: authors,
       started: DateTime(2026, 2),
@@ -339,14 +339,14 @@ void main() {
   group('gave up', () {
     test('lists this year’s gave-ups in the order they happened', () {
       final later = wrappedBook(
-        added: DateTime(2026, 1),
+        added: DateTime(2026),
         title: 'A Little Life',
         status: BookStatus.dnf,
         started: DateTime(2026, 2),
         finished: DateTime(2026, 8),
       );
       final earlier = wrappedBook(
-        added: DateTime(2026, 1),
+        added: DateTime(2026),
         title: 'Thinking, Fast and Slow',
         status: BookStatus.dnf,
         started: DateTime(2026, 2),
@@ -361,7 +361,7 @@ void main() {
 
     test('is skipped at zero', () {
       expect(
-        stats([wrappedBook(added: DateTime(2026, 1))]).slides
+        stats([wrappedBook(added: DateTime(2026))]).slides
             .whereType<GaveUpSlide>(),
         isEmpty,
       );
@@ -373,8 +373,8 @@ void main() {
       expect(
         slide<PileHeightSlide>(
           stats([
-            wrappedBook(added: DateTime(2026, 1), pages: 300),
-            wrappedBook(added: DateTime(2026, 2), pages: 300),
+            wrappedBook(added: DateTime(2026)),
+            wrappedBook(added: DateTime(2026, 2)),
           ]),
         ).centimeters,
         PileHeight.bookCentimeters(300) * 2,
@@ -393,13 +393,13 @@ void main() {
   group('finished vs added', () {
     test('leaves wishes out', () {
       final stats = WrappedStats.of(2026, [
-        wrappedBook(added: DateTime(2026, 1)),
-        wrappedBook(added: DateTime(2026, 1)),
+        wrappedBook(added: DateTime(2026)),
+        wrappedBook(added: DateTime(2026)),
         wrappedBook(added: DateTime(2026, 2), status: BookStatus.wish),
         wrappedBook(
-          added: DateTime(2025, 1),
+          added: DateTime(2025),
           status: BookStatus.finished,
-          started: DateTime(2026, 1),
+          started: DateTime(2026),
           finished: DateTime(2026, 2),
         ),
       ], december);
@@ -421,7 +421,7 @@ void main() {
     test('stops at now and starts on 1 January, local time', () {
       final stats = WrappedStats.of(2026, [
         wrappedBook(added: DateTime(2025, 12, 31, 23, 59)),
-        wrappedBook(added: DateTime(2026, 1, 1)),
+        wrappedBook(added: DateTime(2026)),
         wrappedBook(added: DateTime(2026, 12, 22, 9)),
       ], () => DateTime(2026, 12, 22, 8));
 
@@ -432,8 +432,8 @@ void main() {
   test('takes up to four cover colours from the year’s books', () {
     final stats = WrappedStats.of(2026, [
       for (final color in [1, 2, 2, 3, 4, 5])
-        wrappedBook(added: DateTime(2026, 1), spineColor: color),
-      wrappedBook(added: DateTime(2025, 1), spineColor: 9),
+        wrappedBook(added: DateTime(2026), spineColor: color),
+      wrappedBook(added: DateTime(2025), spineColor: 9),
     ], december);
 
     expect(stats.coverColors, [1, 2, 3, 4]);
@@ -445,11 +445,11 @@ void main() {
       wrappedBook(
         added: DateTime(2024, 5),
         status: BookStatus.finished,
-        started: DateTime(2026, 1),
+        started: DateTime(2026),
         finished: DateTime(2026, 2),
       ),
-      wrappedBook(added: DateTime(2027, 1)),
-      wrappedBook(added: DateTime(2025, 1), status: BookStatus.wish),
+      wrappedBook(added: DateTime(2027)),
+      wrappedBook(added: DateTime(2025), status: BookStatus.wish),
     ];
 
     expect(WrappedStats.years(books, december), const [
