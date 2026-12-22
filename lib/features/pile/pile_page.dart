@@ -722,7 +722,10 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
       (_) => _limitChanged(),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _land(context.read<PilesCubit>().state);
+      if (!mounted) return;
+      final piles = context.read<PilesCubit>().state;
+      _land(piles);
+      _seek(piles);
     });
   }
 
@@ -739,6 +742,17 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
     if (book == null || book.pileId != widget.pile.id) return;
     _cubit.justAdded(book.id, bought: piles.landingBought);
     context.read<PilesCubit>().landed();
+  }
+
+  void _seek(PilesState piles) {
+    final book = piles.sought;
+    if (book == null ||
+        book.status == BookStatus.reading ||
+        book.pileId != widget.pile.id) {
+      return;
+    }
+    _cubit.seek(book.id);
+    context.read<PilesCubit>().found();
   }
 
   void _loaded(PileState state) {
@@ -806,6 +820,10 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
           BlocListener<PilesCubit, PilesState>(
             listenWhen: (before, after) => before.landing != after.landing,
             listener: (_, piles) => _land(piles),
+          ),
+          BlocListener<PilesCubit, PilesState>(
+            listenWhen: (before, after) => before.sought != after.sought,
+            listener: (_, piles) => _seek(piles),
           ),
         ],
         child: PileFlightScope(
@@ -987,6 +1005,8 @@ class _Arrangement extends StatelessWidget {
               onSettled: (positions) => cubit.scattered(positions).ignore(),
               rearranging: state.rearranging,
               onGather: gather,
+              sought: state.sought,
+              onFound: cubit.found,
             )
           : PileView(
               key: ValueKey('stack/${state.arrangement}'),
@@ -1011,6 +1031,8 @@ class _Arrangement extends StatelessWidget {
               rearranging: state.rearranging,
               onMoved: cubit.moveInStack,
               onGather: gather,
+              sought: state.sought,
+              onFound: cubit.found,
             ),
     );
   }

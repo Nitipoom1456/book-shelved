@@ -3,7 +3,9 @@ import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/pile_queries.dart';
+import 'package:book_shelved/core/data/isbn.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/same_book.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
@@ -77,6 +79,30 @@ class DriftBookRepository implements BookRepository {
   }
 
   @override
+  Future<Book?> findDuplicate({
+    String? isbn,
+    String? title,
+    List<String> authors = const [],
+  }) async {
+    final wanted = normalizeIsbn(isbn);
+    final query = _database.select(_books);
+    if (wanted != null) {
+      query.where((b) => b.isbn.equals(wanted) | b.isbn.isNull());
+    }
+    final candidates = _toBooks(await query.get());
+    final same = [
+      for (final book in candidates)
+        if (wanted != null && book.isbn == wanted) book,
+    ];
+    if (same.isEmpty && title != null) {
+      same.addAll(
+        candidates.where((book) => SameBook.titled(book, title, authors)),
+      );
+    }
+    return (same..sort(SameBook.byRelevance)).firstOrNull;
+  }
+
+  @override
   Future<Book> addBook(NewBook book) async {
     final title = book.title.trim();
     if (title.isEmpty) {
@@ -104,7 +130,7 @@ class DriftBookRepository implements BookRepository {
               pageCount: Value(book.pageCount),
               coverUrl: Value(book.coverUrl),
               coverPath: Value(book.coverPath),
-              isbn: Value(book.isbn),
+              isbn: Value(normalizeIsbn(book.isbn)),
               googleBooksId: Value(book.googleBooksId),
               pricePaid: Value(bought ? book.pricePaid : null),
               purchasedAt: Value(bought ? book.purchasedAt?.toUtc() : null),
@@ -240,6 +266,38 @@ class DriftBookRepository implements BookRepository {
   }
 
   @override
+  Future<Book> readAgain(String bookId) {
+    return _database.transaction(() async {
+      final row = await _findRow(bookId);
+      if (row == null) throw BookNotFound(bookId);
+      final finishedAt = row.finishedAt;
+      if (row.status != BookStatus.finished || finishedAt == null) {
+        throw InvalidStatusTransition(row.status, BookStatus.dong);
+      }
+      final pile = (await _database.findPile(Pile.defaultId))!;
+      await _write(
+        bookId,
+        BooksCompanion(
+          status: const Value(BookStatus.dong),
+          pileId: Value(pile.id),
+          startedAt: const Value(null),
+          finishedAt: const Value(null),
+          sortOrder: Value(await _placementIn(pile)),
+          pastReads: Value([
+            ...row.pastReads,
+            BookRead(
+              startedAt: row.startedAt,
+              finishedAt: finishedAt,
+              returnedAt: _now(),
+            ),
+          ]),
+        ),
+      );
+      return (await getBook(bookId))!;
+    });
+  }
+
+  @override
   Future<void> deleteWish(String bookId) {
     return _database.transaction(() async {
       final row = await _findRow(bookId);
@@ -341,5 +399,6 @@ class DriftBookRepository implements BookRepository {
     notes: row.notes,
     spineColor: row.spineColor,
     sortOrder: row.sortOrder,
+    pastReads: row.pastReads,
   );
 }

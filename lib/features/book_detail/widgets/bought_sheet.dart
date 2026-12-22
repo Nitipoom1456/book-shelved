@@ -15,31 +15,42 @@ Future<Purchase?> showBoughtSheet(
   BuildContext context, {
   required List<Pile> piles,
   required DateTime today,
+  Purchase? initial,
 }) => showModalBottomSheet<Purchase>(
   context: context,
   isScrollControlled: true,
   backgroundColor: Colors.transparent,
-  builder: (_) => BoughtSheet(piles: piles, today: today),
+  builder: (_) => BoughtSheet(piles: piles, today: today, initial: initial),
 );
 
 class BoughtSheet extends StatefulWidget {
-  const new({required this.piles, required this.today, super.key});
+  const new({
+    required this.piles,
+    required this.today,
+    this.initial,
+    super.key,
+  });
 
   static const confirmKey = Key('bought-sheet-confirm');
 
   final List<Pile> piles;
   final DateTime today;
+  final Purchase? initial;
 
   @override
   State<BoughtSheet> createState() => _BoughtSheetState();
 }
 
 class _BoughtSheetState extends State<BoughtSheet> {
-  double? _price;
-  late DateTime _purchasedAt = DateUtils.dateOnly(widget.today);
-  late String _pileId = widget.piles.any((p) => p.id == Pile.defaultId)
-      ? Pile.defaultId
-      : widget.piles.first.id;
+  late double? _price = widget.initial?.price;
+  late DateTime _purchasedAt = DateUtils.dateOnly(
+    widget.initial?.purchasedAt ?? widget.today,
+  );
+  late String _pileId = [widget.initial?.pileId, Pile.defaultId].nonNulls
+      .firstWhere(
+        (id) => widget.piles.any((p) => p.id == id),
+        orElse: () => widget.piles.first.id,
+      );
 
   @override
   Widget build(BuildContext context) {

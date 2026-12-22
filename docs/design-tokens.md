@@ -266,6 +266,8 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/glass-icon-button` | 44 | round glass icon button, such as Settings in the pile header |
 | `size/theme-preview` | 88 × 120 | a theme tile in the Settings theme picker |
 | `size/selected-ring` | 2 | ring around the chosen theme tile |
+| `size/found-ring` | 3 | the `color/accent/pickle` ring around a spine that "Go to it" just found (motion-spec moment 23) |
+| `size/duplicate-cover` | 56 | cover on the "you already have this" sheet |
 | `size/pile-tab-max-width` | 150 | widest a pile tab gets in the header; a longer name ends in an ellipsis |
 | `size/pile-kind-mark` | 6 | the dot before a pile name: filled for a bought (dong) pile, a ring for a wanted (wish) pile |
 | `size/monthly-bar` | 12 tall | the pile-height bar on the monthly summary sheet, full width, `radius/full` |
@@ -330,7 +332,7 @@ Blur values are the design blur radius. In Flutter, `BoxShadow.blurRadius` takes
 | Title | never on the spine |
 | Ends | `radius/xs` |
 | Shadow | `elevation/low` at rest, so white covers and the page block still read against `color/bg/canvas`. `elevation/high` when lifted. |
-| Aging | grows with dong age (`purchasedAt`, else `addedAt`): clean for 30 days, fully aged at 2 years, eased out so it changes faster early. At full age: the cover fades 35 % toward `color/spine/page-block`, the page block becomes `color/spine/page-aged`, and 40 dust specks (radius 0.4–1 px, seeded by book id) sit in the top 3 px under a 1.5 px dust film at 60 % of `color/spine/dust`. Pile spines only. |
+| Aging | grows with dong age (`purchasedAt`, else `addedAt`; a re-read starts clean on the day it came back): clean for 30 days, fully aged at 2 years, eased out so it changes faster early. At full age: the cover fades 35 % toward `color/spine/page-block`, the page block becomes `color/spine/page-aged`, and 40 dust specks (radius 0.4–1 px, seeded by book id) sit in the top 3 px under a 1.5 px dust film at 60 % of `color/spine/dust`. Pile spines only. |
 | Ghost (wish) | a wish book, not bought yet, is a ghost: the whole spine at `spine/ghost-opacity` 45 %, no shadow, never aged, and a dashed outline inset by half its width. The outline is the cover color with its lightness held between 25 % and 60 %, so a white or black cover still shows; stroke `spine/ghost-outline` 1.5 px, dashes `spine/ghost-dash` 4 px with `spine/ghost-gap` 3 px. Same thickness, length and color as a bought spine. |
 | End face (turned) | when the pile turns (motion-spec moment 19), the end of the spine nearest you shows a slice of the book behind it: `spine/depth` = 0.35 × the spine's thickness deep, the aged page block colour, with a `spine/cover-board` = 2 px band of the faded cover colour along its top and bottom. A ghost spine's end face has the ghost's opacity. At 0° there is no end face and the spine is drawn exactly as before. |
 

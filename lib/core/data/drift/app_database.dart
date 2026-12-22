@@ -1,6 +1,7 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/drift/app_database.steps.dart';
 import 'package:book_shelved/core/data/drift/tables.dart';
+import 'package:book_shelved/core/data/isbn.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:drift/drift.dart';
 
@@ -14,7 +15,7 @@ class AppDatabase extends _$AppDatabase {
   static final String wishPileName = PileKind.wish.defaultPileName;
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   Set<TableInfo<Table, Object?>> get localOnlyTables => {pileScatter};
 
@@ -45,11 +46,31 @@ class AppDatabase extends _$AppDatabase {
           kind: PileKind.wish,
         );
       },
+      from2To3: (m, schema) async {
+        await m.addColumn(schema.books, schema.books.pastReads);
+        await _normalizeIsbns();
+        await m.createIndex(schema.booksIsbn);
+      },
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  Future<void> _normalizeIsbns() async {
+    final rows = await customSelect(
+      'SELECT id, isbn FROM books WHERE isbn IS NOT NULL',
+    ).get();
+    for (final row in rows) {
+      await customUpdate(
+        'UPDATE books SET isbn = ? WHERE id = ?',
+        variables: [
+          Variable<String>(normalizeIsbn(row.read<String>('isbn'))),
+          Variable.withString(row.read<String>('id')),
+        ],
+      );
+    }
+  }
 
   Future<void> _insertDefaultPile({
     required String id,

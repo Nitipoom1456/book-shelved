@@ -458,6 +458,21 @@ After the gong (moment 11) the book goes up on the finished shelf (YEY-85). Desi
 
 In code: `showFinishSheet` and `FinishSheet` (`lib/features/book_detail/widgets/finish_sheet.dart`), `ShelfFlight`, `ShelfFlightLayer`, `ShelfView`, `ShelfRowView` (`lib/features/shelf/`), `AppMotion.finishSheetDelay` and `AppMotion.shelf*`.
 
+### 23. Go to a book you already have
+
+Add book finds the book in a pile and the user taps "Go to it" (YEY-86). Design canvas frame: Duplicates.
+
+| Property | Value |
+| -- | -- |
+| Sheet | the duplicate sheet and Add book close with the standard sheet motion (moment 7). |
+| Page | another pile's page turns first, like a tap on its tab. A zoomed pile goes back to 1×. |
+| Scroll | the book moves to the focus line over `landingCamera` on `landingCameraCurve`, so the focus label shows how long it has waited. A book on the floor beside the pile scrolls the pile to the floor; a smashed pile moves its camera to fit every book. |
+| Ring | then a `size/found-ring` ring in `color/accent/pickle` pulses around the spine for `foundRing` = 1.2 s: `foundRingPulses` = 1.5 cosine waves, so it glows twice and ends invisible. Its bottom edge lies on the spine, because the next spine covers anything below. |
+| On the desk | nothing scrolls: the book's detail opens from its desk cover. |
+| Reduce motion | the pile jumps to the book and the ring shows for the same 1.2 s without pulsing. |
+
+In code: `PilesCubit.seek`, `PileCubit.seek`, `PileView`, `ScatterView`, `FoundRing` (`lib/features/pile/widgets/found_ring.dart`), `AppMotion.foundRing*`.
+
 ## Checking motion in code
 
 - Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.

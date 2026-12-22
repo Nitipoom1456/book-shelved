@@ -9,6 +9,10 @@ enum IsbnLookup { idle, lookingUp, failed }
 
 enum SaveStatus { idle, saving, saved, failed }
 
+enum AddBookOutcome { added, bought, goTo }
+
+typedef AddBookResult = ({Book book, AddBookOutcome outcome});
+
 double? parsePrice(String text) {
   final value = double.tryParse(text.replaceAll(',', '').trim());
   return value != null && value >= 0 ? value : null;
@@ -79,6 +83,8 @@ class AddBookState extends Equatable {
     this.coverAccessDenied,
     this.saveStatus = SaveStatus.idle,
     this.saved,
+    this.outcome = AddBookOutcome.added,
+    this.duplicate,
   });
 
   final AddBookStep step;
@@ -95,6 +101,8 @@ class AddBookState extends Equatable {
   final CoverPhotoSource? coverAccessDenied;
   final SaveStatus saveStatus;
   final Book? saved;
+  final AddBookOutcome outcome;
+  final Book? duplicate;
 
   List<Pile> get piles => [
     for (final pile in allPiles)
@@ -104,6 +112,11 @@ class AddBookState extends Equatable {
   Pile? get pile => allPiles.where((p) => p.id == pileId).firstOrNull;
 
   String? get pileName => pile?.name;
+
+  AddBookResult? get result => switch (saved) {
+    final book? => (book: book, outcome: outcome),
+    null => null,
+  };
 
   bool get bought => kind == PileKind.dong;
 
@@ -122,6 +135,8 @@ class AddBookState extends Equatable {
     CoverPhotoSource? Function()? coverAccessDenied,
     SaveStatus? saveStatus,
     Book? Function()? saved,
+    AddBookOutcome? outcome,
+    Book? Function()? duplicate,
   }) => AddBookState(
     step: step ?? this.step,
     draft: draft ?? this.draft,
@@ -139,6 +154,8 @@ class AddBookState extends Equatable {
         : coverAccessDenied(),
     saveStatus: saveStatus ?? this.saveStatus,
     saved: saved == null ? this.saved : saved(),
+    outcome: outcome ?? this.outcome,
+    duplicate: duplicate == null ? this.duplicate : duplicate(),
   );
 
   @override
@@ -157,5 +174,7 @@ class AddBookState extends Equatable {
     coverAccessDenied,
     saveStatus,
     saved,
+    outcome,
+    duplicate,
   ];
 }

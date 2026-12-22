@@ -619,6 +619,16 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<List<BookRead>, String>
+  pastReads = GeneratedColumn<String>(
+    'past_reads',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  ).withConverter<List<BookRead>>($BooksTable.$converterpastReads);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     title,
@@ -639,6 +649,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     notes,
     spineColor,
     sortOrder,
+    pastReads,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -854,6 +865,12 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       ),
+      pastReads: $BooksTable.$converterpastReads.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}past_reads'],
+        )!,
+      ),
     );
   }
 
@@ -866,6 +883,8 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
       const StringListConverter();
   static JsonTypeConverter2<BookStatus, String, String> $converterstatus =
       const EnumNameConverter<BookStatus>(BookStatus.values);
+  static TypeConverter<List<BookRead>, String> $converterpastReads =
+      const BookReadsConverter();
 }
 
 class BookRow extends DataClass implements Insertable<BookRow> {
@@ -888,6 +907,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
   final String? notes;
   final int? spineColor;
   final int? sortOrder;
+  final List<BookRead> pastReads;
   const BookRow({
     required this.id,
     required this.title,
@@ -908,6 +928,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     this.notes,
     this.spineColor,
     this.sortOrder,
+    required this.pastReads,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -965,6 +986,11 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     if (!nullToAbsent || sortOrder != null) {
       map['sort_order'] = Variable<int>(sortOrder);
     }
+    {
+      map['past_reads'] = Variable<String>(
+        $BooksTable.$converterpastReads.toSql(pastReads),
+      );
+    }
     return map;
   }
 
@@ -1013,6 +1039,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       sortOrder: sortOrder == null && nullToAbsent
           ? const Value.absent()
           : Value(sortOrder),
+      pastReads: Value(pastReads),
     );
   }
 
@@ -1043,6 +1070,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       notes: serializer.fromJson<String?>(json['notes']),
       spineColor: serializer.fromJson<int?>(json['spineColor']),
       sortOrder: serializer.fromJson<int?>(json['sortOrder']),
+      pastReads: serializer.fromJson<List<BookRead>>(json['pastReads']),
     );
   }
   @override
@@ -1070,6 +1098,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       'notes': serializer.toJson<String?>(notes),
       'spineColor': serializer.toJson<int?>(spineColor),
       'sortOrder': serializer.toJson<int?>(sortOrder),
+      'pastReads': serializer.toJson<List<BookRead>>(pastReads),
     };
   }
 
@@ -1093,6 +1122,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     Value<String?> notes = const Value.absent(),
     Value<int?> spineColor = const Value.absent(),
     Value<int?> sortOrder = const Value.absent(),
+    List<BookRead>? pastReads,
   }) => BookRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -1115,6 +1145,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     notes: notes.present ? notes.value : this.notes,
     spineColor: spineColor.present ? spineColor.value : this.spineColor,
     sortOrder: sortOrder.present ? sortOrder.value : this.sortOrder,
+    pastReads: pastReads ?? this.pastReads,
   );
   BookRow copyWithCompanion(BooksCompanion data) {
     return BookRow(
@@ -1145,6 +1176,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ? data.spineColor.value
           : this.spineColor,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      pastReads: data.pastReads.present ? data.pastReads.value : this.pastReads,
     );
   }
 
@@ -1169,7 +1201,8 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ..write('rating: $rating, ')
           ..write('notes: $notes, ')
           ..write('spineColor: $spineColor, ')
-          ..write('sortOrder: $sortOrder')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('pastReads: $pastReads')
           ..write(')'))
         .toString();
   }
@@ -1195,6 +1228,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     notes,
     spineColor,
     sortOrder,
+    pastReads,
   );
   @override
   bool operator ==(Object other) =>
@@ -1218,7 +1252,8 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           other.rating == this.rating &&
           other.notes == this.notes &&
           other.spineColor == this.spineColor &&
-          other.sortOrder == this.sortOrder);
+          other.sortOrder == this.sortOrder &&
+          other.pastReads == this.pastReads);
 }
 
 class BooksCompanion extends UpdateCompanion<BookRow> {
@@ -1241,6 +1276,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
   final Value<String?> notes;
   final Value<int?> spineColor;
   final Value<int?> sortOrder;
+  final Value<List<BookRead>> pastReads;
   final Value<int> rowid;
   const BooksCompanion({
     this.id = const Value.absent(),
@@ -1262,6 +1298,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.notes = const Value.absent(),
     this.spineColor = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.pastReads = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BooksCompanion.insert({
@@ -1284,6 +1321,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.notes = const Value.absent(),
     this.spineColor = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.pastReads = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -1311,6 +1349,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Expression<String>? notes,
     Expression<int>? spineColor,
     Expression<int>? sortOrder,
+    Expression<String>? pastReads,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1333,6 +1372,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       if (notes != null) 'notes': notes,
       if (spineColor != null) 'spine_color': spineColor,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (pastReads != null) 'past_reads': pastReads,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1357,6 +1397,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Value<String?>? notes,
     Value<int?>? spineColor,
     Value<int?>? sortOrder,
+    Value<List<BookRead>>? pastReads,
     Value<int>? rowid,
   }) {
     return BooksCompanion(
@@ -1379,6 +1420,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       notes: notes ?? this.notes,
       spineColor: spineColor ?? this.spineColor,
       sortOrder: sortOrder ?? this.sortOrder,
+      pastReads: pastReads ?? this.pastReads,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1447,6 +1489,11 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (pastReads.present) {
+      map['past_reads'] = Variable<String>(
+        $BooksTable.$converterpastReads.toSql(pastReads.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1475,6 +1522,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
           ..write('notes: $notes, ')
           ..write('spineColor: $spineColor, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('pastReads: $pastReads, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1842,6 +1890,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'books_pile_status_added_at',
     'CREATE INDEX books_pile_status_added_at ON books (pile_id, status, added_at)',
   );
+  late final Index booksIsbn = Index(
+    'books_isbn',
+    'CREATE INDEX books_isbn ON books (isbn)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1851,6 +1903,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     books,
     pileScatter,
     booksPileStatusAddedAt,
+    booksIsbn,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2303,6 +2356,7 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<String?> notes,
   Value<int?> spineColor,
   Value<int?> sortOrder,
+  Value<List<BookRead>> pastReads,
   Value<int> rowid,
 });
 typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
@@ -2325,6 +2379,7 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<String?> notes,
   Value<int?> spineColor,
   Value<int?> sortOrder,
+  Value<List<BookRead>> pastReads,
   Value<int> rowid,
 });
 
@@ -2466,6 +2521,12 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<BookRead>, List<BookRead>, String>
+  get pastReads => $composableBuilder(
+    column: $table.pastReads,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   $$PilesTableFilterComposer get pileId {
@@ -2616,6 +2677,11 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pastReads => $composableBuilder(
+    column: $table.pastReads,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PilesTableOrderingComposer get pileId {
     final $$PilesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -2710,6 +2776,9 @@ class $$BooksTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<BookRead>, String> get pastReads =>
+      $composableBuilder(column: $table.pastReads, builder: (column) => column);
 
   $$PilesTableAnnotationComposer get pileId {
     final $$PilesTableAnnotationComposer composer = $composerBuilder(
@@ -2807,6 +2876,7 @@ class $$BooksTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<int?> spineColor = const Value.absent(),
                 Value<int?> sortOrder = const Value.absent(),
+                Value<List<BookRead>> pastReads = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion(
                 id: id,
@@ -2828,6 +2898,7 @@ class $$BooksTableTableManager
                 notes: notes,
                 spineColor: spineColor,
                 sortOrder: sortOrder,
+                pastReads: pastReads,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2851,6 +2922,7 @@ class $$BooksTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<int?> spineColor = const Value.absent(),
                 Value<int?> sortOrder = const Value.absent(),
+                Value<List<BookRead>> pastReads = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion.insert(
                 id: id,
@@ -2872,6 +2944,7 @@ class $$BooksTableTableManager
                 notes: notes,
                 spineColor: spineColor,
                 sortOrder: sortOrder,
+                pastReads: pastReads,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

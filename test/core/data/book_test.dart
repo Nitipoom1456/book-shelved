@@ -10,6 +10,7 @@ Book _book(
   DateTime? startedAt,
   DateTime? finishedAt,
   int? sortOrder,
+  List<BookRead> pastReads = const [],
 }) => Book(
   id: id,
   title: id,
@@ -21,6 +22,7 @@ Book _book(
   startedAt: startedAt,
   finishedAt: finishedAt,
   sortOrder: sortOrder,
+  pastReads: pastReads,
 );
 
 void main() {
@@ -64,6 +66,29 @@ void main() {
       final pile = [first, second]..sort(Book.byDongAgeNewestFirst);
 
       expect(pile.map((b) => b.id), ['second', 'first']);
+    });
+
+    test('a time of day does not beat a book added later that day', () {
+      final undated = _book('undated', addedAt: DateTime(2026, 12, 22, 9));
+      final again = _book(
+        'again',
+        addedAt: DateTime(2024),
+        pastReads: [
+          BookRead(
+            finishedAt: DateTime(2025),
+            returnedAt: DateTime(2026, 12, 22, 11),
+          ),
+        ],
+      );
+      final bought = _book(
+        'bought',
+        addedAt: DateTime(2026, 12, 22, 10),
+        purchasedAt: DateTime(2026, 12, 22),
+      );
+
+      final pile = [undated, bought, again]..sort(Book.byDongAgeNewestFirst);
+
+      expect(pile.map((b) => b.id), ['again', 'bought', 'undated']);
     });
 
     test('is total, so equal dates still sort the same way every time', () {

@@ -20,7 +20,7 @@ Each property is checked on every reachable state.
 | Property | In plain words | Harm if broken |
 | --- | --- | --- |
 | `DeskLimit` | At most `deskCapacity` (3) books are `reading`. | The desk overflows and the 3-book rule is gone. |
-| `LegalTransitions` | A status only changes along `canTransitionTo`, plus add (`none`→`wish`/`dong`) and `deleteWish` (`wish`→`deleted`). | For example, a wish book reaches the desk, or a finished book comes back. |
+| `LegalTransitions` | A status only changes along `canTransitionTo`, plus add (`none`→`wish`/`dong`) , `deleteWish` (`wish`→`deleted`) and `readAgain` (`finished`→`dong`). | For example, a wish book reaches the desk, or a finished book comes back without `readAgain`. |
 | `KindMatchesPile` | A `wish` book is in the wish pile. Every other live status is in the dong pile. | A book shows up in the wrong pile kind. |
 | `ScatterOnlyStacked` | A saved Smash position (`pile_scatter` row) only exists for a book that is stacked in that pile. | A book that left the pile comes back at its old floor spot. |
 | `ReorderNeverRejected` | A `reorder` that `PileCubit` sends is never refused for listing the wrong books. | Shuffle or Re-arrange is silently lost: the screen shows the new order, then snaps back. |

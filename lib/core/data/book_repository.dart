@@ -15,6 +15,12 @@ abstract interface class BookRepository {
 
   Future<Book?> getBook(String id);
 
+  Future<Book?> findDuplicate({
+    String? isbn,
+    String? title,
+    List<String> authors = const [],
+  });
+
   Future<Book> addBook(NewBook book);
 
   Future<Book> changeStatus(String bookId, BookStatus status);
@@ -25,6 +31,8 @@ abstract interface class BookRepository {
     DateTime? purchasedAt,
     String? targetPileId,
   });
+
+  Future<Book> readAgain(String bookId);
 
   Future<void> deleteWish(String bookId);
 

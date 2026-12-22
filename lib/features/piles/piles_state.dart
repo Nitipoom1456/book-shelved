@@ -13,6 +13,7 @@ class PilesState extends Equatable {
     this.landing,
     this.landingBought = false,
     this.shelfShown = false,
+    this.sought,
   });
 
   final PilesStatus status;
@@ -22,6 +23,7 @@ class PilesState extends Equatable {
   final Book? landing;
   final bool landingBought;
   final bool shelfShown;
+  final Book? sought;
 
   Pile? get current {
     for (final pile in piles) {
@@ -53,6 +55,7 @@ class PilesState extends Equatable {
     Book? Function()? landing,
     bool? landingBought,
     bool? shelfShown,
+    Book? Function()? sought,
   }) => PilesState(
     status: status ?? this.status,
     piles: piles ?? this.piles,
@@ -61,6 +64,7 @@ class PilesState extends Equatable {
     landing: landing == null ? this.landing : landing(),
     landingBought: landingBought ?? this.landingBought,
     shelfShown: shelfShown ?? this.shelfShown,
+    sought: sought == null ? this.sought : sought(),
   );
 
   @override
@@ -72,5 +76,6 @@ class PilesState extends Equatable {
     landing,
     landingBought,
     shelfShown,
+    sought,
   ];
 }

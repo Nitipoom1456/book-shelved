@@ -36,6 +36,7 @@ Book _book({
   int? rating,
   String? notes,
   int? spineColor = 0xFF3F4A6B,
+  List<BookRead> pastReads = const [],
 }) => Book(
   id: 'dune',
   title: title,
@@ -52,6 +53,7 @@ Book _book({
   rating: rating,
   notes: notes,
   spineColor: spineColor,
+  pastReads: pastReads,
 );
 
 void main() {
@@ -126,6 +128,28 @@ void main() {
       expect(find.text('฿350'), findsOneWidget);
       expect(find.text('BOUGHT'), findsOneWidget);
       expect(find.byType(BookCover), findsOneWidget);
+    });
+
+    testWidgets('a book read before says how many times', (tester) async {
+      final once = [BookRead(finishedAt: DateTime(2025))];
+      await pumpDetail(tester, initial: _book(pastReads: once));
+      expect(
+        find.text('Frank Herbert · 412 pages · Read once'),
+        findsOneWidget,
+      );
+      await unmount(tester);
+
+      await pumpDetail(
+        tester,
+        initial: _book(
+          status: BookStatus.finished,
+          startedAt: DateTime(2026),
+          finishedAt: DateTime(2026, 2),
+          pastReads: once,
+        ),
+        locale: const Locale('th'),
+      );
+      expect(find.textContaining('อ่านแล้ว 2 รอบ'), findsOneWidget);
     });
 
     testWidgets('reads the big number as a sentence', (tester) async {
@@ -458,6 +482,42 @@ void main() {
       verify(() => deps.books.rate('dune', 5)).called(1);
       expect(deps.gong.plays, 1);
       expect(haptics, hasLength(1));
+    });
+
+    testWidgets('after a re-read the finish sheet starts from the old review', (
+      tester,
+    ) async {
+      final again = _book(
+        status: BookStatus.reading,
+        startedAt: DateTime(2026),
+        rating: 4,
+        notes: 'Sand',
+        pastReads: [BookRead(finishedAt: DateTime(2025))],
+      );
+      when(() => deps.books.changeStatus('dune', BookStatus.finished))
+          .thenAnswer(
+            (_) async => _book(
+              status: BookStatus.finished,
+              startedAt: DateTime(2026),
+              finishedAt: DateTime(2026, 2),
+              rating: 4,
+              notes: 'Sand',
+            ),
+          );
+      await pumpDetail(tester, initial: again);
+      await finishIt(tester);
+
+      expect(
+        find.descendant(
+          of: find.byType(FinishSheet),
+          matching: find.text('Sand'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(FinishSheet.shelveKey));
+      await tester.pumpAndSettle();
+      verifyNever(() => deps.books.rate(any(), any()));
+      verifyNever(() => deps.books.saveNotes(any(), any()));
     });
 
     testWidgets('the finish sheet rises after the gong', (tester) async {

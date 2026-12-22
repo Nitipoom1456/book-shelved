@@ -7,6 +7,7 @@ The `Pile it on` button opens the Add a book sheet. From there the user searches
 - `add-manual`: `Add manually` → Title (required), Author, Pages, ISBN, Price paid, Bought on, Pile → `Onto the pile`.
 - `add-search`: typing in `Title, author or ISBN` searches Google Books; a result opens the confirm step.
 - `add-scan`: `Scan ISBN` opens the camera barcode scanner.
+- `add-duplicate`: a book that is already in the library opens a sheet instead of being added: `Read it again?` (finished), `You already have this one` (pile or desk), `Bought it already?` (wish), `Give it another try?` (DNF). `Add another copy` adds a second row.
 - `add-title-required`: saving with an empty title shows `Give the book a title.`
 
 ## How to get to it (user POV)
@@ -24,6 +25,7 @@ Preconditions:
 - **Fill it in.** Run `$D type 'Title' 'Verify Book'` and `$D type 'Author' 'Verifier Bot'`. The labels show `[field] Title = Verify Book`.
 - **Save.** Run `$D hide-keyboard`, then `$D tap '^Onto the pile$'` and `$D wait '^Verify Book'`. The pile reads `20 books waiting`.
 - **Search.** Run `$D type 'Title, author or ISBN' 'Project Hail Mary'`, then wait for a result label.
+- **Duplicate.** Type a title from the seed by hand with its author, for example `Dune` and `Frank Herbert`, and save. `$D wait '^Add another copy$'` shows the sheet; `Go to it` closes it and rings the spine for 1.2 s. For a re-read, use a finished seed book: `Read again, onto the pile` drops it on the pile, and `$D db "select title, status, past_reads from books where past_reads != '[]';"` shows the finished read.
 - **Proof.** Before and after `shot`s, and `$D db "select title, authors, status, pile_id, purchased_at from books where title='Verify Book';"`, which should show `dong` in `main`.
 
 ## Gotchas

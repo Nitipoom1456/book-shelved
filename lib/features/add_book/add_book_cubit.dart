@@ -35,6 +35,9 @@ class AddBookCubit extends Cubit<AddBookState> {
   final SpineColorService _spineColors;
   late final StreamSubscription<List<Pile>> _pileSubscription;
 
+  bool _anotherCopy = false;
+  Future<void> Function()? _addAnyway;
+
   static final _isbnNoise = RegExp('[^0-9Xx]');
 
   static DateTime _dateOnly(DateTime time) =>
@@ -61,7 +64,110 @@ class AddBookCubit extends Cubit<AddBookState> {
     );
   }
 
-  void chooseResult(CatalogBook book) => emit(
+  Future<bool> _alreadyOwned({
+    required Future<void> Function() addAnyway,
+    String? isbn,
+    String? title,
+    List<String> authors = const [],
+  }) async {
+    if (_anotherCopy) return false;
+    final Book? owned;
+    try {
+      owned = await _books.findDuplicate(
+        isbn: isbn,
+        title: title,
+        authors: authors,
+      );
+    } on Exception {
+      return false;
+    }
+    if (owned == null) return false;
+    if (isClosed) return true;
+    _addAnyway = addAnyway;
+    emit(
+      state.copyWith(
+        duplicate: () => owned,
+        lookup: IsbnLookup.idle,
+        saveStatus: SaveStatus.idle,
+      ),
+    );
+    return true;
+  }
+
+  void keepDuplicate() {
+    _addAnyway = null;
+    emit(state.copyWith(duplicate: () => null));
+  }
+
+  Future<void> addAnotherCopy() async {
+    final addAnyway = _addAnyway;
+    _anotherCopy = true;
+    keepDuplicate();
+    await addAnyway?.call();
+  }
+
+  void goToDuplicate() {
+    final book = state.duplicate;
+    if (book != null) _done(book, AddBookOutcome.goTo);
+  }
+
+  Future<bool> returnDuplicateToPile() => _moveDuplicate(
+    (book) => book.status == BookStatus.finished
+        ? _books.readAgain(book.id)
+        : _books.changeStatus(book.id, BookStatus.dong),
+    AddBookOutcome.added,
+  );
+
+  Future<bool> buyDuplicate({
+    required DateTime purchasedAt,
+    required String pileId,
+    double? price,
+  }) => _moveDuplicate(
+    (book) => _books.markBought(
+      book.id,
+      price: price,
+      purchasedAt: purchasedAt,
+      targetPileId: pileId,
+    ),
+    AddBookOutcome.bought,
+  );
+
+  Future<bool> _moveDuplicate(
+    Future<Book> Function(Book book) move,
+    AddBookOutcome outcome,
+  ) async {
+    final book = state.duplicate;
+    if (book == null) return false;
+    final Book moved;
+    try {
+      moved = await move(book);
+    } on Exception {
+      return false;
+    }
+    if (!isClosed) _done(moved, outcome);
+    return true;
+  }
+
+  void _done(Book book, AddBookOutcome outcome) => emit(
+    state.copyWith(
+      saveStatus: SaveStatus.saved,
+      saved: () => book,
+      outcome: outcome,
+      duplicate: () => null,
+    ),
+  );
+
+  Future<void> chooseResult(CatalogBook book) async {
+    final owned = await _alreadyOwned(
+      isbn: book.isbn,
+      title: book.title,
+      authors: book.authors,
+      addAnyway: () async => _confirm(book),
+    );
+    if (!owned && !isClosed) _confirm(book);
+  }
+
+  void _confirm(CatalogBook book) => emit(
     state.copyWith(
       step: AddBookStep.confirm,
       draft: BookDraft(
@@ -79,17 +185,30 @@ class AddBookCubit extends Cubit<AddBookState> {
     ),
   );
 
-  void openScanner() => emit(
-    state.copyWith(
-      step: AddBookStep.scan,
-      lookup: IsbnLookup.idle,
-      scannedIsbn: () => null,
-    ),
-  );
+  void openScanner() {
+    _anotherCopy = false;
+    emit(
+      state.copyWith(
+        step: AddBookStep.scan,
+        lookup: IsbnLookup.idle,
+        scannedIsbn: () => null,
+      ),
+    );
+  }
 
   Future<void> isbnScanned(String isbn) async {
-    if (state.lookup == IsbnLookup.lookingUp) return;
+    if (state.lookup == IsbnLookup.lookingUp || state.duplicate != null) return;
+    if (isbn != state.scannedIsbn) _anotherCopy = false;
     emit(state.copyWith(lookup: IsbnLookup.lookingUp, scannedIsbn: () => isbn));
+    final owned = await _alreadyOwned(
+      isbn: isbn,
+      addAnyway: () => _lookUp(isbn),
+    );
+    if (!owned && !isClosed) await _lookUp(isbn);
+  }
+
+  Future<void> _lookUp(String isbn) async {
+    emit(state.copyWith(lookup: IsbnLookup.lookingUp));
     final List<CatalogBook> found;
     try {
       found = await _catalog.lookupIsbn(isbn);
@@ -104,7 +223,7 @@ class AddBookCubit extends Cubit<AddBookState> {
       return;
     }
     final book = found.first;
-    chooseResult(
+    await chooseResult(
       CatalogBook(
         googleBooksId: book.googleBooksId,
         title: book.title,
@@ -132,16 +251,19 @@ class AddBookCubit extends Cubit<AddBookState> {
     ),
   );
 
-  void backToSearch() => emit(
-    state.copyWith(
-      step: AddBookStep.search,
-      lookup: IsbnLookup.idle,
-      notFoundIsbn: () => null,
-      showTitleError: false,
-      coverAccessDenied: () => null,
-      saveStatus: SaveStatus.idle,
-    ),
-  );
+  void backToSearch() {
+    _anotherCopy = false;
+    emit(
+      state.copyWith(
+        step: AddBookStep.search,
+        lookup: IsbnLookup.idle,
+        notFoundIsbn: () => null,
+        showTitleError: false,
+        coverAccessDenied: () => null,
+        saveStatus: SaveStatus.idle,
+      ),
+    );
+  }
 
   void titleChanged(String title) => emit(
     state.copyWith(
@@ -213,6 +335,15 @@ class AddBookCubit extends Cubit<AddBookState> {
       return;
     }
     emit(state.copyWith(saveStatus: SaveStatus.saving));
+    if (state.step == AddBookStep.manual &&
+        await _alreadyOwned(
+          isbn: draft.isbn,
+          title: draft.title,
+          authors: draft.authors,
+          addAnyway: save,
+        )) {
+      return;
+    }
     final Book book;
     try {
       book = await _books.addBook(
@@ -234,9 +365,7 @@ class AddBookCubit extends Cubit<AddBookState> {
       return;
     }
     _spineColors.ensureSpineColor(book).ignore();
-    if (!isClosed) {
-      emit(state.copyWith(saveStatus: SaveStatus.saved, saved: () => book));
-    }
+    if (!isClosed) _done(book, AddBookOutcome.added);
   }
 
   @override

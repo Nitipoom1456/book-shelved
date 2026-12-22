@@ -1060,4 +1060,174 @@ void main() {
 
     await next;
   });
+
+  Future<Book> finished(NewBook book) async {
+    final added = await repository.addBook(book);
+    await repository.changeStatus(added.id, BookStatus.reading);
+    return await repository.changeStatus(added.id, BookStatus.finished);
+  }
+
+  group('findDuplicate', () {
+    const isbn13 = '9780441172719';
+    const isbn10 = '0441172717';
+
+    test('an ISBN-10 and its ISBN-13 are the same book', () async {
+      final typed = await repository.addBook(
+        const NewBook(title: 'Dune', isbn: '0-441-17271-7'),
+      );
+
+      expect(typed.isbn, isbn13);
+      expect(await repository.findDuplicate(isbn: isbn13), typed);
+      expect(await repository.findDuplicate(isbn: isbn10), typed);
+    });
+
+    test('finds the book in every place it can be', () async {
+      final wish = await repository.addBook(
+        const NewBook(title: 'Dune', isbn: isbn13, pileId: Pile.defaultWishId),
+      );
+      Future<BookStatus?> found() async =>
+          (await repository.findDuplicate(isbn: isbn13))?.status;
+
+      expect(await found(), BookStatus.wish);
+      await repository.markBought(wish.id);
+      expect(await found(), BookStatus.dong);
+      await repository.changeStatus(wish.id, BookStatus.reading);
+      expect(await found(), BookStatus.reading);
+      await repository.changeStatus(wish.id, BookStatus.finished);
+      expect(await found(), BookStatus.finished);
+    });
+
+    test('a copy still waiting comes before a finished one', () async {
+      await finished(const NewBook(title: 'Dune', isbn: isbn13));
+      final second = await repository.addBook(
+        const NewBook(title: 'Dune', isbn: isbn13),
+      );
+
+      expect(await repository.findDuplicate(isbn: isbn13), second);
+    });
+
+    test('without an ISBN the title and author decide', () async {
+      final book = await repository.addBook(
+        const NewBook(
+          title: 'Project Hail Mary',
+          authors: ['Andy Weir'],
+          isbn: isbn13,
+        ),
+      );
+      Future<Book?> find(String title, List<String> authors, {String? isbn}) =>
+          repository.findDuplicate(isbn: isbn, title: title, authors: authors);
+
+      expect(await find(' project hail-mary ', ['ANDY WEIR']), book);
+      expect(await find('Project Hail Mary', []), book);
+      expect(await find('Project Hail Mary', ['Someone Else']), isNull);
+      expect(await find('Artemis', ['Andy Weir']), isNull);
+    });
+
+    test('two different ISBNs are two editions', () async {
+      await repository.addBook(
+        const NewBook(title: 'Dune', authors: ['F'], isbn: isbn13),
+      );
+
+      expect(
+        await repository.findDuplicate(
+          isbn: '9780593099322',
+          title: 'Dune',
+          authors: ['F'],
+        ),
+        isNull,
+      );
+    });
+
+    test('an ISBN still matches a typed book that has none', () async {
+      final typed = await repository.addBook(
+        const NewBook(title: 'Dune', authors: ['Frank Herbert']),
+      );
+
+      expect(
+        await repository.findDuplicate(
+          isbn: isbn13,
+          title: 'Dune',
+          authors: ['Frank Herbert'],
+        ),
+        typed,
+      );
+    });
+
+    test('Thai tone marks and vowels tell titles apart', () async {
+      final near = await repository.addBook(const NewBook(title: 'ใกล้'));
+
+      expect(await repository.findDuplicate(title: 'ไกล'), isNull);
+      expect(await repository.findDuplicate(title: 'ใกล'), isNull);
+      expect(await repository.findDuplicate(title: ' ใกล้ '), near);
+    });
+
+    test('two copies of the same ISBN are two rows', () async {
+      await repository.addBook(const NewBook(title: 'Dune', isbn: isbn13));
+      await repository.addBook(const NewBook(title: 'Dune', isbn: isbn13));
+
+      expect(await repository.countBooks(), 2);
+    });
+  });
+
+  group('readAgain', () {
+    test('the same book goes back to the main pile, read once', () async {
+      await insertPile('work');
+      final done = await finished(const NewBook(title: 'Dune', pileId: 'work'));
+      await repository.rate(done.id, 5);
+
+      final again = await repository.readAgain(done.id);
+
+      expect(again.id, done.id);
+      expect(again.status, BookStatus.dong);
+      expect(again.pileId, Pile.defaultId);
+      expect(again.startedAt, isNull);
+      expect(again.finishedAt, isNull);
+      expect(again.rating, 5);
+      expect(again.timesRead, 1);
+      expect(again.pastReads.single.startedAt, done.startedAt);
+      expect(again.pastReads.single.finishedAt, done.finishedAt);
+      expect(await repository.countBooks(), 1);
+    });
+
+    test('finishing it again counts as a second read', () async {
+      final done = await finished(const NewBook(title: 'Dune'));
+      expect(done.timesRead, 1);
+      await repository.readAgain(done.id);
+      await repository.changeStatus(done.id, BookStatus.reading);
+
+      final twice = await repository.changeStatus(done.id, BookStatus.finished);
+
+      expect(twice.timesRead, 2);
+      expect(await repository.getBook(done.id), twice);
+    });
+
+    test('its dong age starts over, so it lands on top', () async {
+      final old = await finished(
+        NewBook(title: 'Old', purchasedAt: DateTime.utc(2001)),
+      );
+      final other = await repository.addBook(const NewBook(title: 'Other'));
+
+      final again = await repository.readAgain(old.id);
+
+      expect(again.purchasedAt, DateTime.utc(2001));
+      expect(again.dongSince, again.pastReads.single.returnedAt);
+      expect(
+        (await repository.watchPile(Pile.defaultId).first).map((b) => b.id),
+        [old.id, other.id],
+      );
+    });
+
+    test('only a finished book can be read again', () async {
+      final book = await repository.addBook(const NewBook(title: 'Dune'));
+
+      await expectLater(
+        repository.readAgain(book.id),
+        throwsA(isA<InvalidStatusTransition>()),
+      );
+      await expectLater(
+        repository.readAgain('missing'),
+        throwsA(isA<BookNotFound>()),
+      );
+    });
+  });
 }

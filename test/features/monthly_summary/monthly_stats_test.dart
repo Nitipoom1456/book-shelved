@@ -219,4 +219,29 @@ void main() {
       );
     });
   });
+
+  test('a book on the shelf between two reads is not in the pile', () {
+    final again = Book(
+      id: 'again',
+      title: 'Again',
+      authors: const [],
+      status: BookStatus.dong,
+      pileId: 'main',
+      addedAt: DateTime(2026),
+      pageCount: 500,
+      pastReads: [
+        BookRead(
+          startedAt: DateTime(2026, 2),
+          finishedAt: DateTime(2026, 11, 3),
+          returnedAt: DateTime(2026, 11, 20),
+        ),
+      ],
+    );
+
+    expect(MonthlyStats.inPileAt(again, DateTime(2026, 1, 15)), isTrue);
+    expect(MonthlyStats.inPileAt(again, DateTime(2026, 11, 10)), isFalse);
+    expect(MonthlyStats.inPileAt(again, DateTime(2026, 12)), isTrue);
+    expect(stats([again]).finished, 1);
+    expect(stats([again]).added, 0);
+  });
 }

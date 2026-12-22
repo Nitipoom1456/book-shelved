@@ -44,10 +44,17 @@ final class PriciestSlide extends WrappedSlide {
 }
 
 final class LongestReadSlide extends WrappedSlide {
-  const new({required this.book, required this.days});
+  const new({
+    required this.book,
+    required this.days,
+    required this.startedAt,
+    required this.finishedAt,
+  });
 
   final Book book;
   final int days;
+  final DateTime startedAt;
+  final DateTime finishedAt;
 
   double? get pagesPerDay => switch (book.pageCount) {
     final pages? when pages > 0 => pages / days,
@@ -55,7 +62,7 @@ final class LongestReadSlide extends WrappedSlide {
   };
 
   @override
-  List<Object?> get props => [book, days];
+  List<Object?> get props => [book, days, startedAt, finishedAt];
 }
 
 final class LongestInPileSlide extends WrappedSlide {
@@ -162,7 +169,8 @@ class WrappedStats extends Equatable {
     ];
     final finished = [
       for (final book in library)
-        if (book.status == BookStatus.finished && within(book.finishedAt)) book,
+        for (final read in book.finishes)
+          if (within(read.finishedAt)) (book: book, read: read),
     ];
     if (added.isEmpty && finished.isEmpty) {
       return WrappedStats(year: year, slides: const [], coverColors: const []);
@@ -170,7 +178,7 @@ class WrappedStats extends Equatable {
     final pile = [
       for (final book in library)
         if (MonthlyStats.inPileAt(book, asOf)) book,
-    ]..sort(_longestWaitingFirst);
+    ]..sort((a, b) => _longestWaitingFirst(a, b, asOf));
     final gaveUp = [
       for (final book in library)
         if (book.status == BookStatus.dnf && within(book.finishedAt)) book,
@@ -183,8 +191,8 @@ class WrappedStats extends Equatable {
         ?_priciest(library, within, asOf),
         ?_longestRead(finished),
         if (pile.firstOrNull case final oldest?)
-          LongestInPileSlide(book: oldest, days: _days(oldest.dongSince, asOf)),
-        ?_topAuthor(finished),
+          LongestInPileSlide(book: oldest, days: _daysWaiting(oldest, asOf)),
+        ?_topAuthor({for (final (:book, read: _) in finished) book}),
         if (gaveUp.isNotEmpty)
           GaveUpSlide(titles: [for (final book in gaveUp) book.title]),
         if (pile.isNotEmpty)
@@ -193,7 +201,8 @@ class WrappedStats extends Equatable {
       ],
       coverColors: [
         ...{
-          for (final book in [...finished, ...added]) ?book.spineColor,
+          for (final (:book, read: _) in finished) ?book.spineColor,
+          for (final book in added) ?book.spineColor,
         },
       ].take(coverColorCount).toList(),
     );
@@ -216,6 +225,7 @@ class WrappedStats extends Equatable {
       for (final book in books)
         if (book.status != BookStatus.wish) ...[
           MonthlyStats.joinedPile(book).toLocal().year,
+          for (final read in book.pastReads) read.finishedAt.toLocal().year,
           if (book.finishedAt case final finished?) finished.toLocal().year,
         ],
     }.where((year) => year <= now.year).toList()..sort((a, b) => b - a);
@@ -227,8 +237,14 @@ class WrappedStats extends Equatable {
     ];
   }
 
-  static int _longestWaitingFirst(Book a, Book b) {
-    final bySince = a.dongSince.compareTo(b.dongSince);
+  static DateTime _since(Book book, DateTime asOf) =>
+      MonthlyStats.waitingSince(book, asOf) ?? book.dongSince;
+
+  static int _daysWaiting(Book book, DateTime asOf) =>
+      _days(_since(book, asOf), asOf);
+
+  static int _longestWaitingFirst(Book a, Book b, DateTime asOf) {
+    final bySince = _since(a, asOf).compareTo(_since(b, asOf));
     return bySince != 0 ? bySince : a.id.compareTo(b.id);
   }
 
@@ -282,27 +298,33 @@ class WrappedStats extends Equatable {
       if (byPrice != 0) return byPrice > 0 ? next : best;
       return next.purchasedAt!.isBefore(best.purchasedAt!) ? next : best;
     });
-    return PriciestSlide(book: book, daysInPile: _days(book.dongSince, asOf));
+    return PriciestSlide(book: book, daysInPile: _daysWaiting(book, asOf));
   }
 
-  static LongestReadSlide? _longestRead(List<Book> finished) {
+  static LongestReadSlide? _longestRead(
+    List<({Book book, BookRead read})> finished,
+  ) {
     LongestReadSlide? longest;
-    for (final book in finished) {
-      final started = book.startedAt;
-      if (started == null) continue;
-      final days = _days(started, book.finishedAt!);
-      final read = LongestReadSlide(book: book, days: days < 1 ? 1 : days);
+    for (final (:book, read: BookRead(:startedAt, :finishedAt)) in finished) {
+      if (startedAt == null) continue;
+      final days = _days(startedAt, finishedAt);
+      final read = LongestReadSlide(
+        book: book,
+        days: days < 1 ? 1 : days,
+        startedAt: startedAt,
+        finishedAt: finishedAt,
+      );
       if (longest == null ||
           read.days > longest.days ||
           (read.days == longest.days &&
-              book.finishedAt!.isBefore(longest.book.finishedAt!))) {
+              finishedAt.isBefore(longest.finishedAt))) {
         longest = read;
       }
     }
     return longest;
   }
 
-  static TopAuthorSlide? _topAuthor(List<Book> finished) {
+  static TopAuthorSlide? _topAuthor(Set<Book> finished) {
     final counts = <String, int>{};
     for (final book in finished) {
       for (final author in {...book.authors.map((name) => name.trim())}) {

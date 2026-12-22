@@ -39,6 +39,8 @@ class ScatterView extends StatefulWidget {
     this.onSettled,
     this.rearranging = false,
     this.onGather,
+    this.sought,
+    this.onFound,
   });
 
   static double _clean(Book book) => 0;
@@ -58,6 +60,8 @@ class ScatterView extends StatefulWidget {
   final ValueChanged<List<ScatterPosition>>? onSettled;
   final bool rearranging;
   final ValueChanged<String>? onGather;
+  final String? sought;
+  final ValueChanged<String>? onFound;
 
   @override
   State<ScatterView> createState() => _ScatterViewState();
@@ -107,6 +111,7 @@ class _ScatterViewState extends State<ScatterView>
   void initState() {
     super.initState();
     _landingStarted();
+    _seekAfterFrame();
     _swipe = PileSwipeScope.maybeOf(context)?..keep(context);
   }
 
@@ -129,6 +134,7 @@ class _ScatterViewState extends State<ScatterView>
   void didUpdateWidget(ScatterView oldWidget) {
     super.didUpdateWidget(oldWidget);
     _landingStarted();
+    if (widget.sought != oldWidget.sought) _seekAfterFrame();
     if (identical(oldWidget.books, widget.books) || _area == null) return;
     final ids = {for (final book in widget.books) book.id};
     for (final id in _poses.keys.where((id) => !ids.contains(id)).toList()) {
@@ -143,6 +149,16 @@ class _ScatterViewState extends State<ScatterView>
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => widget.onLandingStarted?.call(),
     );
+  }
+
+  void _seekAfterFrame() {
+    final id = widget.sought;
+    if (id == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.sought != id) return;
+      _moveCamera(_fit);
+      widget.onFound?.call(id);
+    });
   }
 
   double get _baseLength =>

@@ -16,6 +16,17 @@ enum BookStatus {
   };
 }
 
+class BookRead extends Equatable {
+  const new({required this.finishedAt, this.startedAt, this.returnedAt});
+
+  final DateTime? startedAt;
+  final DateTime finishedAt;
+  final DateTime? returnedAt;
+
+  @override
+  List<Object?> get props => [startedAt, finishedAt, returnedAt];
+}
+
 class Book extends Equatable {
   const new({
     required this.id,
@@ -37,6 +48,7 @@ class Book extends Equatable {
     this.notes,
     this.spineColor,
     this.sortOrder,
+    this.pastReads = const [],
   });
 
   final String id;
@@ -58,8 +70,20 @@ class Book extends Equatable {
   final String? notes;
   final int? spineColor;
   final int? sortOrder;
+  final List<BookRead> pastReads;
 
-  DateTime get dongSince => purchasedAt ?? addedAt;
+  DateTime get dongSince =>
+      pastReads.lastOrNull?.returnedAt ?? purchasedAt ?? addedAt;
+
+  DateTime get _enteredAt => pastReads.lastOrNull?.returnedAt ?? addedAt;
+
+  List<BookRead> get finishes => [
+    ...pastReads,
+    if (finishedAt case final finishedAt? when status == BookStatus.finished)
+      BookRead(startedAt: startedAt, finishedAt: finishedAt),
+  ];
+
+  int get timesRead => finishes.length;
 
   int daysInPile(DateTime now) {
     final until = switch (status) {
@@ -93,10 +117,11 @@ class Book extends Equatable {
   }
 
   static int byDongAgeNewestFirst(Book a, Book b) {
-    final bySince = b.dongSince.compareTo(a.dongSince);
-    if (bySince != 0) return bySince;
-    final byAdded = b.addedAt.compareTo(a.addedAt);
-    if (byAdded != 0) return byAdded;
+    final byDay = _calendarDay(b.dongSince)
+        .compareTo(_calendarDay(a.dongSince));
+    if (byDay != 0) return byDay;
+    final byEntry = b._enteredAt.compareTo(a._enteredAt);
+    if (byEntry != 0) return byEntry;
     return a.id.compareTo(b.id);
   }
 
@@ -121,6 +146,7 @@ class Book extends Equatable {
     notes,
     spineColor,
     sortOrder,
+    pastReads,
   ];
 }
 

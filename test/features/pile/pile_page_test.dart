@@ -12,6 +12,7 @@ import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/features/add_book/add_book_state.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/focus_label.dart';
@@ -103,7 +104,10 @@ void main() {
             GoRoute(
               path: 'add',
               builder: (context, state) => TextButton(
-                onPressed: () => context.pop(added),
+                onPressed: () => context.pop(switch (added) {
+                  final book? => (book: book, outcome: AddBookOutcome.added),
+                  null => null,
+                }),
                 child: const Text('add sheet'),
               ),
             ),
