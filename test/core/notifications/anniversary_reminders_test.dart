@@ -156,6 +156,23 @@ void main() {
     });
   });
 
+  test('cuts a Thai title without splitting its marks', () async {
+    await bought(
+      'ข้างหลังภาพที่ไม่มีวันลืมเลือนของศรีบูรพา',
+      DateTime(2026, 9, 20),
+    );
+
+    final reminders = await candidates(
+      from: DateTime(2026, 12, 22, 12),
+      until: DateTime(2027, 1, 21, 12),
+    );
+
+    expect(
+      reminders.single.body,
+      startsWith('“ข้างหลังภาพที่ไม่มีวันลืมเลือนของศรีบูร…”'),
+    );
+  });
+
   group('grouping', () {
     test('one notification for a busy day, opening the pile', () async {
       await bought('Newer', DateTime(2026, 9, 20));
