@@ -8,7 +8,7 @@ import 'package:book_shelved/features/explore/explore_card.dart';
 import 'package:book_shelved/features/explore/explore_recommender.dart';
 import 'package:flutter/services.dart';
 
-typedef Deal = ({List<ExploreCard> cards, bool offline});
+typedef Deal = ({List<ExploreCard> cards, bool offline, int next});
 
 class ExploreDealer {
   new(this._catalog, this._explore, {AssetBundle? assets})
@@ -52,14 +52,15 @@ class ExploreDealer {
     );
   }
 
-  Future<Deal> deal(ExploreRecommender recommender) async {
+  Future<Deal> deal(ExploreRecommender recommender, {int from = 0}) async {
     final favourites = await _favourites;
     final found = await _explore.savedCards();
     var answered = false;
     var asked = false;
     var cards = <ExploreCard>[];
-    for (var round = 0; round < _rounds; round++) {
-      final queries = recommender.queries(round: round);
+    var round = from;
+    while (round < from + _rounds) {
+      final queries = recommender.queries(round: round++);
       asked = asked || queries.isNotEmpty;
       final answers = await Future.wait(queries.map(_browse));
       answered = answered || answers.any((answer) => answer != null);
@@ -72,12 +73,16 @@ class ExploreDealer {
     }
     final offline = asked && !answered;
     if (offline) {
-      return (cards: cards.take(offlineCards).toList(), offline: true);
+      return (
+        cards: cards.take(offlineCards).toList(),
+        offline: true,
+        next: from,
+      );
     }
     await _explore.saveCards([
       for (final card in cards.take(prefetched)) card.book,
     ]);
-    return (cards: cards, offline: false);
+    return (cards: cards, offline: false, next: round);
   }
 
   Future<List<CatalogBook>?> _browse(BrowseQuery query) async {

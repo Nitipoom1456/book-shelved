@@ -41,4 +41,14 @@ abstract final class AppSizes {
   static const shelfPlank = 12.0;
   static const shelfPlankEdge = 6.0;
   static const shelfSpineGap = 3.0;
+  static const explorePillMaxWidth = 170.0;
+  static const exploreSkipButton = 60.0;
+  static const exploreHaveButton = 56.0;
+  static const exploreWantButton = 66.0;
+  static const exploreCardMaxWidth = 360.0;
+  static const exploreCardMaxHeight = 560.0;
+  static const exploreCoverMax = 180.0;
+  static const exploreDetailCover = 96.0;
+  static const exploreStampBorder = 3.0;
+  static const exploreReasonIcon = 16.0;
 }

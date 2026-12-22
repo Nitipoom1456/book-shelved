@@ -127,7 +127,9 @@ class ExploreRecommender {
     void consider(CatalogBook book, {required bool favourite}) {
       final title = SameBook.normalize(book.title);
       if (waiting.containsKey(title) || !_wanted(book, title)) return;
-      final (interest, matched) = _match(book);
+      final (interest, matched) = favourite && !preferThai
+          ? (0.0, null)
+          : _match(book);
       final reason = matched ?? (favourite ? const FavouriteReason() : null);
       if (reason == null) return;
       final score =

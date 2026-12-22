@@ -9,6 +9,7 @@ import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/features/add_book/add_book_cubit.dart';
+import 'package:book_shelved/features/add_book/duplicate_flow.dart';
 import 'package:book_shelved/features/add_book/scan/camera_isbn_scanner.dart';
 import 'package:book_shelved/features/add_book/search/book_search_bloc.dart';
 import 'package:book_shelved/features/add_book/widgets/confirm_step.dart';
@@ -16,7 +17,6 @@ import 'package:book_shelved/features/add_book/widgets/duplicate_sheet.dart';
 import 'package:book_shelved/features/add_book/widgets/manual_step.dart';
 import 'package:book_shelved/features/add_book/widgets/scan_step.dart';
 import 'package:book_shelved/features/add_book/widgets/search_step.dart';
-import 'package:book_shelved/features/book_detail/widgets/bought_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,48 +60,32 @@ class _AddBookSheet extends StatelessWidget {
 
   static Future<void> _askAbout(BuildContext context, Book book) async {
     final cubit = context.read<AddBookCubit>();
-    var failed = false;
-    while (true) {
-      final choice = await showDuplicateSheet(
-        context,
-        book: book,
-        piles: cubit.state.allPiles,
-        failed: failed,
-      );
-      if (!context.mounted) return;
-      switch (choice) {
-        case null:
-          return cubit.keepDuplicate();
-        case DuplicateChoice.anotherCopy:
-          return await cubit.addAnotherCopy();
-        case DuplicateChoice.goTo:
-          return cubit.goToDuplicate();
-        case DuplicateChoice.backToPile:
-          if (await cubit.returnDuplicateToPile()) return;
-        case DuplicateChoice.bought:
-          final purchase = await showBoughtSheet(
-            context,
-            piles: [
-              for (final pile in cubit.state.allPiles)
-                if (pile.kind == PileKind.dong) pile,
-            ],
-            today: DateTime.now(),
-            initial: (
-              price: cubit.state.pricePaid,
-              purchasedAt: cubit.state.purchasedAt,
-              pileId: cubit.state.pileId,
-            ),
-          );
-          if (purchase == null) return cubit.keepDuplicate();
-          final moved = await cubit.buyDuplicate(
-            price: purchase.price,
-            purchasedAt: purchase.purchasedAt,
-            pileId: purchase.pileId,
-          );
-          if (moved) return;
-      }
-      if (!context.mounted) return;
-      failed = true;
+    final state = cubit.state;
+    final choice = await resolveDuplicate(
+      context,
+      book: book,
+      piles: state.allPiles,
+      initial: (
+        price: state.pricePaid,
+        purchasedAt: state.purchasedAt,
+        pileId: state.pileId,
+      ),
+      returnToPile: cubit.returnDuplicateToPile,
+      buy: (purchase) => cubit.buyDuplicate(
+        price: purchase.price,
+        purchasedAt: purchase.purchasedAt,
+        pileId: purchase.pileId,
+      ),
+    );
+    if (cubit.isClosed) return;
+    switch (choice) {
+      case null:
+        cubit.keepDuplicate();
+      case DuplicateChoice.anotherCopy:
+        await cubit.addAnotherCopy();
+      case DuplicateChoice.goTo:
+        cubit.goToDuplicate();
+      case DuplicateChoice.backToPile || DuplicateChoice.bought:
     }
   }
 

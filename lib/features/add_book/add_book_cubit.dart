@@ -9,6 +9,7 @@ import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/features/add_book/add_book_state.dart';
+import 'package:book_shelved/features/add_book/duplicate_flow.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 export 'add_book_state.dart';
@@ -111,12 +112,8 @@ class AddBookCubit extends Cubit<AddBookState> {
     if (book != null) _done(book, AddBookOutcome.goTo);
   }
 
-  Future<bool> returnDuplicateToPile() => _moveDuplicate(
-    (book) => book.status == BookStatus.finished
-        ? _books.readAgain(book.id)
-        : _books.changeStatus(book.id, BookStatus.dong),
-    AddBookOutcome.added,
-  );
+  Future<bool> returnDuplicateToPile() =>
+      _moveDuplicate(_books.bringBack, AddBookOutcome.added);
 
   Future<bool> buyDuplicate({
     required DateTime purchasedAt,

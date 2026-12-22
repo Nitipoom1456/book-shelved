@@ -191,6 +191,27 @@ void main() {
     });
   });
 
+  test(
+    'a Thai favourite in a picked genre leads only when Thai is preferred',
+    () {
+      final found = [
+        _found('Found', categories: ['History'], language: 'en'),
+      ];
+      const favourites = [
+        CatalogBook(title: 'ไทย', categories: ['History'], language: 'th'),
+      ];
+      List<String> ranked({required bool preferThai}) => _titles(
+        _recommender(
+          genres: {ExploreGenre.history},
+          preferThai: preferThai,
+        ).rank(found, favourites: favourites),
+      );
+
+      expect(ranked(preferThai: true), ['ไทย', 'Found']);
+      expect(ranked(preferThai: false), ['Found', 'ไทย']);
+    },
+  );
+
   group('swiped books', () {
     final book = _found('Children of Dune', authors: ['Herbert']);
     final longAgo = _now.subtract(const Duration(days: 90));

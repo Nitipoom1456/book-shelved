@@ -295,6 +295,7 @@ class AppDependencies {
     registerFallbackValue(const NewBook(title: 'fallback'));
     registerFallbackValue(storedBook(const NewBook(title: 'fallback')));
     registerFallbackValue(const BrowseQuery.subject('fallback'));
+    registerFallbackValue(const NetworkImage('https://covers.example'));
     registerFallbackValue(CoverPhotoSource.camera);
     registerFallbackValue(<BookStatus>{});
     when(piles.watchPiles).thenAnswer((_) => Stream.value([mainPile]));
@@ -321,6 +322,8 @@ class AppDependencies {
     when(() => books.addBook(any())).thenAnswer(
       (call) async => storedBook(call.positionalArguments.single as NewBook),
     );
+    when(() => spineColors.extractDominantColor(any()))
+        .thenAnswer((_) async => null);
     when(() => spineColors.ensureSpineColor(any()))
         .thenAnswer((call) async => call.positionalArguments.single as Book);
   }

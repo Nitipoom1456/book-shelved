@@ -4,6 +4,7 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
+import 'package:book_shelved/features/add_book/add_book_state.dart';
 import 'package:book_shelved/features/piles/piles_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -41,6 +42,12 @@ class PilesCubit extends Cubit<PilesState> {
       shelfShown: false,
     ),
   );
+
+  void receive(AddBookResult result) => switch (result.outcome) {
+    AddBookOutcome.added => arrive(result.book),
+    AddBookOutcome.bought => arrive(result.book, bought: true),
+    AddBookOutcome.goTo => seek(result.book),
+  };
 
   void seek(Book book) => emit(
     book.status == BookStatus.reading
