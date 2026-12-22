@@ -13,6 +13,7 @@ class SpineActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     Future<void> shoot() async {
+      FocusManager.instance.primaryFocus?.unfocus();
       final taken = await context.push<String>('/spine');
       if (taken != null) onChanged(taken);
     }
