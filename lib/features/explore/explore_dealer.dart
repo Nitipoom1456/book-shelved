@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
+import 'package:book_shelved/core/data/explore/explore_genre.dart';
 import 'package:book_shelved/core/data/explore/explore_repository.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/features/explore/explore_card.dart';
@@ -90,9 +91,13 @@ class ExploreDealer {
       final books = await _catalog.browse(query);
       final subject = query.subject;
       if (subject == null) return books;
+      final genre = query.word == null ? null : ExploreGenre.ofSubject(subject);
       return [
         for (final book in books)
-          book.copyWith(categories: {...book.categories, subject}.toList()),
+          if (genre?.fitsThai(book) ?? true)
+            book.copyWith(categories: {...book.categories, subject}.toList())
+          else
+            book,
       ];
     } on CatalogException {
       return null;

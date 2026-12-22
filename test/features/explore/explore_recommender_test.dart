@@ -298,10 +298,51 @@ void main() {
       expect(recommender.queries(), const [
         BrowseQuery.author('Herbert', language: 'th'),
         BrowseQuery.author('Austen', language: 'th'),
-        BrowseQuery.subject('History', language: 'th'),
+        BrowseQuery.subject(
+          'History',
+          word: 'ไทย',
+          shelf: 'History',
+          language: 'th',
+        ),
         BrowseQuery.author('Herbert', language: 'en'),
         BrowseQuery.author('Austen', language: 'en'),
         BrowseQuery.subject('History', language: 'en'),
+      ]);
+    });
+
+    test('every genre has a Thai word to search with', () {
+      final thai = RegExp(r'^[\u0E00-\u0E7F]+$');
+      for (final genre in ExploreGenre.values) {
+        final query = _recommender(
+          genres: {genre},
+          preferThai: true,
+        ).queries().first;
+
+        expect(query.word, matches(thai), reason: genre.name);
+        expect(query.subject, genre.subject);
+        expect(query.language, 'th');
+      }
+    });
+
+    test('a category without a Thai word is asked in English only', () {
+      final recommender = _recommender(
+        library: [
+          _owned('A', categories: ['Gardening'], rating: 5),
+          _owned('B', categories: ['Computers'], rating: 5),
+          _owned('C', categories: ['fiction']),
+        ],
+        preferThai: true,
+      );
+
+      expect(recommender.queries(), const [
+        BrowseQuery.subject(
+          'Fiction',
+          word: 'รางวัล',
+          shelf: 'Fiction',
+          language: 'th',
+        ),
+        BrowseQuery.subject('Computers', language: 'en'),
+        BrowseQuery.subject('Gardening', language: 'en'),
       ]);
     });
 
