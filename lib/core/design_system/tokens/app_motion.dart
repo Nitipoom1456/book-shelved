@@ -115,6 +115,13 @@ abstract final class AppMotion {
   static const Duration smashShake = Duration(milliseconds: 320);
   static const smashShakeOffset = 6.0;
   static const smashShakeCycles = 3;
+  static const pileMaxZoom = 2.0;
+  static const pileZoomDetailFrom = 0.5;
+  static const pileZoomRubber = 0.3;
+  static const pileZoomCounterGrow = 1.4;
+  static const Duration pileZoomChromeFade = quick;
+  static const pileZoomSnap = 0.05;
+
   static const smashMinZoom = 0.4;
   static const smashMaxZoom = 2.0;
   static const smashFitMargin = 24.0;

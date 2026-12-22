@@ -36,6 +36,7 @@ import 'package:book_shelved/features/pile/widgets/pile_add_button.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
 import 'package:book_shelved/features/pile/widgets/season_theme_card.dart';
+import 'package:book_shelved/features/pile/zoom/pile_zoom.dart';
 import 'package:book_shelved/features/piles/pile_label.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
@@ -79,6 +80,7 @@ class _PileScreenState extends State<_PileScreen>
   final _pages = PageController();
   final _panes = <String, GlobalKey<_PilePaneState>>{};
   final _deskBlock = ValueNotifier<double>(0);
+  final _zoom = PileZoom();
   OverlayEntry? _layer;
   SplashCubit? _splash;
   SplashReveal? _reveal;
@@ -156,6 +158,7 @@ class _PileScreenState extends State<_PileScreen>
   }
 
   void _onPageChanged(int index) {
+    _zoom.reset();
     if (_turning) return;
     final piles = context.read<PilesCubit>();
     if (index < piles.state.piles.length) {
@@ -167,6 +170,7 @@ class _PileScreenState extends State<_PileScreen>
     if (!_pages.hasClients || state.piles.isEmpty) return;
     final target = state.currentIndex;
     if (_pages.page?.round() == target) return;
+    _zoom.reset();
     final far = ((_pages.page ?? 0) - target).abs() > 1;
     _turning = true;
     if (AppMotion.reduceMotion(context) || far) {
@@ -204,6 +208,7 @@ class _PileScreenState extends State<_PileScreen>
     _drag.dispose();
     _pages.dispose();
     _deskBlock.dispose();
+    _zoom.dispose();
     _reveal?.dispose();
     super.dispose();
   }
@@ -262,21 +267,28 @@ class _PileScreenState extends State<_PileScreen>
                         ),
                       ),
                       _SizeReporter(
-                        onHeight: (height) => _deskBlock.value = height,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Padding(
-                              padding: margin,
-                              child: const SplashChrome(
-                                child: SeasonThemeCard(),
+                        onHeight: (height) {
+                          _deskBlock.value = height;
+                          _zoom.room = height;
+                        },
+                        child: _ZoomChrome(
+                          zoom: _zoom,
+                          lifted: _drag.hidden,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: margin,
+                                child: const SplashChrome(
+                                  child: SeasonThemeCard(),
+                                ),
                               ),
-                            ),
-                            Padding(
-                              padding: margin,
-                              child: const SplashChrome(child: Desk()),
-                            ),
-                          ],
+                              Padding(
+                                padding: margin,
+                                child: const SplashChrome(child: Desk()),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -296,10 +308,14 @@ class _PileScreenState extends State<_PileScreen>
                                   margin.horizontal),
                           -ChristmasSanta.edge,
                         ),
-                        child: SplashChrome(
-                          child: ChristmasSanta(
-                            label: context.l10n.christmasSanta,
-                            onTap: () => Haptics.of(context).light().ignore(),
+                        child: _ZoomChrome(
+                          zoom: _zoom,
+                          lifted: _drag.hidden,
+                          child: SplashChrome(
+                            child: ChristmasSanta(
+                              label: context.l10n.christmasSanta,
+                              onTap: () => Haptics.of(context).light().ignore(),
+                            ),
                           ),
                         ),
                       ),
@@ -313,7 +329,10 @@ class _PileScreenState extends State<_PileScreen>
     );
     Widget scaffold(Color background) => Scaffold(
       backgroundColor: background,
-      floatingActionButton: const SplashChrome(child: PileAddButton()),
+      floatingActionButton: _ZoomChrome(
+        zoom: _zoom,
+        child: const SplashChrome(child: PileAddButton()),
+      ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       body: body,
     );
@@ -339,26 +358,29 @@ class _PileScreenState extends State<_PileScreen>
       ],
       child: DeskDragScope(
         drag: _drag,
-        child: ThemeClock(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: ThemeBackdrop(
-                  safeTop: MediaQuery.paddingOf(context).top,
-                  floorInset: PileAddButton.floorInset(context),
-                ),
-              ),
-              if (reveal == null)
-                scaffold(Colors.transparent)
-              else
-                ListenableBuilder(
-                  listenable: reveal,
-                  builder: (context, _) => scaffold(
-                    AppColors.of(context).brandCi
-                        .withValues(alpha: 1 - reveal.background),
+        child: PileZoomScope(
+          zoom: _zoom,
+          child: ThemeClock(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: ThemeBackdrop(
+                    safeTop: MediaQuery.paddingOf(context).top,
+                    floorInset: PileAddButton.floorInset(context),
                   ),
                 ),
-            ],
+                if (reveal == null)
+                  scaffold(Colors.transparent)
+                else
+                  ListenableBuilder(
+                    listenable: reveal,
+                    builder: (context, _) => scaffold(
+                      AppColors.of(context).brandCi
+                          .withValues(alpha: 1 - reveal.background),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -423,6 +445,7 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
 
   void _limitChanged() {
     if (!mounted || !_cubit.limitChanged) return;
+    PileZoomScope.read(context)?.reset();
     if (AppMotion.reduceMotion(context)) return _cubit.entitlementChanged();
     _flight.run(_cubit.entitlementChanged);
   }
@@ -481,6 +504,7 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final spacing = AppSpacing.of(context);
     final margin = EdgeInsets.symmetric(horizontal: spacing.screenMargin);
+    final hidden = PileZoomScope.maybeOf(context)?.hidden ?? 0;
     return BlocProvider.value(
       value: _cubit,
       child: MultiBlocListener(
@@ -501,11 +525,18 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
             children: [
               Padding(
                 padding: margin.copyWith(bottom: spacing.lg),
-                child: SplashChrome(child: PileCounter(kind: widget.pile.kind)),
+                child: _ZoomGrow(
+                  hidden: hidden,
+                  lifted: DeskDragScope.maybeOf(context)?.hidden,
+                  child: SplashChrome(
+                    child: PileCounter(kind: widget.pile.kind),
+                  ),
+                ),
               ),
               ValueListenableBuilder<double>(
                 valueListenable: widget.deskBlock,
-                builder: (_, height, _) => SizedBox(height: height),
+                builder: (_, height, _) =>
+                    SizedBox(height: height * (1 - hidden)),
               ),
               Expanded(
                 child: SnowCapScope(
@@ -606,21 +637,27 @@ class _PileBody extends StatelessWidget {
             top: spacing.sm,
             left: spacing.screenMargin,
             right: spacing.screenMargin,
-            child: SplashChrome(child: _Actions(state: state)),
+            child: _ZoomChrome(
+              zoom: PileZoomScope.maybeOf(context),
+              child: SplashChrome(child: _Actions(state: state)),
+            ),
           ),
           if (!state.rearranging)
             Positioned(
               top: spacing.sm + AppSizes.pileActionBarHeight + spacing.sm,
               left: spacing.screenMargin,
               right: spacing.screenMargin,
-              child: SplashChrome(
-                child: OverflowCard(
-                  cap: state.overflow.isEmpty || state.overflowCardClosed
-                      ? null
-                      : context.read<EntitlementService>().maxBooksPerPile(
-                          pile.kind,
-                        ),
-                  onClose: context.read<PileCubit>().closeOverflowCard,
+              child: _ZoomChrome(
+                zoom: PileZoomScope.maybeOf(context),
+                child: SplashChrome(
+                  child: OverflowCard(
+                    cap: state.overflow.isEmpty || state.overflowCardClosed
+                        ? null
+                        : context.read<EntitlementService>().maxBooksPerPile(
+                            pile.kind,
+                          ),
+                    onClose: context.read<PileCubit>().closeOverflowCard,
+                  ),
                 ),
               ),
             ),
@@ -690,6 +727,7 @@ class _Arrangement extends StatelessWidget {
 }
 
 void _arrange(BuildContext context, VoidCallback change) {
+  PileZoomScope.read(context)?.reset();
   final flight = PileFlightScope.maybeOf(context);
   if (flight == null || AppMotion.reduceMotion(context)) return change();
   flight.run(change);
@@ -721,7 +759,12 @@ class _Actions extends StatelessWidget {
       onShuffle: canArrange
           ? () => _arrange(context, () => cubit.shuffle().ignore())
           : null,
-      onRearrange: canArrange ? cubit.startRearranging : null,
+      onRearrange: canArrange
+          ? () {
+              PileZoomScope.read(context)?.reset();
+              cubit.startRearranging();
+            }
+          : null,
     );
   }
 }
@@ -764,6 +807,61 @@ class _Message extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ZoomChrome extends StatelessWidget {
+  const new({required this.zoom, required this.child, this.lifted});
+
+  final PileZoom? zoom;
+  final ValueListenable<String?>? lifted;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final zoom = this.zoom;
+    if (zoom == null) return child;
+    return ListenableBuilder(
+      listenable: Listenable.merge([zoom, ?lifted]),
+      builder: (context, child) {
+        final hidden = lifted?.value == null ? zoom.hidden : 0.0;
+        return IgnorePointer(
+          ignoring: hidden > 0,
+          child: ExcludeSemantics(
+            excluding: hidden >= 1,
+            child: AnimatedOpacity(
+              opacity: 1 - hidden,
+              duration: AppMotion.pileZoomChromeFade,
+              child: child,
+            ),
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+class _ZoomGrow extends StatelessWidget {
+  const new({required this.hidden, required this.child, this.lifted});
+
+  final double hidden;
+  final ValueListenable<String?>? lifted;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final lifted = this.lifted;
+    Widget grown(double hidden) => Transform.scale(
+      scale: 1 + (AppMotion.pileZoomCounterGrow - 1) * hidden,
+      alignment: AlignmentDirectional.topStart,
+      child: child,
+    );
+    if (lifted == null) return grown(hidden);
+    return ValueListenableBuilder<String?>(
+      valueListenable: lifted,
+      builder: (context, book, _) => grown(book == null ? hidden : 0),
     );
   }
 }

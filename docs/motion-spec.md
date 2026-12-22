@@ -348,6 +348,26 @@ The pile stands on a floor 16 px above the top edge of the add button (YEY-79): 
 
 In code: `PileFloorPhysics` (stops the fling and reports its speed), `PileLayout` (`floor`, `landsAt`, `travel`, `lineAt`), `PileAddButton.floorInset`, `AppMotion.floorShake*` and `floorSquashPeak`.
 
+### 18. Zooming the pile: pinch, double-tap, the whole pile on one screen
+
+The normal pile (not scattered) zooms out until the whole pile fits on the screen and in to 2× (YEY-81). The pile is laid out in a viewport `1 / scale` as tall and wide, then scaled back onto the screen. The scroll view still builds only the spines that are on screen, and the floor stays on its line, because the top and bottom insets are divided by the scale too.
+
+| Property | Value |
+| -- | -- |
+| Range | from the whole pile (`fit`) to `pileMaxZoom` = 2×. `fit = min(1, (pile area with the desk's room − bottom inset − top gap) / pile height)`. With no lower limit, a pile that already fits has `fit` = 1. |
+| Pinch | two fingers anywhere on the pile. The pinch takes the gesture as soon as a second finger touches, so two fingers always beat scroll, sway, tap and lift. A pinch that starts after a scroll or lift has already taken the first finger is ignored. Rule for later two-finger gestures (YEY-82 rotate): they live in the same recognizer, where a change in finger distance means zoom. |
+| Past the ends | `pileZoomRubber` = 0.3 of the extra pinch, then on release a `springSoft` back to the end. Under reduce motion the pinch stops at the ends. A release within `pileZoomSnap` = 0.05 of 1× snaps to 1×. |
+| Double-tap | on empty space beside the pile, so a tap on a spine opens it without waiting. From 1×: to `fit`, or to 2× when the pile already fits. From any other zoom: back to 1×. `springSoft`, `springCalm` under reduce motion, so it never overshoots. |
+| Anchor | the focused book stays on the focus line. While zooming out, the line moves from the middle of the screen up to the top of the pile area, so at `fit` the pile rests on the floor and scrolling moves the focus line from the top book down to the bottom one (moment 2, moment 17). |
+| Chrome | the desk, the season card, Santa, the action bar, the over-the-cap card and the Add button fade with `1 − hidden`, where `hidden = (1 − scale) / (1 − fit)`, through `pileZoomChromeFade` = `quick`. While hidden they take no taps. The desk's room goes to the pile in the same proportion. A lifted book brings the desk back, so it can still be dropped there (moment 4). |
+| Height | the height number and count grow up to `pileZoomCounterGrow` = 1.4×, anchored top-start, by the same `hidden`. While a book is lifted it is back to its normal size, so it clears the desk. |
+| Focus label | stays full size and follows the focused book's line on screen |
+| Floor books | books left on the floor and books over the cap keep their distance from the pile and the floor, so they zoom with the pile |
+| Cheap spines | below `pileZoomDetailFrom` = 0.5× the spines drop their dust specks and shadow. The aged cover and pages stay. |
+| Back to 1× | before Default, Shuffle, Re-arrange, Smash, a new book landing, a change of pile or of the free cap, the pile jumps back to 1× |
+
+In code: `PileZoom` and `PileZoomScope` (the zoom shared by the pile page), `ZoomBox` (lays out at `1 / scale` and paints scaled), `PinchGestureRecognizer`, `PileLayout.focusLine`, and `BookSpine.detailed`.
+
 ## Checking motion in code
 
 - Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.

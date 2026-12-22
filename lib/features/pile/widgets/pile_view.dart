@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
@@ -27,6 +28,9 @@ import 'package:book_shelved/features/pile/scatter/scatter_layout.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_pose.dart';
 import 'package:book_shelved/features/pile/widgets/focus_label.dart';
 import 'package:book_shelved/features/pile/widgets/pile_spine.dart';
+import 'package:book_shelved/features/pile/zoom/pile_zoom.dart';
+import 'package:book_shelved/features/pile/zoom/pinch_recognizer.dart';
+import 'package:book_shelved/features/pile/zoom/zoom_box.dart';
 import 'package:book_shelved/features/splash/splash_reveal.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
@@ -62,6 +66,7 @@ class PileView extends StatefulWidget {
 
   static const scrollKey = Key('pile-scroll');
   static const floorKey = Key('pile-floor');
+  static const zoomBackgroundKey = Key('pile-zoom-background');
 
   final List<Book> books;
   final double bottomInset;
@@ -116,6 +121,13 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     vsync: this,
     duration: AppMotion.rearrangeJigglePeriod,
   );
+  late final _zoomMotion = AnimationController.unbounded(vsync: this)
+    ..addListener(_zoomMoved);
+  PileZoom? _zoom;
+  double _scale = 1;
+  double _hidden = 0;
+  double _pinchFrom = 1;
+  ({double scale, PileLayout layout})? _laid;
 
   @override
   void initState() {
@@ -137,6 +149,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
       _reveal = reveal?..addListener(_revealed);
     }
     _wiggleWhileRearranging();
+    _zoom = PileZoomScope.maybeOf(context);
   }
 
   bool get _revealing => _reveal?.done == false;
@@ -234,17 +247,115 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     return thickness;
   }
 
-  PileLayout _layoutFor(double viewport) => PileLayout(
-    extents: [for (final row in _rows) _extentOf(row)],
-    viewport: viewport,
-    bottomInset: widget.bottomInset,
-    restingGap:
-        math.max(
-          AppSpacing.of(context).xl,
-          ChristmasDecor.on(context) ? ChristmasTreeRow.headroom : 0,
-        ) +
-        widget.topInset,
-  );
+  double get _restingGap =>
+      math.max(
+        AppSpacing.of(context).xl,
+        ChristmasDecor.on(context) ? ChristmasTreeRow.headroom : 0,
+      ) +
+      widget.topInset;
+
+  PileLayout _layoutFor(double viewport) {
+    final restingGap = _restingGap / _scale;
+    return PileLayout(
+      extents: [for (final row in _rows) _extentOf(row)],
+      viewport: viewport,
+      bottomInset: widget.bottomInset / _scale,
+      restingGap: restingGap,
+      focusLine: _hidden == 0
+          ? null
+          : lerpDouble(viewport / 2, restingGap, _hidden),
+    );
+  }
+
+  Size get _area => context.size! / _scale;
+
+  double _fitNow() {
+    final zoom = _zoom;
+    final box = context.size;
+    if (zoom == null || box == null) return 1;
+    final pile =
+        _rows.fold<double>(0, (total, row) => total + _extentOf(row)) +
+        AppSizes.hairline;
+    final room =
+        box.height +
+        zoom.room * (1 - zoom.hidden) -
+        widget.bottomInset -
+        _restingGap;
+    return clampDouble(room / pile, precisionErrorTolerance, 1);
+  }
+
+  void _stopScroll() {
+    final scroll = _scroll;
+    if (scroll != null && scroll.hasClients) {
+      scroll.position.jumpTo(scroll.position.pixels);
+    }
+  }
+
+  void _zoomMoved() => _zoom?.scale = _zoomMotion.value;
+
+  void _zoomTo(double target) {
+    final zoom = _zoom;
+    if (zoom == null) return;
+    _stopScroll();
+    _zoomMotion
+      ..stop()
+      ..value = zoom.scale;
+    _zoomMotion
+        .animateWith(
+          SpringSimulation(
+            AppMotion.spring(context, AppMotion.springSoft),
+            zoom.scale,
+            target,
+            0,
+          ),
+        )
+        .then((_) => _zoom?.scale = target)
+        .ignore();
+  }
+
+  void _toggleZoom() {
+    final zoom = _zoom;
+    if (zoom == null) return;
+    final fit = zoom.fit = _fitNow();
+    final atHome = (zoom.scale - 1).abs() < AppMotion.pileZoomSnap;
+    _zoomTo(switch (atHome) {
+      false => 1,
+      true when fit < 1 - AppMotion.pileZoomSnap => fit,
+      true => AppMotion.pileMaxZoom,
+    });
+  }
+
+  void _pinchStarted() {
+    final zoom = _zoom;
+    if (zoom == null) return;
+    _zoomMotion.stop();
+    _stopScroll();
+    zoom.fit = _fitNow();
+    _pinchFrom = zoom.scale;
+  }
+
+  void _pinched(double ratio) {
+    final zoom = _zoom;
+    if (zoom == null) return;
+    final wanted = _pinchFrom * ratio;
+    final held = clampDouble(wanted, zoom.fit, AppMotion.pileMaxZoom);
+    zoom.scale = AppMotion.reduceMotion(context)
+        ? held
+        : held + (wanted - held) * AppMotion.pileZoomRubber;
+  }
+
+  void _pinchEnded() {
+    final zoom = _zoom;
+    if (zoom == null) return;
+    final held = clampDouble(zoom.scale, zoom.fit, AppMotion.pileMaxZoom);
+    if ((held - 1).abs() < AppMotion.pileZoomSnap) return _zoomTo(1);
+    if (held != zoom.scale) _zoomTo(held);
+  }
+
+  void _unzoom() {
+    _zoomMotion.stop();
+    _zoom?.reset();
+  }
 
   void _refocus() {
     final scroll = _scroll;
@@ -329,6 +440,11 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
 
   Future<void> _land(Landing landing) async {
     if (!_current(landing)) return;
+    if (_zoom?.zoomed ?? false) {
+      _unzoom();
+      await SchedulerBinding.instance.endOfFrame;
+      if (!_current(landing)) return;
+    }
     widget.onLandingStarted?.call();
     await _bringIntoView(landing);
     if (!_current(landing)) return;
@@ -434,7 +550,8 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     if (scroll == null || !scroll.hasClients) return onSmash(const {});
     final position = scroll.position;
     final layout = _layoutFor(position.viewportDimension);
-    final width = context.size!.width;
+    final width = _area.width;
+    final scale = _scale;
     final reduceMotion = AppMotion.reduceMotion(context);
     final rows = _rows;
     final poses = <String, ScatterPose>{};
@@ -443,14 +560,16 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
       final extent = layout.extents[row];
       final onScreen = top + extent > 0 && top < position.viewportDimension;
       if (entry.gap != null || !onScreen) continue;
-      poses[entry.book.id] = _poseOn(
+      final pose = _poseOn(
         entry.book,
         row: row,
         count: rows.length,
         center: Offset(width / 2, top + extent / 2),
         swaying: !reduceMotion,
       );
+      poses[entry.book.id] = (center: pose.center * scale, angle: pose.angle);
     }
+    _unzoom();
     onSmash(poses);
   }
 
@@ -459,10 +578,11 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     if (!mounted || scroll == null || !scroll.hasClients) return const {};
     final position = scroll.position;
     final layout = _layoutFor(position.viewportDimension);
-    final area = context.size!;
+    final area = _area;
     final swaying = !AppMotion.reduceMotion(context) && !widget.rearranging;
     final rows = _rows;
-    return {
+    final scale = _scale;
+    final poses = {
       for (final (row, entry) in rows.indexed)
         if (entry.gap == null)
           entry.book.id: _poseOn(
@@ -492,6 +612,11 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
         floorTop: layout.screenY(layout.top + layout.pileExtent, scroll.offset),
       ),
     };
+    if (scale == 1) return poses;
+    return {
+      for (final MapEntry(key: id, value: pose) in poses.entries)
+        id: (center: pose.center * scale, angle: pose.angle),
+    };
   }
 
   Map<String, ScatterPose> _spilledPoses(
@@ -499,18 +624,30 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     required double floorTop,
   }) {
     final baseLength = _baseLength;
-    return OverflowLayout.beside(
+    final unzoomed = _unzoomed(area);
+    final shift = (area.width - unzoomed.width) / 2;
+    final poses = OverflowLayout.beside(
       [
         for (final book in widget.spilled)
           (id: book.id, size: SpineMetrics.size(book, baseLength: baseLength)),
       ],
-      width: area.width,
+      width: unzoomed.width,
       floor: floorTop,
       pileHalfWidth:
           baseLength * SpineMetrics.maxLengthFactor / 2 +
           AppMotion.restMaxOffset,
       gap: AppSpacing.of(context).xs,
     );
+    if (shift == 0) return poses;
+    return {
+      for (final MapEntry(key: id, value: pose) in poses.entries)
+        id: (center: pose.center + Offset(shift, 0), angle: pose.angle),
+    };
+  }
+
+  Size _unzoomed(Size area) {
+    final box = area * _scale;
+    return Size(box.width, box.height - (_zoom?.room ?? 0) * _hidden);
   }
 
   ScatterPose _floorPose(
@@ -519,13 +656,20 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     Size area, {
     required double floorTop,
   }) {
-    final pose = ScatterLayout.restored(position, area);
-    final scatterFloor = area.height - widget.bottomInset - AppSizes.hairline;
+    final unzoomed = _unzoomed(area);
+    final pose = ScatterLayout.restored(position, unzoomed);
+    final scatterFloor =
+        unzoomed.height - widget.bottomInset - AppSizes.hairline;
     final size = SpineMetrics.size(book, baseLength: _baseLength);
     final half = ScatterLayout.bounds([(pose, size)]).width / 2;
+    final x = clampDouble(
+      pose.center.dx,
+      half,
+      math.max(half, unzoomed.width - half),
+    );
     return (
       center: Offset(
-        clampDouble(pose.center.dx, half, math.max(half, area.width - half)),
+        x + (area.width - unzoomed.width) / 2,
         pose.center.dy + floorTop - scatterFloor,
       ),
       angle: pose.angle,
@@ -581,6 +725,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     _flight?.detach(_poses);
     _reveal?.removeListener(_revealed);
     _wiggle.dispose();
+    _zoomMotion.dispose();
     _squash.dispose();
     _sway.dispose();
     _scroll?.dispose();
@@ -592,12 +737,18 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback((_) => _refocus());
+    final zoom = widget.rearranging ? null : _zoom;
+    _scale = zoom?.scale ?? 1;
+    _hidden = zoom?.hidden ?? 0;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final layout = _layoutFor(constraints.maxHeight);
+        final scale = _scale;
+        final area = constraints.biggest / scale;
+        final layout = _layoutFor(area.height);
         final scroll = _scroll ??= ScrollController(
           initialScrollOffset: layout.restingOffset,
         )..addListener(_refocus);
+        _keepFocusOnLine(scroll, layout, area.height);
         _landsAt = layout.landsAt;
         final calm = AppMotion.reduceMotion(context) || widget.rearranging;
         final sway = calm ? null : _sway;
@@ -615,18 +766,33 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
             focus: calm || _revealing ? null : _focused,
           ),
         );
-        return Stack(
+        final view = Stack(
           children: [
-            if (widget.floor.isNotEmpty || widget.spilled.isNotEmpty)
-              Positioned.fill(
-                child: _floorLayer(layout, scroll, constraints.biggest),
+            Positioned.fill(
+              child: GestureDetector(
+                key: PileView.zoomBackgroundKey,
+                behavior: HitTestBehavior.opaque,
+                onDoubleTap: zoom == null ? null : _toggleZoom,
               ),
-            GestureDetector(
-              onHorizontalDragStart: sway == null ? null : _grab,
-              onHorizontalDragUpdate: sway == null ? null : _drag,
-              onHorizontalDragEnd: sway == null ? null : _release,
-              onHorizontalDragCancel: sway == null ? null : _cancel,
-              child: pile,
+            ),
+            Positioned.fill(
+              child: ZoomBox(
+                scale: scale,
+                child: Stack(
+                  children: [
+                    if (widget.floor.isNotEmpty || widget.spilled.isNotEmpty)
+                      Positioned.fill(child: _floorLayer(layout, scroll, area)),
+                    GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onHorizontalDragStart: sway == null ? null : _grab,
+                      onHorizontalDragUpdate: sway == null ? null : _drag,
+                      onHorizontalDragEnd: sway == null ? null : _release,
+                      onHorizontalDragCancel: sway == null ? null : _cancel,
+                      child: pile,
+                    ),
+                  ],
+                ),
+              ),
             ),
             if (!widget.rearranging)
               ListenableBuilder(
@@ -634,7 +800,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
                 builder: (context, child) => Positioned(
                   left: 0,
                   right: 0,
-                  top: layout.lineAt(_offsetOf(scroll, layout)),
+                  top: layout.lineAt(_offsetOf(scroll, layout)) * scale,
                   child: FractionalTranslation(
                     translation: const Offset(0, -0.5),
                     child: child,
@@ -650,7 +816,40 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
               ),
           ],
         );
+        return RawGestureDetector(
+          gestures: {
+            if (zoom != null)
+              PinchGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<PinchGestureRecognizer>(
+                    PinchGestureRecognizer.new,
+                    (pinch) => pinch
+                      ..onStart = _pinchStarted
+                      ..onUpdate = _pinched
+                      ..onEnd = _pinchEnded,
+                  ),
+          },
+          child: view,
+        );
       },
+    );
+  }
+
+  void _keepFocusOnLine(
+    ScrollController scroll,
+    PileLayout layout,
+    double viewport,
+  ) {
+    final laid = _laid;
+    _laid = (scale: _scale, layout: layout);
+    if (laid == null || laid.scale == _scale || !scroll.hasClients) return;
+    final position = scroll.position;
+    final onLine = position.pixels + laid.layout.lineStart - laid.layout.top;
+    position.correctPixels(
+      clampDouble(
+        layout.top + onLine - layout.lineStart,
+        0,
+        math.max(0, layout.contentExtent - viewport),
+      ),
     );
   }
 
@@ -771,9 +970,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
       key: PileView.scrollKey,
       controller: scroll,
       physics: _physics,
-      hitTestBehavior: widget.floor.isEmpty && widget.spilled.isEmpty
-          ? HitTestBehavior.opaque
-          : HitTestBehavior.translucent,
+      hitTestBehavior: HitTestBehavior.translucent,
       slivers: [
         SliverToBoxAdapter(
           child: ListenableBuilder(
@@ -830,6 +1027,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
                     row: index,
                     count: rows.length,
                     focus: focus,
+                    detailed: _scale >= AppMotion.pileZoomDetailFrom,
                     decor: christmas
                         ? ChristmasTreeRow(
                             bookId: book.id,
