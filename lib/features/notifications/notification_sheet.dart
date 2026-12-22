@@ -81,16 +81,17 @@ class NotificationSheet extends StatelessWidget {
               Row(
                 spacing: spacing.sm,
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => choose(notifications.notNow),
-                      child: Text(l10n.notificationsNotNow),
-                    ),
+                  OutlinedButton(
+                    onPressed: () => choose(notifications.notNow),
+                    child: Text(l10n.notificationsNotNow),
                   ),
                   Expanded(
                     child: FilledButton(
                       onPressed: () => choose(notifications.allow),
-                      child: Text(l10n.notificationsTurnOn),
+                      child: Text(
+                        l10n.notificationsTurnOn,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
                 ],
