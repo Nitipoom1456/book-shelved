@@ -374,6 +374,22 @@ void main() {
       expect(query['printType'], 'books');
     });
 
+    test('asks for a word on a subject shelf', () async {
+      final catalog = catalogReturning((_) => _json({'totalItems': 0}));
+
+      await catalog.browse(
+        const BrowseQuery.subject('History', word: 'ไทย', language: 'th'),
+      );
+      await catalog.browse(
+        const BrowseQuery.subject('Fantasy', word: 'มังกร', shelf: 'Fiction'),
+      );
+
+      expect(requests.map((url) => url.queryParameters['q']), [
+        'ไทย subject:"History"',
+        'มังกร subject:"Fiction"',
+      ]);
+    });
+
     test('asks for the next page of a subject', () async {
       final catalog = catalogReturning((_) => _json({'totalItems': 0}));
 

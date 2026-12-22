@@ -57,6 +57,46 @@ void main() {
     verify(() => dependencies.catalog.browse(any())).called(3);
   });
 
+  test('a Thai book gets its genre only when its text says so', () async {
+    const ghost = CatalogBook(
+      title: 'อยากชวนเธอไปอำผี',
+      authors: ['A'],
+      isbn: '9780000000001',
+      categories: ['Fiction'],
+      language: 'th',
+    );
+    const detective = CatalogBook(
+      title: 'หงส์ขาวกับค้างคาว',
+      authors: ['B'],
+      isbn: '9780000000002',
+      categories: ['Fiction'],
+      description: 'นายตำรวจได้รับหน้าที่สืบสวนคดี',
+      language: 'th',
+    );
+    when(() => dependencies.catalog.browse(any())).thenAnswer(
+      (call) async =>
+          (call.positionalArguments.single as BrowseQuery).language == 'th'
+          ? const [ghost, detective]
+          : const [],
+    );
+
+    final deal = await dealer.deal(
+      ExploreRecommender(
+        library: const [],
+        swipes: const [],
+        genres: {ExploreGenre.mystery},
+        preferThai: true,
+        now: DateTime.utc(2026, 12, 20),
+      ),
+    );
+
+    final reasons = {
+      for (final card in deal.cards) card.book.title: card.reason,
+    };
+    expect(reasons[detective.title], const GenreReason(ExploreGenre.mystery));
+    expect(reasons, isNot(contains(ghost.title)));
+  });
+
   test('offline, a newcomer gets 12 cards from the starter list', () async {
     when(() => dependencies.catalog.browse(any()))
         .thenThrow(const CatalogException('offline'));

@@ -115,13 +115,28 @@ class ExploreRecommender {
         _authorNames,
       ).skip(round * authorsPerRound).take(authorsPerRound))
         BrowseQuery.author(author, language: language),
-      for (final subject in _strongest(
-        _subjects,
-        _subjectNames,
-      ).take(subjectsPerRound))
-        BrowseQuery.subject(subject, language: language, page: round),
+      ..._strongest(_subjects, _subjectNames)
+          .map((subject) => _about(subject, language, round))
+          .nonNulls
+          .take(subjectsPerRound),
     ],
   ];
+
+  static BrowseQuery? _about(String subject, String language, int page) {
+    if (language != thai) {
+      return BrowseQuery.subject(subject, language: language, page: page);
+    }
+    final genre = ExploreGenre.ofSubject(subject);
+    return genre == null
+        ? null
+        : BrowseQuery.subject(
+            genre.subject,
+            word: genre.thaiWord,
+            shelf: genre.thaiShelf,
+            language: thai,
+            page: page,
+          );
+  }
 
   List<ExploreCard> rank(
     List<CatalogBook> found, {

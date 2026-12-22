@@ -48,6 +48,8 @@ class GoogleBooksCatalog implements BookCatalog {
   Future<List<CatalogBook>> browse(BrowseQuery query) => _volumes(
     switch (query) {
       BrowseQuery(:final author?) => 'inauthor:"$author"',
+      BrowseQuery(:final word?, :final subject, :final shelf) =>
+        '$word subject:"${shelf ?? subject}"',
       BrowseQuery(:final subject) => 'subject:"$subject"',
     },
     options: {
