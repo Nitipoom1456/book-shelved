@@ -922,5 +922,76 @@
   "overflowDismiss": "Close",
   "@overflowDismiss": {
     "description": "Accessibility label of the button that closes the pile over the cap card."
+  },
+  "anniversaryHundredDaysTitle": "100 days of ดอง",
+  "@anniversaryHundredDaysTitle": {
+    "description": "Notification title: an unread book has waited 100 days."
+  },
+  "anniversaryHundredDaysBody": "“{title}” has waited 100 days. No rush, it’s a patient book.",
+  "@anniversaryHundredDaysBody": {
+    "description": "Notification body for the 100-day anniversary.",
+    "placeholders": {
+      "title": {"type": "String", "example": "Sapiens"}
+    }
+  },
+  "anniversaryOneYearTitle": "A whole year in the pile",
+  "@anniversaryOneYearTitle": {
+    "description": "Notification title: an unread book has waited one year."
+  },
+  "anniversaryOneYearBody": "“{title}” has been pickling since last {month}. Fully fermented. Tonight, maybe?",
+  "@anniversaryOneYearBody": {
+    "description": "Notification body for the one-year anniversary. month is anniversaryMonth.",
+    "placeholders": {
+      "title": {"type": "String", "example": "Sapiens"},
+      "month": {"type": "String", "example": "December"}
+    }
+  },
+  "anniversaryYearsTitle": "{years} years in the pile",
+  "@anniversaryYearsTitle": {
+    "description": "Notification title: an unread book has waited two years or more.",
+    "placeholders": {
+      "years": {"type": "int", "example": "2"}
+    }
+  },
+  "anniversaryYearsBody": "“{title}” is officially vintage. Ready when you are.",
+  "@anniversaryYearsBody": {
+    "description": "Notification body for the second and later yearly anniversaries.",
+    "placeholders": {
+      "title": {"type": "String", "example": "Sapiens"}
+    }
+  },
+  "anniversaryGroupTitle": "{count} books, one big day",
+  "@anniversaryGroupTitle": {
+    "description": "Notification title: several unread books reach an anniversary on the same day.",
+    "placeholders": {
+      "count": {"type": "int", "example": "3"}
+    }
+  },
+  "anniversaryGroupBody": "“{title}” turns {age}, and {others, plural, =1{1 more book hits} other{{others} more books hit}} a milestone today.",
+  "@anniversaryGroupBody": {
+    "description": "Notification body when several books reach an anniversary on the same day. title is the longest-waiting book, age is anniversaryAgeDays or anniversaryAgeYears.",
+    "placeholders": {
+      "title": {"type": "String", "example": "Sapiens"},
+      "age": {"type": "String", "example": "2 years"},
+      "others": {"type": "int", "example": "2"}
+    }
+  },
+  "anniversaryAgeDays": "100 days",
+  "@anniversaryAgeDays": {
+    "description": "The 100-day milestone, inside anniversaryGroupBody."
+  },
+  "anniversaryAgeYears": "{years, plural, =1{1 year} other{{years} years}}",
+  "@anniversaryAgeYears": {
+    "description": "A yearly milestone, inside anniversaryGroupBody.",
+    "placeholders": {
+      "years": {"type": "int", "example": "2"}
+    }
+  },
+  "anniversaryMonth": "{month, select, 1{January} 2{February} 3{March} 4{April} 5{May} 6{June} 7{July} 8{August} 9{September} 10{October} 11{November} other{December}}",
+  "@anniversaryMonth": {
+    "description": "Month name, by number, inside anniversaryOneYearBody.",
+    "placeholders": {
+      "month": {"type": "String", "example": "12"}
+    }
   }
 }

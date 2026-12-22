@@ -21,6 +21,7 @@ import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:book_shelved/core/motion/sensor_tilt.dart';
 import 'package:book_shelved/core/motion/tilt.dart';
+import 'package:book_shelved/core/notifications/anniversary_reminders.dart';
 import 'package:book_shelved/core/notifications/notification_scheduler.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/plugin_local_notifier.dart';
@@ -54,10 +55,16 @@ Future<void> bootstrap({
   final gong = await AudioGong.load();
   final themes = await PrefsThemeStore.load();
   final tilt = await SensorTilt.load();
-  final notifications = NotificationScheduler(
+  late final NotificationScheduler notifications;
+  notifications = NotificationScheduler(
     notifier: PluginLocalNotifier(),
     prefs: await NotificationScheduler.preferences(),
-    sources: const [],
+    sources: [
+      AnniversaryReminders(
+        books,
+        usualHour: () => notifications.usualOpenHour(),
+      ),
+    ],
     libraryChanges: books.watchLibrary(),
   );
   unawaited(notifications.start());

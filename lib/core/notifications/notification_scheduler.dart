@@ -30,14 +30,18 @@ final class NotificationScheduler extends Notifications {
   static const _pendingKey = 'notifications_pending';
   static const _historyKey = 'notifications_history';
   static const _openedKey = 'notifications_opened';
+  static const _opensKey = 'notifications_opens';
   static const Set<String> _keys = {
     _accessKey,
     _offKey,
     _pendingKey,
     _historyKey,
     _openedKey,
+    _opensKey,
   };
   static const _historyLength = 10;
+  static const _opensLength = 14;
+  static const _opensKnownAfter = 5;
 
   static Future<SharedPreferencesWithCache> preferences() =>
       SharedPreferencesWithCache.create(
@@ -138,6 +142,7 @@ final class NotificationScheduler extends Notifications {
   @override
   Future<void> refresh() async {
     _location = tz.getLocation(await _notifier.timezone());
+    await _recordOpen(tz.TZDateTime.from(_now(), _location));
     final enabled = await _notifier.areEnabled();
     final stored = settings.access;
     final access = switch (stored) {
@@ -147,6 +152,31 @@ final class NotificationScheduler extends Notifications {
     };
     if (access != stored) await _setAccess(access);
     await rebuild();
+  }
+
+  int? usualOpenHour() {
+    final hours = [
+      for (final open in _prefs.getStringList(_opensKey) ?? const <String>[])
+        ?int.tryParse(open.split(':').last),
+    ];
+    if (hours.length < _opensKnownAfter) return null;
+    final counts = <int, int>{};
+    for (final hour in hours) {
+      counts[hour] = (counts[hour] ?? 0) + 1;
+    }
+    return hours.reversed.reduce((a, b) => counts[b]! > counts[a]! ? b : a);
+  }
+
+  Future<void> _recordOpen(tz.TZDateTime now) async {
+    final opens = _prefs.getStringList(_opensKey) ?? const <String>[];
+    final last = int.tryParse(opens.lastOrNull?.split(':').first ?? '');
+    final at = now.millisecondsSinceEpoch;
+    if (last != null && at - last < Duration.millisecondsPerHour) return;
+    final next = [...opens, '$at:${now.hour}'];
+    await _prefs.setStringList(
+      _opensKey,
+      next.sublist(next.length > _opensLength ? next.length - _opensLength : 0),
+    );
   }
 
   Future<void> rebuild() => _queue = _queue.then((_) => _rebuild());
