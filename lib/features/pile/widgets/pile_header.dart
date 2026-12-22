@@ -111,17 +111,15 @@ class _CounterLines extends StatelessWidget {
           container: true,
           child: HeightCounter(centimeters: centimeters),
         ),
-        Row(
+        Wrap(
           children: [
-            Flexible(
-              child: Semantics(
-                container: true,
-                child: Text(
-                  finished > 0 ? '$count · ' : count,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: secondary,
-                ),
+            Semantics(
+              container: true,
+              child: Text(
+                finished > 0 ? '$count · ' : count,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: secondary,
               ),
             ),
             if (finished > 0)
@@ -134,7 +132,6 @@ class _CounterLines extends StatelessWidget {
                   onTap: () => context.read<PilesCubit>().showShelf(),
                   child: Text(
                     '${context.l10n.shelfFinishedCount(finished)} ›',
-                    maxLines: 1,
                     style: secondary.copyWith(color: colors.textPrimary),
                   ),
                 ),

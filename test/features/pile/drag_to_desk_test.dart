@@ -587,7 +587,7 @@ void main() {
       expect(shelfShown(tester), isTrue);
     });
 
-    testWidgets('under reduce motion the book skips the flight', (
+    testWidgets('under reduce motion the cover fades where it was', (
       tester,
     ) async {
       await pumpPile(
@@ -597,9 +597,16 @@ void main() {
       );
       await finishOnDetail(tester);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 16));
+      for (var frame = 0; frame < 40; frame++) {
+        if (find.byType(ShelfFlightLayer).evaluate().isNotEmpty) break;
+        await tester.pump(const Duration(milliseconds: 16));
+      }
 
-      expect(find.byType(ShelfFlightLayer), findsNothing);
+      final layer = tester.widget<ShelfFlightLayer>(
+        find.byType(ShelfFlightLayer),
+      );
+      expect(layer.calm, isTrue);
+      expect(layer.to, layer.from);
 
       await tester.pumpAndSettle();
       expect(find.text('Book r1 is on the shelf'), findsOneWidget);

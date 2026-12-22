@@ -283,17 +283,21 @@ class _PileScreenState extends State<_PileScreen>
 
     void fly() {
       if (!mounted) return;
+      final calm = AppMotion.reduceMotion(context);
       final tab = _shelf.tabKey.currentContext?.findRenderObject();
-      if (tab is! RenderBox ||
-          !tab.attached ||
-          AppMotion.reduceMotion(context)) {
+      final Rect to;
+      if (calm) {
+        to = from;
+      } else if (tab is RenderBox && tab.attached) {
+        to = tab.localToGlobal(Offset.zero) & tab.size;
+      } else {
         return landed();
       }
-      final to = tab.localToGlobal(Offset.zero) & tab.size;
       late final OverlayEntry entry;
       entry = OverlayEntry(
         builder: (_) => ShelfFlightLayer(
           book: book,
+          calm: calm,
           from: from,
           to: to,
           onDone: () {

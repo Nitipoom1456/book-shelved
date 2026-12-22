@@ -11,6 +11,7 @@ class ShelfFlightLayer extends StatefulWidget {
     required this.from,
     required this.to,
     required this.onDone,
+    this.calm = false,
     super.key,
   });
 
@@ -18,6 +19,7 @@ class ShelfFlightLayer extends StatefulWidget {
   final Rect from;
   final Rect to;
   final VoidCallback onDone;
+  final bool calm;
 
   static Offset pathAt(Rect from, Rect to, double t) {
     final control =
@@ -35,7 +37,7 @@ class _ShelfFlightLayerState extends State<ShelfFlightLayer>
     with SingleTickerProviderStateMixin {
   late final _flight = AnimationController(
     vsync: this,
-    duration: AppMotion.shelfFlight,
+    duration: widget.calm ? AppMotion.standard : AppMotion.shelfFlight,
   );
   late final _t = CurvedAnimation(
     parent: _flight,
@@ -71,7 +73,8 @@ class _ShelfFlightLayerState extends State<ShelfFlightLayer>
       child: AnimatedBuilder(
         animation: _t,
         builder: (context, child) {
-          final t = _t.value;
+          final t = widget.calm ? 0.0 : _t.value;
+          final left = 1 - _flight.value;
           final center = ShelfFlightLayer.pathAt(widget.from, widget.to, t);
           final scale = lerpDouble(1, AppMotion.shelfFlightScale, t)!;
           final size = widget.from.size;
@@ -83,9 +86,7 @@ class _ShelfFlightLayerState extends State<ShelfFlightLayer>
                 width: size.width,
                 height: size.height,
                 child: Opacity(
-                  opacity: (1 - _flight.value) < 0.2
-                      ? (1 - _flight.value) / 0.2
-                      : 1,
+                  opacity: widget.calm ? left : (left / 0.2).clamp(0, 1),
                   child: Transform.scale(scale: scale, child: child),
                 ),
               ),

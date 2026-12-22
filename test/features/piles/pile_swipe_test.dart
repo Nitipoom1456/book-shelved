@@ -330,6 +330,27 @@ void main() {
     expect(shelfShown(tester), isTrue);
   });
 
+  for (final scale in [1.3, 2.0]) {
+    testWidgets('the Thai count line fits at ${scale}x text', (tester) async {
+      when(deps.books.watchShelf).thenAnswer(
+        (_) => Stream.value([
+          for (var i = 0; i < 128; i++)
+            pileBook('f$i', status: BookStatus.finished),
+        ]),
+      );
+      await pumpPilePage(
+        tester,
+        deps,
+        pile: pileBooks(3),
+        locale: const Locale('th'),
+        textScaler: TextScaler.linear(scale),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('อ่านจบ 128 เล่ม ›'), findsOneWidget);
+    });
+  }
+
   testWidgets('an empty shelf leaves no link under the pile', (tester) async {
     await pumpPilePage(tester, deps, pile: pileBooks(3));
 

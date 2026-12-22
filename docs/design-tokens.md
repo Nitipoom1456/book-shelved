@@ -276,6 +276,10 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/wrapped-cover` | 150 (2:3, so 225 tall) | the cover on the priciest-book slide |
 | `size/wrapped-spine-length` | 200 | longest spine in the oldest-books pile on the first Wrapped slide; each spine keeps its own length factor |
 | `size/wrapped-height-chart` | 250 tall | the pile height chart on the Wrapped height slide |
+| `size/shelf-plank` | 12 tall | the top face of a shelf plank (Color › Shelf) |
+| `size/shelf-plank-edge` | 6 tall | the front edge under the plank's top face |
+| `size/shelf-spine-scale` | 0.56 | a shelf spine's size against its pile size |
+| `size/shelf-spine-gap` | 3 | the gap between books standing on a shelf; `spacing/md` before the first resting DNF book |
 
 ## Radii
 

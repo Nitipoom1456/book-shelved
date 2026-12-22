@@ -153,6 +153,8 @@ Future<PileLibrary> pumpPilePage(
   ThemeData? theme,
   GlassQuality glass = GlassQuality.blur,
   EdgeInsets systemGestureInsets = EdgeInsets.zero,
+  TextScaler textScaler = TextScaler.noScaling,
+  Locale? locale,
 }) async {
   final shelf = library ?? PileLibrary(deps, pile: pile, scatter: scatter);
   if (library == null) addTearDown(shelf.close);
@@ -195,6 +197,7 @@ Future<PileLibrary> pumpPilePage(
           size: size,
           disableAnimations: disableAnimations,
           systemGestureInsets: systemGestureInsets,
+          textScaler: textScaler,
         ),
         child: GlassQualityScope(
           quality: glass,
@@ -202,6 +205,7 @@ Future<PileLibrary> pumpPilePage(
             key: UniqueKey(),
             routerConfig: router,
             theme: theme ?? AppTheme.light(),
+            locale: locale,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
           ),

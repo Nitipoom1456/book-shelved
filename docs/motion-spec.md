@@ -454,7 +454,7 @@ After the gong (moment 11) the book goes up on the finished shelf (YEY-85). Desi
 | Landing | the shelf tab pulses once: one pickle ring, the gong ring's scale and opacity (`gongRing*`). Then a toast says "X is on the shelf" with See shelf, for the standard 4 s. |
 | See shelf | turns the page to the shelf; the new book wears a `color/accent/pickle` ring that fades over `shelfRing` = 1.2 s. |
 | Shelf rows | one row per year, newest on top; a row wider than the screen scrolls sideways and fades out at its right edge over two screen margins. It keeps its drag from the pile swipe (`PileSwipe.keep`). |
-| Reduce motion | no flight: the toast appears as soon as the pile is back, the tab does not pulse, and the landing ring does not show. |
+| Reduce motion | no flight: the desk cover fades out where it was over `standard`, then the toast appears. The tab does not pulse and the landing ring does not show. |
 
 In code: `showFinishSheet` and `FinishSheet` (`lib/features/book_detail/widgets/finish_sheet.dart`), `ShelfFlight`, `ShelfFlightLayer`, `ShelfView`, `ShelfRowView` (`lib/features/shelf/`), `AppMotion.finishSheetDelay` and `AppMotion.shelf*`.
 
