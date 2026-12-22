@@ -299,6 +299,48 @@ void main() {
       expect(await repository.watchPile(Pile.defaultId).first, [back]);
     });
 
+    test('dnf -> dong puts the book back on its own pile', () async {
+      await insertPile('second');
+      final added = await repository.addBook(
+        const NewBook(title: 'A', pileId: 'second'),
+      );
+      await repository.changeStatus(added.id, BookStatus.reading);
+      await repository.changeStatus(added.id, BookStatus.dnf);
+
+      final back = await repository.changeStatus(added.id, BookStatus.dong);
+
+      expect(back.status, BookStatus.dong);
+      expect(back.pileId, 'second');
+      expect(back.startedAt, isNull);
+      expect(back.finishedAt, isNull);
+      expect(await repository.watchPile('second').first, [back]);
+    });
+
+    test('dnf -> reading puts the book on the desk again', () async {
+      final book = await addReading('A');
+      await repository.changeStatus(book.id, BookStatus.dnf);
+
+      final again = await repository.changeStatus(book.id, BookStatus.reading);
+
+      expect(again.status, BookStatus.reading);
+      expect(again.finishedAt, isNull);
+      expect(await repository.watchDesk().first, [again]);
+    });
+
+    test('dnf -> reading still respects the desk limit', () async {
+      final dropped = await addReading('A');
+      await repository.changeStatus(dropped.id, BookStatus.dnf);
+      for (final title in ['B', 'C', 'D']) {
+        await addReading(title);
+      }
+
+      await expectLater(
+        repository.changeStatus(dropped.id, BookStatus.reading),
+        throwsA(isA<DeskFull>()),
+      );
+      expect((await repository.getBook(dropped.id))!.status, BookStatus.dnf);
+    });
+
     final disallowed = [
       (BookStatus.dong, BookStatus.dong),
       (BookStatus.dong, BookStatus.finished),
@@ -306,8 +348,8 @@ void main() {
       (BookStatus.reading, BookStatus.reading),
       (BookStatus.finished, BookStatus.dong),
       (BookStatus.finished, BookStatus.reading),
-      (BookStatus.dnf, BookStatus.dong),
-      (BookStatus.dnf, BookStatus.reading),
+      (BookStatus.dnf, BookStatus.dnf),
+      (BookStatus.dnf, BookStatus.finished),
     ];
 
     for (final (from, to) in disallowed) {
@@ -419,6 +461,46 @@ void main() {
       final desk = await repository.watchDesk().first;
 
       expect(desk.map((book) => book.title), ['B', 'A']);
+    });
+  });
+
+  group('watchShelf', () {
+    Future<Book> leave(String title, BookStatus status) async {
+      final book = await repository.addBook(NewBook(title: title));
+      await repository.changeStatus(book.id, BookStatus.reading);
+      return await repository.changeStatus(book.id, status);
+    }
+
+    test('emits finished and dnf books, earliest finish first', () async {
+      final b = await leave('B', BookStatus.dnf);
+      final a = await leave('A', BookStatus.finished);
+
+      expect(await repository.watchShelf().first, [b, a]);
+    });
+
+    test('leaves out books that are not on the shelf', () async {
+      await repository.addBook(const NewBook(title: 'Dong'));
+      final reading = await repository.addBook(const NewBook(title: 'Desk'));
+      await repository.changeStatus(reading.id, BookStatus.reading);
+
+      expect(await repository.watchShelf().first, isEmpty);
+    });
+
+    test('emits again when a book is finished', () async {
+      final reading = await repository.addBook(const NewBook(title: 'A'));
+      await repository.changeStatus(reading.id, BookStatus.reading);
+      final shelves = repository.watchShelf();
+
+      final later = expectLater(
+        shelves.map((books) => books.map((b) => b.title)),
+        emitsInOrder([
+          isEmpty,
+          ['A'],
+        ]),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await repository.changeStatus(reading.id, BookStatus.finished);
+      await later;
     });
   });
 

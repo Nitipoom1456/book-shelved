@@ -11,6 +11,7 @@ enum BookStatus {
     (wish, dong) => true,
     (dong, reading) => true,
     (reading, finished || dnf || dong) => true,
+    (dnf, dong || reading) => true,
     _ => false,
   };
 }

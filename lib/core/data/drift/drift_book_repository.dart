@@ -43,6 +43,19 @@ class DriftBookRepository implements BookRepository {
   }
 
   @override
+  Stream<List<Book>> watchShelf() {
+    final query = _database.select(_books)
+      ..where(
+        (b) => b.status.isInValues(const [BookStatus.finished, BookStatus.dnf]),
+      )
+      ..orderBy([
+        (b) => OrderingTerm.asc(b.finishedAt),
+        (b) => OrderingTerm.asc(b.id),
+      ]);
+    return query.watch().map(_toBooks);
+  }
+
+  @override
   Stream<void> watchLibrary() =>
       _database.tableUpdates(TableUpdateQuery.onTable(_books)).map((_) {});
 

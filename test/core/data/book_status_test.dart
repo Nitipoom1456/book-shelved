@@ -8,6 +8,8 @@ void main() {
     (BookStatus.reading, BookStatus.finished),
     (BookStatus.reading, BookStatus.dnf),
     (BookStatus.reading, BookStatus.dong),
+    (BookStatus.dnf, BookStatus.dong),
+    (BookStatus.dnf, BookStatus.reading),
   };
 
   for (final from in BookStatus.values) {

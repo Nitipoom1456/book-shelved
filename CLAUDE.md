@@ -46,7 +46,7 @@ Prefer the ticket, then this file, then the repo docs, then the Design System an
 ## Product rules (don't break these)
  
 - **Statuses:** `wish` (not bought yet, กองทิพย์) · `dong` (unread) · `reading` · `finished` · `dnf`.
-- **Allowed transitions:** wish→dong ("Bought it", `markBought`), dong→reading, reading→finished, reading→dnf, reading→dong. Everything else throws. A `wish` book never goes to the desk. A wish can also be deleted (`deleteWish`).
+- **Allowed transitions:** wish→dong ("Bought it", `markBought`), dong→reading, reading→finished, reading→dnf, reading→dong, dnf→dong (back to its pile) and dnf→reading ("Keep reading", under the desk limit). Everything else throws. A `wish` book never goes to the desk. A wish can also be deleted (`deleteWish`).
 - **Desk:** at most 3 books with status `reading`.
 - **Piles:** kind `dong` or `wish`, same UI and gestures for both. A dong pile stacks `dong` books, a wish pile stacks `wish` books. A book belongs to exactly one pile; each kind has a default pile that can't be deleted ("Main", "Wishlist").
 - **Pile order:** `default` mode = **dong age**: since `purchasedAt`, or `addedAt` when there is none (`Book.dongSince`). The longest-dong book is at the bottom; on the same date the later-added book is higher, and a new book falls into its own slot. `custom` mode (after Shuffle / Re-arrange) = per-book `sortOrder`, and a new book lands on top. After Smash the pile is **scattered**; the positions are saved on the device (never synced, `AppDatabase.localOnlyTables`) until Default / Shuffle / Re-arrange. Camera starts at the top.

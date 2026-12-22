@@ -298,6 +298,7 @@ class AppDependencies {
     when(() => piles.watchScatter(any())).thenAnswer((_) => Stream.value([]));
     when(() => books.watchPile(any())).thenAnswer((_) => Stream.value([]));
     when(books.watchDesk).thenAnswer((_) => Stream.value([]));
+    when(books.watchShelf).thenAnswer((_) => Stream.value([]));
     when(() => books.watchBook(any())).thenAnswer((_) => Stream.value(null));
     when(books.watchLibrary).thenAnswer((_) => const Stream.empty());
     when(books.watchCoverUrls).thenAnswer((_) => const Stream.empty());
