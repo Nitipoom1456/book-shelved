@@ -291,6 +291,8 @@
   "wrappedArchiveNew": "ใหม่",
   "wrappedArchiveFootnote": "ปีที่ไม่มีหนังสือเพิ่มหรืออ่านจบจะไม่แสดง",
   "wrappedArchiveEmpty": "Wrapped แรกของคุณจะมาในเดือนธันวาคม",
+  "wrappedReminderTitle": "Wrapped {year} ของคุณพร้อมแล้ว",
+  "wrappedReminderBody": "{finished, plural, other{อ่านจบ {finished} เล่ม}} {added, plural, other{เพิ่ม {added} เล่ม}} แตะเพื่อดูปีของคุณ",
   "settingsWrapped": "Wrapped ย้อนหลัง",
   "settingsWrappedHint": "ทุกปีที่คุณเพิ่มหรืออ่านจบหนังสือ"
 }
