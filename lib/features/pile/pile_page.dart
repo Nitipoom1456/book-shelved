@@ -166,9 +166,16 @@ class _PileScreenState extends State<_PileScreen>
 
   void _shook(ShakeSample sample) {
     final shake = _shakeDetector.add(sample);
-    if (shake == null) return;
+    if (shake == null || _busy) return;
     if (shake.hard && _shake.smashOn && _smashCurrent()) return;
     _pileShake.wobble(shake.strength);
+  }
+
+  bool get _busy {
+    final page = _pages.hasClients ? _pages.page : null;
+    return _drag.isActive ||
+        _drag.hidden.value != null ||
+        (page != null && page != page.roundToDouble());
   }
 
   bool _smashCurrent() {

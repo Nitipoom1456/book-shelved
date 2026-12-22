@@ -35,9 +35,10 @@ void main() {
 
   Map<String, double> spineXs(WidgetTester tester) => {
     for (final element in find.byType(BookSpine).evaluate())
-      (element.widget as BookSpine).book.id: tester
-          .getCenter(find.byWidget(element.widget))
-          .dx,
+      if (element.renderObject case final RenderBox box)
+        (element.widget as BookSpine).book.id: box
+            .localToGlobal(box.size.center(Offset.zero))
+            .dx,
   };
 
   Future<double> shake(
@@ -141,6 +142,23 @@ void main() {
     await shake(tester, amplitude: 25);
 
     expect(smashed(tester), isFalse);
+  });
+
+  testWidgets('a hard shake while a book is lifted leaves the pile alone', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(8));
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(tester.getCenter(spineOf('b3')));
+    await tester.pump(const Duration(milliseconds: 700));
+
+    await shake(tester, amplitude: 25);
+    expect(smashed(tester), isFalse);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(smashed(tester), isFalse);
+    expect(spineOf('b3'), findsOneWidget);
   });
 
   testWidgets('reads no sensor under reduce motion', (tester) async {

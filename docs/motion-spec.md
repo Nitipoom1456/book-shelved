@@ -430,6 +430,7 @@ Shake the phone and the pile answers (YEY-30): a light shake wobbles it, a hard 
 | Wobble | a `springWobble` impulse of `strength × shakeWobbleImpulse` (14 /s) on the pile sway from the bottom row, toward the side the bottom book leans, like a hard landing on the floor (moment 17) without the squash or a haptic: the phone in your hand is the feedback. |
 | Hard shake | `shakeHardPulses` = 4 pulses that each peak above `shakeHardAcceleration` = 20 m/s² in the window. With Shake to smash on it smashes the current pile; with it off, or when the pile can't be smashed, it wobbles at strength 1. |
 | Cooldown | after a hard shake nothing fires for `shakeCooldown` = 2 s, so one shake never smashes twice. |
+| Busy | a shake does nothing while a book is lifted or flying home (moment 4), or while the pages are between two piles (moment 13), so it never scatters the pile under a drag or smashes the pile you are leaving. |
 | Not a shake | walking (under 5 m/s²), a car's bumps and potholes (one or two pulses) and a jog's heel strikes (pulses about 360 ms apart, so 4 never fit in the window) at most wobble the pile. |
 | Reduce motion | nothing: the sensor is not read. |
 | Setting | Settings › Motion › Shake to smash, on by default. It switches only the smash; the wobble stays. Off and locked under reduce motion. |
