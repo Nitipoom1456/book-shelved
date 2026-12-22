@@ -15,6 +15,8 @@ import 'package:book_shelved/core/motion/tilt.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
 import 'package:book_shelved/core/sound/gong.dart';
+import 'package:book_shelved/core/stores/book_store.dart';
+import 'package:book_shelved/core/stores/bookstores.dart';
 import 'package:book_shelved/core/themes/theme_store.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -94,6 +96,34 @@ final class FakeTilt extends Tilt {
 
   @override
   Stream<TiltSample> samples() => _samples.stream;
+}
+
+final class FakeBookstores extends Bookstores {
+  @override
+  List<BookStore> get stores => defaultBookStores;
+
+  @override
+  StoreRegion region = StoreRegion.global;
+
+  bool opens = true;
+  final opened = <Uri>[];
+  final _changes = StreamController<StoreRegion>.broadcast();
+
+  @override
+  Stream<StoreRegion> watchRegion() =>
+      watchValue(() => region, _changes.stream);
+
+  @override
+  Future<void> setRegion(StoreRegion region) async {
+    this.region = region;
+    _changes.add(region);
+  }
+
+  @override
+  Future<bool> open(Uri link) async {
+    opened.add(link);
+    return opens;
+  }
 }
 
 final class FakeThemeStore extends ThemeStore {
@@ -247,6 +277,7 @@ class AppDependencies {
   final notifications = FakeNotifications();
   final themes = FakeThemeStore();
   final tilt = FakeTilt();
+  final stores = FakeBookstores();
 
   List<RepositoryProvider<Object>> get providers => [
     RepositoryProvider<BookRepository>.value(value: books),
@@ -260,6 +291,7 @@ class AppDependencies {
     RepositoryProvider<Notifications>.value(value: notifications),
     RepositoryProvider<ThemeStore>.value(value: themes),
     RepositoryProvider<Tilt>.value(value: tilt),
+    RepositoryProvider<Bookstores>.value(value: stores),
   ];
 
   NewBook get savedBook =>

@@ -1094,5 +1094,47 @@
   "monthlyLoadFailed": "Couldn't load this month.",
   "@monthlyLoadFailed": {
     "description": "Summary sheet when the month's books could not be read."
+  },
+  "buyOnlineTitle": "Buy online",
+  "@buyOnlineTitle": {
+    "description": "Heading of the store list on a book: open the book in an online bookstore. Also the Settings section heading."
+  },
+  "buyOnlineHint": "Opens a search for this book in the store.",
+  "@buyOnlineHint": {
+    "description": "Caption under the store list: each store opens its own search results for the book."
+  },
+  "buyOnlineAgain": "Buy again / as a gift",
+  "@buyOnlineAgain": {
+    "description": "Overflow menu item on a book you already own: open the store list to buy another copy or a gift."
+  },
+  "buyOnlineOpenFailed": "Couldn't open {store}.",
+  "@buyOnlineOpenFailed": {
+    "description": "Snackbar when the store link could not be opened.",
+    "placeholders": {
+      "store": {"type": "String", "example": "Naiin"}
+    }
+  },
+  "buyOnlineOpenStore": "Open {store}",
+  "@buyOnlineOpenStore": {
+    "description": "Screen reader hint on a store row: it opens the store outside the app.",
+    "placeholders": {
+      "store": {"type": "String", "example": "Naiin"}
+    }
+  },
+  "storeRegionThailand": "Thailand",
+  "@storeRegionThailand": {
+    "description": "Store region: bookstores in Thailand."
+  },
+  "storeRegionGlobal": "Global",
+  "@storeRegionGlobal": {
+    "description": "Store region: international bookstores."
+  },
+  "settingsStoreRegion": "Store region",
+  "@settingsStoreRegion": {
+    "description": "Settings row: which region's bookstores are listed first."
+  },
+  "settingsStoreRegionHint": "Its bookstores are listed first.",
+  "@settingsStoreRegionHint": {
+    "description": "Caption under the store region row: the chosen region's bookstores come first in Buy online."
   }
 }

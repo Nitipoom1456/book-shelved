@@ -26,4 +26,5 @@ abstract final class AppSizes {
   static const pileTabMaxWidth = 150.0;
   static const pileKindMark = 6.0;
   static const monthlyBar = 12.0;
+  static const storeMark = 40.0;
 }

@@ -8,6 +8,7 @@ import 'package:book_shelved/core/design_system/covers/book_cover.dart';
 import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/core/stores/book_store.dart';
 import 'package:book_shelved/features/add_book/widgets/purchase_fields.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
 import 'package:book_shelved/features/book_detail/widgets/bought_sheet.dart';
@@ -634,6 +635,111 @@ void main() {
       expect(find.byType(BookDetailPage), findsOneWidget);
       expect(find.text("Couldn't save that. Try again."), findsOneWidget);
       expect(results, isEmpty);
+    });
+  });
+
+  group('buy online', () {
+    Book thaiWish() => _book(
+      status: BookStatus.wish,
+      title: 'สี่แผ่นดิน',
+      authors: ['คึกฤทธิ์ ปราโมช'],
+      pricePaid: null,
+    );
+
+    Future<void> tapStore(WidgetTester tester, String name) async {
+      final row = find.widgetWithText(ListTile, name);
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a wish lists the stores of its region first', (tester) async {
+      deps.stores.region = StoreRegion.global;
+      await pumpDetail(tester, initial: thaiWish());
+
+      expect(find.text('BUY ONLINE'), findsOneWidget);
+      final names = tester
+          .widgetList<ListTile>(find.byType(ListTile))
+          .map((tile) => (tile.title! as Text).data)
+          .toList();
+      expect(names, [
+        'Amazon',
+        'Bookshop.org',
+        'Naiin',
+        'SE-ED',
+        'Kinokuniya Thailand',
+        'Shopee',
+      ]);
+      expect(find.byIcon(Icons.more_horiz), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('a store opens its search for the Thai title', (tester) async {
+      await pumpDetail(tester, initial: thaiWish());
+
+      await tapStore(tester, 'Naiin');
+
+      expect(deps.stores.opened.single.queryParameters, {
+        'title': 'สี่แผ่นดิน คึกฤทธิ์ ปราโมช',
+      });
+      expect(deps.stores.opened.single.host, 'www.naiin.com');
+      await unmount(tester);
+    });
+
+    testWidgets('says so when the store cannot be opened', (tester) async {
+      deps.stores.opens = false;
+      await pumpDetail(tester, initial: thaiWish());
+
+      await tapStore(tester, 'Amazon');
+
+      expect(find.text("Couldn't open Amazon."), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('a book you own buys again from the overflow menu', (
+      tester,
+    ) async {
+      await pumpDetail(tester, initial: _book());
+
+      expect(find.text('BUY ONLINE'), findsNothing);
+      await tester.tap(find.byIcon(Icons.more_horiz));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Buy again / as a gift'));
+      await tester.pumpAndSettle();
+      await tapStore(tester, 'Bookshop.org');
+
+      expect(
+        deps.stores.opened.single.toString(),
+        'https://bookshop.org/search?keywords=Dune%20Frank%20Herbert',
+      );
+      expect(find.text('Buy again / as a gift'), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('closing the sheet opens nothing', (tester) async {
+      await pumpDetail(tester, initial: _book(status: BookStatus.finished));
+
+      await tester.tap(find.byIcon(Icons.more_horiz));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Buy again / as a gift'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Naiin'), findsNothing);
+      expect(deps.stores.opened, isEmpty);
+      await unmount(tester);
+    });
+
+    testWidgets('speaks Thai', (tester) async {
+      deps.stores.region = StoreRegion.thailand;
+      await pumpDetail(tester, initial: thaiWish(), locale: const Locale('th'));
+
+      expect(find.text('ซื้อออนไลน์'.toUpperCase()), findsOneWidget);
+      expect(find.text('ไทย'), findsNWidgets(4));
+      expect(find.text('ต่างประเทศ'), findsNWidgets(2));
+      await unmount(tester);
     });
   });
 }

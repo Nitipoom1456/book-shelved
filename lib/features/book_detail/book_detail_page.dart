@@ -17,6 +17,7 @@ import 'package:book_shelved/features/book_detail/widgets/gong_cover.dart';
 import 'package:book_shelved/features/book_detail/widgets/pile_row.dart';
 import 'package:book_shelved/features/book_detail/widgets/review_section.dart';
 import 'package:book_shelved/features/book_detail/widgets/staggered_entrance.dart';
+import 'package:book_shelved/features/buy_online/store_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -129,7 +130,7 @@ class _DetailState extends State<_Detail> {
     return ListView(
       padding: EdgeInsets.fromLTRB(spacing.xl, 0, spacing.xl, spacing.xxxl),
       children: [
-        const _TopBar(),
+        _TopBar(book: book),
         Center(
           child: GongCover(
             struck: _struck,
@@ -167,6 +168,7 @@ class _DetailState extends State<_Detail> {
             BookFacts(book: book),
             const PileRow(),
             DetailActions(book: book, struck: _struck),
+            if (book.status == BookStatus.wish) BuyOnlineSection(book: book),
             if (book.status == BookStatus.finished)
               ReviewSection(book: book, rise: _struck),
           ],
@@ -177,13 +179,29 @@ class _DetailState extends State<_Detail> {
 }
 
 class _TopBar extends StatelessWidget {
-  const new();
+  const new({this.book});
+
+  final Book? book;
 
   @override
   Widget build(BuildContext context) {
-    return const Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: BackButton(),
+    final book = this.book;
+    return Row(
+      children: [
+        const BackButton(),
+        const Spacer(),
+        if (book != null && book.status != BookStatus.wish)
+          PopupMenuButton<_More>(
+            icon: const Icon(Icons.more_horiz),
+            onSelected: (_) => showBuyOnlineSheet(context, book),
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: _More.buyAgain,
+                child: Text(context.l10n.buyOnlineAgain),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }
@@ -216,3 +234,5 @@ class _Message extends StatelessWidget {
     );
   }
 }
+
+enum _More { buyAgain }

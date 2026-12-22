@@ -237,6 +237,7 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/pile-tab-max-width` | 150 | widest a pile tab gets in the header; a longer name ends in an ellipsis |
 | `size/pile-kind-mark` | 6 | the dot before a pile name: filled for a bought (dong) pile, a ring for a wanted (wish) pile |
 | `size/monthly-bar` | 12 tall | the pile-height bar on the monthly summary sheet, full width, `radius/full` |
+| `size/store-mark` | 40 × 40 | the round tile with a store's initial in the Buy online list, `color/bg/surface` with a `color/border/subtle` hairline |
 
 ## Radii
 
