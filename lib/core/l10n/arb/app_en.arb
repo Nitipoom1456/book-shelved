@@ -186,6 +186,14 @@
   "@addBookCoverRemove": {
     "description": "Removes the cover photo."
   },
+  "addBookCoverBorrowed": "Cover from another edition",
+  "@addBookCoverBorrowed": {
+    "description": "Under the book on the confirm sheet, when its cover was taken from another edition."
+  },
+  "addBookCoverBorrowedRemove": "Remove cover",
+  "@addBookCoverBorrowedRemove": {
+    "description": "Removes the cover taken from another edition."
+  },
   "addBookCameraDenied": "Camera access is off. Turn it on in Settings to take a cover photo.",
   "@addBookCameraDenied": {
     "description": "Camera permission denied while taking a cover photo."

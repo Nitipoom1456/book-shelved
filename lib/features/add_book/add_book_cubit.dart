@@ -4,6 +4,7 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
+import 'package:book_shelved/core/data/catalog/borrow_cover.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
 import 'package:book_shelved/core/data/catalog/measure_book.dart';
 import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
@@ -188,13 +189,31 @@ class AddBookCubit extends Cubit<AddBookState> {
     );
     final id = book.googleBooksId;
     if (id != null && book.dimensions.isEmpty) _measure(id).ignore();
+    _borrowCover(book).ignore();
   }
+
+  Future<void> _borrowCover(CatalogBook book) async {
+    final cover = await _catalog.borrowCover(book);
+    if (cover == null || !_stillConfirming(book.googleBooksId)) return;
+    emit(
+      state.copyWith(
+        draft: state.draft.copyWith(borrowedCoverUrl: () => cover),
+      ),
+    );
+  }
+
+  void removeBorrowedCover() => emit(
+    state.copyWith(draft: state.draft.copyWith(borrowedCoverUrl: () => null)),
+  );
+
+  bool _stillConfirming(String? googleBooksId) =>
+      !isClosed &&
+      state.draft.googleBooksId == googleBooksId &&
+      state.saveStatus != SaveStatus.saved;
 
   Future<void> _measure(String googleBooksId) async {
     final dimensions = await _catalog.dimensionsOf(googleBooksId);
-    if (dimensions == null || isClosed) return;
-    if (state.draft.googleBooksId != googleBooksId) return;
-    if (state.saveStatus == SaveStatus.saved) return;
+    if (dimensions == null || !_stillConfirming(googleBooksId)) return;
     emit(state.copyWith(draft: state.draft.copyWith(dimensions: dimensions)));
   }
 
@@ -364,7 +383,7 @@ class AddBookCubit extends Cubit<AddBookState> {
           authors: draft.authors,
           pileId: state.pileId,
           pageCount: draft.pageCount,
-          coverUrl: draft.coverUrl,
+          coverUrl: draft.coverUrl ?? draft.borrowedCoverUrl,
           coverPath: draft.coverPath,
           isbn: draft.isbn,
           googleBooksId: draft.googleBooksId,

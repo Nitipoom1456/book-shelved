@@ -856,6 +856,100 @@ void main() {
     expect(controller.hasListener, isFalse);
   });
 
+  group('a cover from another edition', () {
+    const scanned = CatalogBook(
+      googleBooksId: 'gb-print',
+      title: 'ช็อปปิงลิสต์ของฆาตกร',
+      authors: ['คังจีย็อง'],
+      pageCount: 344,
+      isbn: '9786160471515',
+      language: 'th',
+    );
+    const ebook = CatalogBook(
+      googleBooksId: 'gb-ebook',
+      title: 'ช็อปปิงลิสต์ของฆาตกร',
+      pageCount: 200,
+      coverUrl: 'https://books.example/ebook.jpg',
+      language: 'th',
+    );
+    late Completer<List<CatalogBook>> editions;
+
+    setUp(() {
+      editions = Completer();
+      when(() => catalog.lookupIsbn(any())).thenAnswer((_) async => [scanned]);
+      when(() => catalog.search(any())).thenAnswer((_) => editions.future);
+    });
+
+    test('arrives after the confirm step is open and is saved', () async {
+      final cubit = build();
+      await cubit.isbnScanned('9786160471515');
+      expect(cubit.state.step, AddBookStep.confirm);
+      expect(cubit.state.draft.borrowedCoverUrl, isNull);
+
+      editions.complete([ebook]);
+      await pumpEventQueue();
+      expect(cubit.state.draft.borrowedCoverUrl, ebook.coverUrl);
+
+      await cubit.save();
+      final book = savedBook();
+      expect(book.coverUrl, ebook.coverUrl);
+      expect(book.googleBooksId, 'gb-print');
+      expect(book.isbn, '9786160471515');
+      expect(book.pageCount, 344);
+    });
+
+    test('can be removed before saving', () async {
+      final cubit = build();
+      await cubit.isbnScanned('9786160471515');
+      editions.complete([ebook]);
+      await pumpEventQueue();
+
+      cubit.removeBorrowedCover();
+      await cubit.save();
+
+      expect(savedBook().coverUrl, isNull);
+    });
+
+    test('is dropped when it comes for another book', () async {
+      final cubit = build();
+      await cubit.isbnScanned('9786160471515');
+      cubit
+        ..backToSearch()
+        ..enterManually(title: 'Mine');
+
+      editions.complete([ebook]);
+      await pumpEventQueue();
+
+      expect(cubit.state.draft, const BookDraft(title: 'Mine'));
+    });
+
+    test('is dropped when it comes after saving or closing', () async {
+      final saved = build();
+      await saved.isbnScanned('9786160471515');
+      await saved.save();
+      final closed = build();
+      await closed.isbnScanned('9786160471515');
+      await closed.close();
+
+      editions.complete([ebook]);
+      await pumpEventQueue();
+
+      expect(saved.state.draft.borrowedCoverUrl, isNull);
+      expect(closed.state.draft.borrowedCoverUrl, isNull);
+    });
+
+    test('a failed search changes nothing', () async {
+      final cubit = build();
+      await cubit.isbnScanned('9786160471515');
+      final before = cubit.state;
+
+      editions.completeError(const CatalogException('offline'));
+      await pumpEventQueue();
+
+      expect(cubit.state, before);
+    });
+  });
+
   group('size and spine', () {
     const measured = BookDimensions(
       heightMm: 240,

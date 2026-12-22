@@ -25,6 +25,7 @@ class BookDraft extends Equatable {
     this.authors = const [],
     this.pageCount,
     this.coverUrl,
+    this.borrowedCoverUrl,
     this.coverPath,
     this.isbn,
     this.googleBooksId,
@@ -38,6 +39,7 @@ class BookDraft extends Equatable {
   final List<String> authors;
   final int? pageCount;
   final String? coverUrl;
+  final String? borrowedCoverUrl;
   final String? coverPath;
   final String? isbn;
   final String? googleBooksId;
@@ -58,6 +60,7 @@ class BookDraft extends Equatable {
     String? title,
     List<String>? authors,
     int? Function()? pageCount,
+    String? Function()? borrowedCoverUrl,
     String? Function()? coverPath,
     String? Function()? isbn,
     BookDimensions? dimensions,
@@ -68,6 +71,9 @@ class BookDraft extends Equatable {
     authors: authors ?? this.authors,
     pageCount: pageCount == null ? this.pageCount : pageCount(),
     coverUrl: coverUrl,
+    borrowedCoverUrl: borrowedCoverUrl == null
+        ? this.borrowedCoverUrl
+        : borrowedCoverUrl(),
     coverPath: coverPath == null ? this.coverPath : coverPath(),
     isbn: isbn == null ? this.isbn : isbn(),
     googleBooksId: googleBooksId,
@@ -83,6 +89,7 @@ class BookDraft extends Equatable {
     authors,
     pageCount,
     coverUrl,
+    borrowedCoverUrl,
     coverPath,
     isbn,
     googleBooksId,

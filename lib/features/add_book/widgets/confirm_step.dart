@@ -15,6 +15,8 @@ import 'package:material_ui/material_ui.dart';
 class ConfirmStep extends StatelessWidget {
   const new({super.key});
 
+  static const removeCoverKey = Key('confirm-remove-cover');
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -22,7 +24,9 @@ class ConfirmStep extends StatelessWidget {
     final type = AppTypography.of(context);
     final spacing = AppSpacing.of(context);
     final cubit = context.read<AddBookCubit>();
-    final draft = cubit.state.draft;
+    final draft = context.select<AddBookCubit, BookDraft>(
+      (cubit) => cubit.state.draft,
+    );
     final pages = draft.pageCount;
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -34,7 +38,7 @@ class ConfirmStep extends StatelessWidget {
           children: [
             CoverThumbnail(
               seed: draft.googleBooksId ?? draft.title,
-              coverUrl: draft.coverUrl,
+              coverUrl: draft.coverUrl ?? draft.borrowedCoverUrl,
               width: AppSizes.coverMedium,
             ),
             Expanded(
@@ -62,6 +66,22 @@ class ConfirmStep extends StatelessWidget {
                         color: colors.textSecondary,
                       ),
                     ),
+                  if (draft.borrowedCoverUrl != null) ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        l10n.addBookCoverBorrowed,
+                        style: type.bodySecondary.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    OutlinedButton(
+                      key: removeCoverKey,
+                      onPressed: cubit.removeBorrowedCover,
+                      child: Text(l10n.addBookCoverBorrowedRemove),
+                    ),
+                  ],
                 ],
               ),
             ),
