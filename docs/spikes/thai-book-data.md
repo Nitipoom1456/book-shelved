@@ -118,8 +118,8 @@ Compare titles after Unicode NFKC normalisation, and count a page count of 0 as 
 
 | # | Kind | ISBN | Title | Publisher | Listed as | In Google | Title correct | Cover | Pages | Height | Open Library |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Thai fiction | [9786160629633](https://www.jamsai.com/product-details/9786160629633/-/) | ต้นส้มอยู่บ้านเขา แต่ผลส้มหล่นมาบ้านเราตลอดเลย | Jamsai | in print | yes | yes | volume 1 only, 1744 × 2528 | – / 504 | – | no |
-| 2 | Thai fiction | [9786160630813](https://www.jamsai.com/product-details/9786160630813/jiraphatjapendekdee-1/) | จิรภัทรจะเป็นเด็กดี | Jamsai | in print | yes | yes | volume 1 only, 1744 × 2616 | – / 640 | – | no |
+| 1 | Thai fiction | [9786160629633](https://www.jamsai.com/product-details/9786160629633/-/) | ต้นส้มอยู่บ้านเขา แต่ผลส้มหล่นมาบ้านเราตลอดเลย | Jamsai | in print | yes | yes | per volume only, 1744 × 2528 (volume 2) | – / 504 | – | no |
+| 2 | Thai fiction | [9786160630813](https://www.jamsai.com/product-details/9786160630813/jiraphatjapendekdee-1/) | จิรภัทรจะเป็นเด็กดี | Jamsai | in print | yes | yes | per volume only, 1744 × 2616 (volume 1) | – / 640 | – | no |
 | 3 | Thai fiction | [9786160636228](https://www.jamsai.com/product-details/9786160636228/star-scope/) | Star Scope เขตเคียงดาว | Jamsai | in print | other edition | – | by title, 1744 × 2574 | – / 400 | – | no |
 | 4 | Thai fiction | [9786160635986](https://www.jamsai.com/product-details/9786160635986/thoraman-ram-luek/) | ทรมานรำลึก | Jamsai | in print | other edition | – | by title, 1744 × 2520 | – / 292 | – | no |
 | 5 | Thai fiction | [9786160460724](https://www.nanmeebooks.com/product/four-regions/2307031222) | สี่แผ่นดิน | Nanmee | in print (2-volume set) | other edition | – | no | – / – | – | no |
