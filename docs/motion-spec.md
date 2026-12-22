@@ -473,6 +473,24 @@ Add book finds the book in a pile and the user taps "Go to it" (YEY-86). Design 
 
 In code: `PilesCubit.seek`, `PileCubit.seek`, `PileView`, `ScatterView`, `FoundRing` (`lib/features/pile/widgets/found_ring.dart`), `AppMotion.foundRing*`.
 
+### 24. Explore: swiping book cards
+
+Cards of suggested books, opened from a wish pile (YEY-87). Design canvas frame: Explore.
+
+| Property | Value |
+| -- | -- |
+| Drag | the card follows one finger in any direction and tilts with its sideways offset, up to `exploreTiltDegrees` = 12° at `exploreTiltReach` = 50 % of the card width. |
+| Next card | waits underneath at `explorePeek` = 94 % and grows to full size as the drag nears the turning point. |
+| Stamp | from `exploreTurn` = 35 % of the card width the stamp shows: Want it (right, `color/accent/pickle`), Skip (left, `color/state/danger`), Have it (up, `color/text/primary`, with the pile it goes to). Light haptic each time one appears. |
+| Release | past the turning point, or a fling of `exploreFling` = 800 px/s the way the card already moved, the card leaves. Flinging a far card back keeps it. Anything else springs home on `springSoft`. |
+| Leaving | the card flies `exploreFlightReach` = 1.6 card lengths out over `exploreFlight` (`standard`) on `exploreFlightCurve` (`enterCurve`) with its stamp on. Medium haptic. The buttons, the details sheet and the screen reader actions fly the card the same way. The next card can be dragged at once. |
+| Undo | the card flies back in from the side it left on `springSoft`, without a haptic. Cancelling the duplicate sheet returns the card the same way. |
+| Toast | says what happened, with Undo, for `exploreToast` = 4 s (it stays with a screen reader on); the undo button in the header stays. |
+| Landing | on leaving Explore, however it is left, the last book swiped right drops onto the wish pile (moment 5). |
+| Reduce motion | no tilt and no growing; the card fades out where it is over `exploreReduced` (`standard`) and fades in on undo. Stamps still show. |
+
+In code: `ExploreStack` (`lib/features/explore/widgets/explore_stack.dart`), `SwipeIntent` (`lib/features/explore/swipe_intent.dart`), `AppMotion.explore*`.
+
 ## Checking motion in code
 
 - Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.

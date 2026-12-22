@@ -429,6 +429,10 @@ void main() {
       ]);
 
       expect(find.byType(ExploreStartButton), findsNothing);
+      expect(
+        tester.getSemantics(find.text('Find new books')).rect.size,
+        tester.getSize(find.byType(ExplorePill)),
+      );
       await tester.tap(find.byType(ExplorePill));
       await tester.pumpAndSettle();
       expect(find.byType(ExplorePage), findsOneWidget);

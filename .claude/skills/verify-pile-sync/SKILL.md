@@ -20,7 +20,7 @@ Each property is checked on every reachable state.
 | Property | In plain words | Harm if broken |
 | --- | --- | --- |
 | `DeskLimit` | At most `deskCapacity` (3) books are `reading`. | The desk overflows and the 3-book rule is gone. |
-| `LegalTransitions` | A status only changes along `canTransitionTo`, plus add (`none`→`wish`/`dong`) , `deleteWish` (`wish`→`deleted`) and `readAgain` (`finished`→`dong`). | For example, a wish book reaches the desk, or a finished book comes back without `readAgain`. |
+| `LegalTransitions` | A status only changes along `canTransitionTo`, plus add (`none`→`wish`/`dong`) , `deleteWish` (`wish`→`deleted`), `undoAdd` (`wish`/`dong`→`deleted`) and `readAgain` (`finished`→`dong`). | For example, a wish book reaches the desk, or a finished book comes back without `readAgain`. |
 | `KindMatchesPile` | A `wish` book is in the wish pile. Every other live status is in the dong pile. | A book shows up in the wrong pile kind. |
 | `ScatterOnlyStacked` | A saved Smash position (`pile_scatter` row) only exists for a book that is stacked in that pile. | A book that left the pile comes back at its old floor spot. |
 | `ReorderNeverRejected` | A `reorder` that `PileCubit` sends is never refused for listing the wrong books. | Shuffle or Re-arrange is silently lost: the screen shows the new order, then snaps back. |
@@ -71,7 +71,7 @@ If all three hold, it is a real bug. Report it with the trace in the code's word
 
 ```coverage
 sync-commit: 1de01e0735051914fceca82e8bbbe58876e4ddda
-covers: lib/core/data/book.dart lib/core/data/data_exceptions.dart lib/core/data/drift/drift_book_repository.dart lib/core/data/drift/drift_pile_repository.dart lib/core/data/drift/pile_queries.dart lib/core/data/drift/tables.dart lib/bootstrap.dart lib/features/pile/pile_cubit.dart lib/features/pile/pile_state.dart lib/features/pile/pile_page.dart lib/features/pile/widgets/pile_view.dart lib/features/pile/widgets/desk.dart lib/features/pile/scatter/scatter_view.dart lib/features/pile/drag/desk_drag.dart lib/features/book_detail/book_detail_cubit.dart pubspec.lock
+covers: lib/core/data/book.dart lib/core/data/data_exceptions.dart lib/core/data/drift/drift_book_repository.dart lib/core/data/drift/drift_pile_repository.dart lib/core/data/drift/pile_queries.dart lib/core/data/drift/tables.dart lib/bootstrap.dart lib/features/pile/pile_cubit.dart lib/features/pile/pile_state.dart lib/features/pile/pile_page.dart lib/features/pile/widgets/pile_view.dart lib/features/pile/widgets/desk.dart lib/features/pile/scatter/scatter_view.dart lib/features/pile/drag/desk_drag.dart lib/features/book_detail/book_detail_cubit.dart lib/features/explore/explore_cubit.dart pubspec.lock
 ```
 
 `check.sh` reads this block. Move `sync-commit` forward only after you have read every covered change since the old commit, and confirmed that the model describes the code at the new commit. Use a commit on `main`: PRs are squash-merged, so branch commits disappear. If you add a covered file, add it to `covers:`. In `pubspec.lock`, only the `drift` version matters.
@@ -82,6 +82,7 @@ covers: lib/core/data/book.dart lib/core/data/data_exceptions.dart lib/core/data
 | `CommitMarkBought`, `BoughtIntoMain` | `DriftBookRepository.markBought` / `_markBought` (default target `Pile.defaultId`) |
 | `CommitAddBook` | `DriftBookRepository.addBook` (status from the pile's kind) |
 | `CommitDeleteWish` | `DriftBookRepository.deleteWish` |
+| `CommitUndoAdd` | `DriftBookRepository.undoAdd`. The model takes back any stacked book; the code also refuses one that was ever started (`AddNotUndoable`), so the model allows more than the app does. |
 | `CommitReorder` | `DriftPileRepository.reorder` (`ArgumentError` unless the ids are exactly `stackedBookIds`) |
 | `CommitSaveScatter` | `DriftPileRepository.saveScatter` (`ArgumentError` unless every id is stacked in the pile) |
 | `CommitClearScatter`, `CommitResetOrder` | `DriftPileRepository.clearScatter`, `resetOrder` |
@@ -92,7 +93,7 @@ covers: lib/core/data/book.dart lib/core/data/data_exceptions.dart lib/core/data
 | `StartRearranging`, `Gather`, `DoneRearranging` | `PileCubit.startRearranging`, `gather`, `doneRearranging` (`reorder`, then `saveScatter` when something was gathered) |
 | `Smash`, `Scattered`, `FullyScattered` | `PileCubit.smash` / `smashFrom`, `PileCubit.scattered` called from `ScatterView.onSettled` (on every settle, not only once), `PileState.fullyScattered` |
 | `StartReading`, `PutBack` | `PileCubit.startReading` (desk drag and the spine's semantic action; checks `state.deskFull`), `PileCubit.putBack` (desk drag and `Desk`'s action; also offered while re-arranging) |
-| `DetailChangeStatus`, `AddBook`, `MarkBought`, `DeleteWish` | Other screens: `BookDetailCubit.startReading` / `finish` / `giveUp`, the add-book sheet, the wish actions |
+| `DetailChangeStatus`, `AddBook`, `MarkBought`, `DeleteWish`, `UndoAdd` | Other screens: `BookDetailCubit.startReading` / `finish` / `giveUp`, the add-book sheet, `ExploreCubit` (adds from a swipe and takes the last one back), the wish actions |
 | `Resume` | The cubit's code after an `await` that issues the next write |
 
 ## Assumptions and scope

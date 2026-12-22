@@ -4,6 +4,7 @@ import 'package:book_shelved/features/settings/settings_page.dart';
 import 'package:book_shelved/features/wrapped/wrapped_archive_page.dart';
 import 'package:book_shelved/features/wrapped/wrapped_page.dart';
 import 'package:book_shelved/features/wrapped/wrapped_season.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,5 +91,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(WrappedArchivePage), findsOneWidget);
+  });
+
+  testWidgets('the status bar icons follow the theme on every page', (
+    tester,
+  ) async {
+    for (final (page, icons) in [
+      (Brightness.light, Brightness.dark),
+      (Brightness.dark, Brightness.light),
+    ]) {
+      tester.platformDispatcher.platformBrightnessTestValue = page;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await tester.pumpWidget(App(repositories: AppDependencies().providers));
+      await tester.pumpAndSettle();
+      expect(SystemChrome.latestStyle?.statusBarIconBrightness, icons);
+    }
   });
 }

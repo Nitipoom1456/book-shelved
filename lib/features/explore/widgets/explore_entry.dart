@@ -18,15 +18,16 @@ class ExplorePill extends StatelessWidget {
     final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
     final full = BorderRadius.circular(AppRadii.of(context).full);
-    return GlassSurface(
-      borderRadius: full,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: full,
-          onTap: () => openExplore(context, pileId).ignore(),
-          child: Semantics(
-            button: true,
+    return Semantics(
+      container: true,
+      button: true,
+      child: GlassSurface(
+        borderRadius: full,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: full,
+            onTap: () => openExplore(context, pileId).ignore(),
             child: SizedBox(
               height: AppSizes.glassIconButton,
               child: Padding(

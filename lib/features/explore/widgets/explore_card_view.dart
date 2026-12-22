@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/covers/cover_cache.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/design_system/covers/book_cover.dart';
-import 'package:book_shelved/core/design_system/covers/cover_image.dart';
 import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
@@ -201,12 +201,9 @@ class _CoverAreaState extends State<_CoverArea> {
   }
 
   Future<void> _readCover() async {
-    final cover = coverImage(
-      context,
-      width: AppSizes.exploreCoverMax,
-      coverUrl: widget.book.coverUrl,
-    );
-    if (cover == null) return;
+    final url = widget.book.coverUrl;
+    if (url == null) return;
+    final cover = context.read<CoverCache>().imageOf(url);
     final argb = await context.read<SpineColorService>().extractDominantColor(
       cover,
     );

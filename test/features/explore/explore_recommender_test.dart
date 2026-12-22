@@ -122,22 +122,23 @@ void main() {
       );
     });
 
-    test('Thai editions come first only when preferred', () {
-      final found = [
-        _found('English', categories: ['History'], language: 'en'),
-        _found('ไทย', categories: ['History'], language: 'th'),
-      ];
-      final genres = {ExploreGenre.history};
+    test(
+      'Thai editions come first when preferred, and are left out if not',
+      () {
+        final found = [
+          _found('English', categories: ['History'], language: 'en'),
+          _found('ไทย', categories: ['History'], language: 'th'),
+          _found('Français', categories: ['History'], language: 'fr'),
+        ];
+        final genres = {ExploreGenre.history};
 
-      expect(
-        _titles(_recommender(genres: genres, preferThai: true).rank(found)),
-        ['ไทย', 'English'],
-      );
-      expect(_titles(_recommender(genres: genres).rank(found)), [
-        'English',
-        'ไทย',
-      ]);
-    });
+        expect(
+          _titles(_recommender(genres: genres, preferThai: true).rank(found)),
+          ['ไทย', 'English'],
+        );
+        expect(_titles(_recommender(genres: genres).rank(found)), ['English']);
+      },
+    );
 
     test('one author does not fill the top of the stack', () {
       final recommender = _recommender(
@@ -165,6 +166,8 @@ void main() {
 
       final cards = recommender.rank([
         _found('DUNE', authors: ['Herbert']),
+        _found('Dune (Movie Tie-In)', authors: ['Herbert']),
+        _found('Dune: A Novel', authors: ['Herbert']),
         _found('Heretics', authors: ['Herbert']),
         _found('Heretics', authors: ['Herbert']),
       ]);
@@ -296,9 +299,9 @@ void main() {
         BrowseQuery.author('Herbert', language: 'th'),
         BrowseQuery.author('Austen', language: 'th'),
         BrowseQuery.subject('History', language: 'th'),
-        BrowseQuery.author('Herbert'),
-        BrowseQuery.author('Austen'),
-        BrowseQuery.subject('History'),
+        BrowseQuery.author('Herbert', language: 'en'),
+        BrowseQuery.author('Austen', language: 'en'),
+        BrowseQuery.subject('History', language: 'en'),
       ]);
     });
 
@@ -306,7 +309,7 @@ void main() {
       final recommender = _recommender(genres: {ExploreGenre.history});
 
       expect(recommender.queries(round: 1), const [
-        BrowseQuery.subject('History', page: 1),
+        BrowseQuery.subject('History', language: 'en', page: 1),
       ]);
     });
   });

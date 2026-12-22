@@ -47,7 +47,7 @@ abstract final class AppSizes {
   static const exploreWantButton = 66.0;
   static const exploreCardMaxWidth = 360.0;
   static const exploreCardMaxHeight = 560.0;
-  static const exploreCoverMax = 180.0;
+  static const exploreCoverMax = 220.0;
   static const exploreDetailCover = 96.0;
   static const exploreStampBorder = 3.0;
   static const exploreReasonIcon = 16.0;

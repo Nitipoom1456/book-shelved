@@ -58,6 +58,8 @@ class ExploreRecommender {
   static const _thaiBonus = 2.0;
   static const _coverBonus = 0.5;
   static const thai = 'th';
+  static const english = 'en';
+  static final _subtitle = RegExp(r'[:(\[].*$');
 
   final List<Book> library;
   final List<ExploreSwipe> swipes;
@@ -104,8 +106,10 @@ class ExploreRecommender {
       names[entry.key]!,
   ];
 
+  List<String> get _languages => [if (preferThai) thai, english];
+
   List<BrowseQuery> queries({int round = 0}) => [
-    for (final language in [if (preferThai) thai, null]) ...[
+    for (final language in _languages) ...[
       for (final author in _strongest(
         _authors,
         _authorNames,
@@ -143,7 +147,9 @@ class ExploreRecommender {
       consider(book, favourite: true);
     }
     for (final book in found) {
-      if (book.isbn != null) consider(book, favourite: false);
+      if (book.isbn != null && _readable(book)) {
+        consider(book, favourite: false);
+      }
     }
     return _spread(waiting.values.toList());
   }
@@ -193,12 +199,17 @@ class ExploreRecommender {
     );
   }
 
+  bool _readable(CatalogBook book) =>
+      book.language == null || _languages.contains(book.language);
+
   bool _wanted(CatalogBook book, String title) {
-    if (_owned.contains(title)) return false;
+    final stem = SameBook.normalize(book.title.replaceFirst(_subtitle, ''));
+    if (_owned.contains(title) || _owned.contains(stem)) return false;
     final swipe =
         _swiped[ExploreSwipe.keyOf(book)] ??
         _swiped[book.googleBooksId] ??
-        _swiped[title];
+        _swiped[title] ??
+        _swiped[stem];
     return swipe == null || _mayReturn(swipe);
   }
 
