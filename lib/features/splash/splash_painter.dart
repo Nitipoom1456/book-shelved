@@ -162,12 +162,15 @@ class SplashPainter extends CustomPainter {
         pages,
         Paint()..color = Color.lerp(mark, spine.agedPageBlock, tint)!,
       );
-    if (tint > 0 && spine.dustSpecks > 0) {
+    if (tint > 0 && (spine.photo != null || spine.dustSpecks > 0)) {
       canvas
         ..saveLayer(bodyRect, _fill(mark, tint))
         ..clipRRect(body)
         ..translate(left, top);
-      spine.paintDust(canvas, Size(bodyWidth, height));
+      final face = Size(bodyWidth, height);
+      spine
+        ..paintPhoto(canvas, face)
+        ..paintDust(canvas, face);
       canvas.restore();
     }
     canvas.restore();

@@ -4,6 +4,7 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
+import 'package:book_shelved/core/data/catalog/measure_book.dart';
 import 'package:book_shelved/core/data/explore/explore_genre.dart';
 import 'package:book_shelved/core/data/explore/explore_repository.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
@@ -358,9 +359,11 @@ class ExploreCubit extends Cubit<ExploreState> {
         isbn: book.isbn,
         googleBooksId: book.googleBooksId,
         categories: book.categories,
+        dimensions: book.dimensions,
       ),
     );
     _spineColors.ensureSpineColor(added).ignore();
+    _catalog.measure(added, _books).ignore();
     return added;
   }
 

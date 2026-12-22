@@ -10,6 +10,7 @@ dependencies:
   app_settings: ^9.1.0
   audioplayers: ^6.8.1
   bloc_concurrency: ^0.3.2
+  camera: ^0.12.2
   cupertino_ui: ^1.1.8
   drift: ^2.35.4
   drift_flutter: ^0.3.1

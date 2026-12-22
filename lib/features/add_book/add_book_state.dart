@@ -1,4 +1,5 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:equatable/equatable.dart';
@@ -28,6 +29,9 @@ class BookDraft extends Equatable {
     this.isbn,
     this.googleBooksId,
     this.categories = const [],
+    this.dimensions = BookDimensions.none,
+    this.sizeClass,
+    this.spinePhoto,
   });
 
   final String title;
@@ -38,6 +42,15 @@ class BookDraft extends Equatable {
   final String? isbn;
   final String? googleBooksId;
   final List<String> categories;
+  final BookDimensions dimensions;
+  final SizeClass? sizeClass;
+  final String? spinePhoto;
+
+  BookSize get size => BookSize.of(
+    dimensions: dimensions,
+    chosen: sizeClass,
+    pageCount: pageCount,
+  );
 
   bool get hasTitle => title.trim().isNotEmpty;
 
@@ -47,6 +60,9 @@ class BookDraft extends Equatable {
     int? Function()? pageCount,
     String? Function()? coverPath,
     String? Function()? isbn,
+    BookDimensions? dimensions,
+    SizeClass? Function()? sizeClass,
+    String? Function()? spinePhoto,
   }) => BookDraft(
     title: title ?? this.title,
     authors: authors ?? this.authors,
@@ -56,6 +72,9 @@ class BookDraft extends Equatable {
     isbn: isbn == null ? this.isbn : isbn(),
     googleBooksId: googleBooksId,
     categories: categories,
+    dimensions: dimensions ?? this.dimensions,
+    sizeClass: sizeClass == null ? this.sizeClass : sizeClass(),
+    spinePhoto: spinePhoto == null ? this.spinePhoto : spinePhoto(),
   );
 
   @override
@@ -68,6 +87,9 @@ class BookDraft extends Equatable {
     isbn,
     googleBooksId,
     categories,
+    dimensions,
+    sizeClass,
+    spinePhoto,
   ];
 }
 

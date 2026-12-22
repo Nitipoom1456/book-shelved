@@ -95,6 +95,7 @@ void main() {
         seedDemoData: seedDemoData,
         client: MockClient((_) async => http.Response('', 404)),
         coverFolder: Directory.systemTemp.createTempSync('covers'),
+        spineFolder: Directory.systemTemp.createTempSync('spines'),
       ),
     );
     await tester.pumpAndSettle();

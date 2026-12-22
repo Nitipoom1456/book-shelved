@@ -51,4 +51,14 @@ abstract final class AppSizes {
   static const exploreDetailCover = 96.0;
   static const exploreStampBorder = 3.0;
   static const exploreReasonIcon = 16.0;
+  static const spineGuideHeight = 544.0;
+  static const double spineGuideAspect = 112 / 544;
+  static const spineShutter = 76.0;
+  static const spineResultWidth = 120.0;
+  static const spineResultHeight = 440.0;
+  static const spineCornerDot = 20.0;
+  static const spineThumbWidth = 28.0;
+  static const spineThumbHeight = 96.0;
+  static const spineDetailHeight = 150.0;
+  static const sizeChipHeight = 44.0;
 }

@@ -2,6 +2,7 @@ import 'package:book_shelved/core/data/covers/cover_keeper.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/design_system/platform/system_bars.dart';
+import 'package:book_shelved/core/design_system/spine/spine_photo_keeper.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/routing/app_router.dart';
 import 'package:book_shelved/core/themes/theme_cubit.dart';
@@ -48,13 +49,15 @@ class _AppState extends State<App> {
     if (widget.repositories.isEmpty) return _app(AppTheme.paper);
     return MultiRepositoryProvider(
       providers: widget.repositories,
-      child: CoverKeeper(
-        child: BlocProvider(
-          create: (context) =>
-              ThemeCubit(context.read(), context.read(), now: widget.now),
-          child: BlocBuilder<ThemeCubit, ThemeState>(
-            buildWhen: (previous, next) => previous.active != next.active,
-            builder: (context, state) => _app(state.active),
+      child: SpinePhotoKeeper(
+        child: CoverKeeper(
+          child: BlocProvider(
+            create: (context) =>
+                ThemeCubit(context.read(), context.read(), now: widget.now),
+            child: BlocBuilder<ThemeCubit, ThemeState>(
+              buildWhen: (previous, next) => previous.active != next.active,
+              builder: (context, state) => _app(state.active),
+            ),
           ),
         ),
       ),

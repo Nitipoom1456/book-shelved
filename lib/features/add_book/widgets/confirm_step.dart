@@ -7,6 +7,7 @@ import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/add_book/add_book_cubit.dart';
 import 'package:book_shelved/features/add_book/widgets/purchase_fields.dart';
 import 'package:book_shelved/features/add_book/widgets/save_button.dart';
+import 'package:book_shelved/features/add_book/widgets/size_and_spine.dart';
 import 'package:book_shelved/features/add_book/widgets/step_header.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,6 +69,8 @@ class ConfirmStep extends StatelessWidget {
         ),
         SizedBox(height: spacing.xl),
         const AddBookPurchase(),
+        SizedBox(height: spacing.xl),
+        const AddBookSizeAndSpine(),
         SizedBox(height: spacing.xl),
         const SaveButton(),
       ],

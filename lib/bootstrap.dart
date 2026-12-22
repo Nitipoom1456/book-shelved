@@ -17,6 +17,7 @@ import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
 import 'package:book_shelved/core/data/explore/explore_repository.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
+import 'package:book_shelved/core/data/spine/spine_photo_store.dart';
 import 'package:book_shelved/core/design_system/glass/auto_glass_quality.dart';
 import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
@@ -55,6 +56,7 @@ Future<void> bootstrap({
   bool seedDemoData = kDebugMode || _loadDemoData,
   http.Client? client,
   Directory? coverFolder,
+  Directory? spineFolder,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
   final splash = SplashCubit();
@@ -84,6 +86,10 @@ Future<void> bootstrap({
   unawaited(notifications.start());
   final web = client ?? http.Client();
   final covers = await FileCoverCache.open(web, folder: coverFolder);
+  final spines = await FileSpinePhotoStore.open(
+    used: await books.spinePhotos(),
+    folder: spineFolder,
+  );
   runApp(
     App(
       splash: splash,
@@ -98,6 +104,7 @@ Future<void> bootstrap({
         RepositoryProvider<SpineColorService>.value(
           value: SpineColorService(books, coverImage: coverImagesFrom(covers)),
         ),
+        RepositoryProvider<SpinePhotoStore>.value(value: spines),
         RepositoryProvider<BookCatalog>.value(
           value: GoogleBooksCatalog(web, apiKey: _googleBooksApiKey),
         ),

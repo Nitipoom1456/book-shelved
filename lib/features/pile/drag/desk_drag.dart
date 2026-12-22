@@ -276,7 +276,7 @@ class DeskDrag extends ChangeNotifier {
     _fly(_Flight.desk, (
       center: cover.center,
       scale: coverSize.height / lifted.size.width,
-      rotation: -math.pi / 2,
+      rotation: math.pi / 2,
       shadow: 0,
       opacity: 1,
     ), _spring(AppMotion.springBouncy));

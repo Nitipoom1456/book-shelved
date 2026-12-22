@@ -1,4 +1,5 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
@@ -501,6 +502,49 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       await repository.changeStatus(reading.id, BookStatus.finished);
       await later;
+    });
+  });
+
+  group('size and spine photo', () {
+    test('are stored when the book is added', () async {
+      const measured = BookDimensions(
+        heightMm: 240,
+        widthMm: 165,
+        thicknessMm: 30,
+      );
+      final book = await repository.addBook(
+        const NewBook(
+          title: 'Dune',
+          dimensions: measured,
+          sizeClass: SizeClass.b5,
+          spinePhoto: 'spine.png',
+        ),
+      );
+
+      final stored = (await repository.getBook(book.id))!;
+      expect(stored.dimensions, measured);
+      expect(stored.sizeClass, SizeClass.b5);
+      expect(stored.spinePhoto, 'spine.png');
+    });
+
+    test('can be set and cleared later', () async {
+      final book = await repository.addBook(const NewBook(title: 'Dune'));
+
+      await repository.setDimensions(
+        book.id,
+        const BookDimensions(heightMm: 200),
+      );
+      await repository.setSizeClass(book.id, SizeClass.pocket);
+      await repository.setSpinePhoto(book.id, 'a.png');
+      expect(await repository.spinePhotos(), {'a.png'});
+
+      await repository.setSizeClass(book.id, null);
+      final cleared = await repository.setSpinePhoto(book.id, null);
+
+      expect(cleared.dimensions.heightMm, 200);
+      expect(cleared.sizeClass, isNull);
+      expect(cleared.spinePhoto, isNull);
+      expect(await repository.spinePhotos(), isEmpty);
     });
   });
 

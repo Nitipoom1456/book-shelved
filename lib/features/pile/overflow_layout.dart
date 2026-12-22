@@ -44,7 +44,7 @@ abstract final class OverflowLayout {
       poses[item.id] = (
         center: Offset(x, bottom - item.size.width / 2),
         angle:
-            -math.pi / 2 +
+            math.pi / 2 +
             (StableSeed.unit(item.id, salt: _tiltSalt) * 2 - 1) *
                 AppMotion.smashGridMaxRotationDegrees *
                 math.pi /

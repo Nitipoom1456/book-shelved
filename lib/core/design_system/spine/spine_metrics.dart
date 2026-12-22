@@ -1,18 +1,19 @@
+import 'dart:math' as math;
+
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/design_system/spine/stable_seed.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class SpineMetrics {
-  static const minThickness = 14.0;
-  static const maxThickness = 56.0;
-  static const unknownThickness = 28.0;
-  static const thicknessBase = 10.0;
-  static const thicknessPerPage = 0.075;
+  static const longestMm = 300.0;
+  static const minThickness = 8.0;
+  static const heavyThickness = 48.0;
 
-  static const baseLength = 280.0;
+  static const baseLength = 345.0;
   static const referenceScreenWidth = 393.0;
-  static const minLengthFactor = 0.94;
-  static const maxLengthFactor = 1.06;
+  static const maxScreenFactor = 1.5;
+  static const estimateJitter = 0.03;
   static const _lengthSalt = 0x5ee1;
 
   static const headbandStart = 0.12;
@@ -24,24 +25,27 @@ abstract final class SpineMetrics {
   static const depthFactor = 0.35;
   static const coverBoard = 2.0;
 
-  static double thickness(int? pageCount) {
-    if (pageCount == null || pageCount <= 0) return unknownThickness;
-    return (thicknessBase + pageCount * thicknessPerPage).clamp(
-      minThickness,
-      maxThickness,
-    );
+  static double thickness(Book book, {double baseLength = baseLength}) =>
+      math.max(minThickness, book.size.thicknessMm * baseLength / longestMm);
+
+  static double length(Book book, {double baseLength = baseLength}) {
+    final size = book.size;
+    final jitter = size.source == SizeSource.estimate
+        ? 1 +
+              estimateJitter *
+                  (StableSeed.unit(book.id, salt: _lengthSalt) * 2 - 1)
+        : 1.0;
+    return math.min(size.heightMm * jitter, longestMm) * baseLength / longestMm;
   }
 
-  static double lengthFactor(String bookId) =>
-      minLengthFactor +
-      (maxLengthFactor - minLengthFactor) *
-          StableSeed.unit(bookId, salt: _lengthSalt);
-
   static double baseLengthFor(double screenWidth) =>
-      baseLength * screenWidth / referenceScreenWidth;
+      baseLength *
+      math.min(screenWidth / referenceScreenWidth, maxScreenFactor);
 
-  static Size size(Book book, {double baseLength = baseLength}) =>
-      Size(baseLength * lengthFactor(book.id), thickness(book.pageCount));
+  static Size size(Book book, {double baseLength = baseLength}) => Size(
+    length(book, baseLength: baseLength),
+    thickness(book, baseLength: baseLength),
+  );
 }
 
 abstract final class SpineColors {

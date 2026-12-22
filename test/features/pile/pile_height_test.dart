@@ -1,9 +1,14 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/features/pile/pile_height.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Book _book(String id, int? pageCount) => Book(
+Book _book(
+  String id,
+  int? pageCount, [
+  BookDimensions dimensions = BookDimensions.none,
+]) => Book(
   id: id,
   title: id,
   authors: const [],
@@ -11,26 +16,23 @@ Book _book(String id, int? pageCount) => Book(
   pileId: Pile.defaultId,
   addedAt: DateTime.utc(2026),
   pageCount: pageCount,
+  dimensions: dimensions,
 );
 
 void main() {
-  test('a book is its cover plus its pages', () {
-    expect(PileHeight.bookCentimeters(300), closeTo(2.1, 1e-9));
-    expect(PileHeight.bookCentimeters(100), closeTo(0.9, 1e-9));
-  });
-
-  test('a book without a page count counts as an average book', () {
-    final assumed = PileHeight.bookCentimeters(PileHeight.assumedPageCount);
-    expect(PileHeight.bookCentimeters(null), assumed);
-    expect(PileHeight.bookCentimeters(0), assumed);
-  });
-
   test('the pile is the sum of its books', () {
     final pile = [_book('a', 300), _book('b', 100), _book('c', null)];
-    expect(
-      PileHeight.centimeters(pile),
-      closeTo(2.1 + 0.9 + PileHeight.bookCentimeters(null), 1e-9),
-    );
+    expect(PileHeight.centimeters(pile), closeTo(2.1 + 0.9 + 1.74, 1e-9));
+  });
+
+  test('the pile adds up the real thicknesses', () {
+    final pile = [
+      _book('a', 300, const BookDimensions(thicknessMm: 2)),
+      _book('b', 300, const BookDimensions(thicknessMm: 53.5)),
+      _book('c', 300),
+    ];
+
+    expect(PileHeight.centimeters(pile), closeTo(0.2 + 5.35 + 2.1, 1e-9));
   });
 
   test('an empty pile is 0 cm', () {

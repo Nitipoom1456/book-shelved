@@ -12,7 +12,7 @@
 		<string>th</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Gong Book uses the camera to scan the barcode on a book and to take cover photos.</string>
+	<string>Gong Book uses the camera to scan the barcode on a book and to take photos of covers and spines.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Gong Book lets you pick a cover photo from your library.</string>
 	<key>NSMotionUsageDescription</key>

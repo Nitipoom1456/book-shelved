@@ -1,17 +1,24 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/spine/stable_seed.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-Book _book({String id = 'book-1', int? pageCount, int? spineColor}) => Book(
+Book _book({
+  String id = 'book-1',
+  int? spineColor,
+  BookDimensions dimensions = BookDimensions.none,
+  SizeClass? sizeClass,
+}) => Book(
   id: id,
   title: 'Dune',
   authors: const ['Frank Herbert'],
   status: BookStatus.dong,
   pileId: 'main',
   addedAt: DateTime.utc(2026),
-  pageCount: pageCount,
+  dimensions: dimensions,
+  sizeClass: sizeClass,
   spineColor: spineColor,
 );
 
@@ -48,65 +55,71 @@ void main() {
     });
   });
 
-  group('thickness', () {
-    test('follows the spec table', () {
-      expect(SpineMetrics.thickness(100), 17.5);
-      expect(SpineMetrics.thickness(300), 32.5);
-      expect(SpineMetrics.thickness(600), 55);
-    });
+  group('one scale', () {
+    const pixelsPerMm = SpineMetrics.baseLength / SpineMetrics.longestMm;
 
-    test('clamps thin books to the minimum', () {
-      expect(SpineMetrics.thickness(1), SpineMetrics.minThickness);
-      expect(SpineMetrics.thickness(40), SpineMetrics.minThickness);
-    });
-
-    test('clamps very long books to the maximum', () {
-      expect(SpineMetrics.thickness(700), SpineMetrics.maxThickness);
-      expect(SpineMetrics.thickness(5000), SpineMetrics.maxThickness);
-    });
-
-    test('uses the default when the page count is unknown', () {
-      expect(SpineMetrics.thickness(null), 28);
-      expect(SpineMetrics.thickness(0), 28);
-      expect(SpineMetrics.thickness(-12), 28);
-    });
-
-    test('grows with the page count', () {
-      expect(
-        SpineMetrics.thickness(200),
-        lessThan(SpineMetrics.thickness(400)),
+    test('length and thickness use the same pixels per millimeter', () {
+      final book = _book(
+        dimensions: const BookDimensions(heightMm: 200, thicknessMm: 40),
       );
-    });
-  });
 
-  group('length', () {
-    test('varies per book between 0.94 and 1.06', () {
-      final factors = [
-        for (var i = 0; i < 500; i++) SpineMetrics.lengthFactor('book-$i'),
-      ];
-
-      expect(factors, everyElement(inInclusiveRange(0.94, 1.06)));
-      expect(factors.toSet().length, greaterThan(400));
-    });
-
-    test('is stable for a book', () {
       expect(
-        SpineMetrics.lengthFactor('book-1'),
-        SpineMetrics.lengthFactor('book-1'),
+        SpineMetrics.size(book),
+        within<Size>(
+          distance: 1e-9,
+          from: const Size(200 * pixelsPerMm, 40 * pixelsPerMm),
+        ),
       );
     });
 
-    test('scales the 280 px base with the screen width', () {
-      expect(SpineMetrics.baseLengthFor(393), 280);
-      expect(SpineMetrics.baseLengthFor(786), 560);
+    test('a pocket book is shorter than a B5 one', () {
+      final pocket = _book(sizeClass: SizeClass.pocket);
+      final b5 = _book(sizeClass: SizeClass.b5);
+
+      expect(SpineMetrics.length(pocket), closeTo(180 * pixelsPerMm, 1e-9));
+      expect(SpineMetrics.length(b5), closeTo(250 * pixelsPerMm, 1e-9));
     });
 
-    test('size combines length and thickness', () {
-      final book = _book(pageCount: 300);
+    test('a very thin book stays visible but still counts its real height', () {
+      final leaflet = _book(dimensions: const BookDimensions(thicknessMm: 2));
 
+      expect(SpineMetrics.thickness(leaflet), SpineMetrics.minThickness);
+      expect(leaflet.size.thicknessMm, 2);
+    });
+
+    test('nothing is drawn longer than the longest book', () {
+      final atlas = _book(dimensions: const BookDimensions(heightMm: 420));
+
+      expect(SpineMetrics.length(atlas), SpineMetrics.baseLength);
+    });
+
+    test('only an estimated length varies between books', () {
+      final guessed = {
+        for (var i = 0; i < 100; i++) SpineMetrics.length(_book(id: 'b$i')),
+      };
+      final chosen = {
+        for (var i = 0; i < 100; i++)
+          SpineMetrics.length(_book(id: 'b$i', sizeClass: SizeClass.a5)),
+      };
+
+      expect(guessed.length, greaterThan(80));
       expect(
-        SpineMetrics.size(book, baseLength: 200),
-        Size(200 * SpineMetrics.lengthFactor(book.id), 32.5),
+        guessed,
+        everyElement(
+          closeTo(
+            210 * pixelsPerMm,
+            210 * pixelsPerMm * SpineMetrics.estimateJitter,
+          ),
+        ),
+      );
+      expect(chosen, hasLength(1));
+    });
+
+    test('grows with the screen width up to a cap', () {
+      expect(SpineMetrics.baseLengthFor(393), SpineMetrics.baseLength);
+      expect(
+        SpineMetrics.baseLengthFor(1200),
+        SpineMetrics.baseLength * SpineMetrics.maxScreenFactor,
       );
     });
   });

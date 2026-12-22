@@ -1,3 +1,4 @@
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:equatable/equatable.dart';
 
 enum BookStatus {
@@ -50,6 +51,9 @@ class Book extends Equatable {
     this.sortOrder,
     this.pastReads = const [],
     this.categories = const [],
+    this.dimensions = BookDimensions.none,
+    this.sizeClass,
+    this.spinePhoto,
   });
 
   final String id;
@@ -73,6 +77,15 @@ class Book extends Equatable {
   final int? sortOrder;
   final List<BookRead> pastReads;
   final List<String> categories;
+  final BookDimensions dimensions;
+  final SizeClass? sizeClass;
+  final String? spinePhoto;
+
+  BookSize get size => BookSize.of(
+    dimensions: dimensions,
+    chosen: sizeClass,
+    pageCount: pageCount,
+  );
 
   DateTime get dongSince =>
       pastReads.lastOrNull?.returnedAt ?? purchasedAt ?? addedAt;
@@ -150,6 +163,9 @@ class Book extends Equatable {
     sortOrder,
     pastReads,
     categories,
+    dimensions,
+    sizeClass,
+    spinePhoto,
   ];
 }
 
@@ -167,6 +183,9 @@ class NewBook extends Equatable {
     this.purchasedAt,
     this.spineColor,
     this.categories = const [],
+    this.dimensions = BookDimensions.none,
+    this.sizeClass,
+    this.spinePhoto,
   });
 
   final String title;
@@ -181,6 +200,9 @@ class NewBook extends Equatable {
   final DateTime? purchasedAt;
   final int? spineColor;
   final List<String> categories;
+  final BookDimensions dimensions;
+  final SizeClass? sizeClass;
+  final String? spinePhoto;
 
   @override
   List<Object?> get props => [
@@ -196,6 +218,9 @@ class NewBook extends Equatable {
     purchasedAt,
     spineColor,
     categories,
+    dimensions,
+    sizeClass,
+    spinePhoto,
   ];
 }
 

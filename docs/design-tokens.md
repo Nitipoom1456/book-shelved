@@ -13,7 +13,7 @@ What each reference teaches. The image shots are on the `Moodboard` frame of the
 | Motion | Wonderous by gskinner (Flutter showcase) | Flutter can carry editorial, physical motion; heroes should feel like objects moving, not screens swapping. |
 | Glass | iOS 26 Liquid Glass | Glass is for things floating *over* content (labels, sheets, chips), never for the content itself. Legibility comes from tint and edge, not from blur alone. |
 | Physics | A real tsundoku stack photographed from the side | Imperfection is the charm: small stable offsets and tilts, thick and thin books mixed, nothing perfectly aligned. |
-| Spine / book | Bookshop shelves seen from across the room | Spines read as color rhythm before they read as titles. That's why the spine has no title. |
+| Spine / book | Bookshop shelves seen from across the room | Spines read as color rhythm before they read as titles. That's why a drawn spine has no title; only a photo of the real spine shows one. |
 | Typography | Fraunces specimen (Undercase Type) | A soft, slightly wonky serif makes numbers feel warm ("214 days") without looking like a finance app. |
 | Color | Kinfolk / Monocle print layouts | Off-white paper, near-black ink, a single accent. The covers supply all the other color. |
 | Hero transition | Apple Books opening a cover | The cover *is* the detail page's anchor; the background takes its tint from the cover. |
@@ -148,7 +148,7 @@ The finished shelf (YEY-85, Design canvas frame "Shelf · finished books by year
 
 The plank casts `elevation/mid`. The DNF tag (พักไว้ก่อน) is a glass chip with `text/primary`.
 
-Books on the shelf are the pile's spines (`SpineMetrics`) stood upright and drawn at `size/shelf-spine-scale` = 0.56 of their pile size, so a 280 px spine stands about 157 px tall and thickness keeps the same proportion. They stand `size/shelf-spine-gap` = 3 px apart, with a clean cover and no aging: they have been read. A DNF book lies flat at the row's end at the same scale.
+Books on the shelf are the pile's spines (`SpineMetrics`) stood upright and drawn at `size/shelf-spine-scale` = 0.56 of their pile size, so an A5 book (242 px long) stands about 135 px tall and thickness keeps the same proportion. They stand `size/shelf-spine-gap` = 3 px apart, with a clean cover and no aging: they have been read. A DNF book lies flat at the row's end at the same scale.
 
 ### Themes
 
@@ -276,7 +276,7 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/wrapped-share-button` | 52 tall | the glass Share pill at the bottom of a Wrapped slide, full width minus `spacing/lg` each side |
 | `size/wrapped-share` | 360 × 640, captured at 3× | a Wrapped share image: 1080 × 1920 PNG, no status bar or chrome, "Gong Book · Wrapped <year>" at the bottom |
 | `size/wrapped-cover` | 150 (2:3, so 225 tall) | the cover on the priciest-book slide |
-| `size/wrapped-spine-length` | 200 | longest spine in the oldest-books pile on the first Wrapped slide; each spine keeps its own length factor |
+| `size/wrapped-spine-length` | 200 | longest spine in the oldest-books pile on the first Wrapped slide; 200 px = 300 mm, so the spines keep their true proportions |
 | `size/wrapped-height-chart` | 250 tall | the pile height chart on the Wrapped height slide |
 | `size/shelf-plank` | 12 tall | the top face of a shelf plank (Color › Shelf) |
 | `size/shelf-plank-edge` | 6 tall | the front edge under the plank's top face |
@@ -289,6 +289,13 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/explore-detail-cover` | 96 | the cover on the Explore details sheet |
 | `size/explore-stamp-border` | 3 | the border of the Want it, Skip and Have it stamps |
 | `size/explore-reason-icon` | 16 | the icon before the reason on an Explore card |
+| `size/spine-guide-height` | 544 (112 wide, the same 112:544 on shorter screens) | the frame in the spine camera |
+| `size/spine-shutter` | 76 | the shutter button |
+| `size/spine-result` | 120 × 440 | largest the cropped spine is shown |
+| `size/spine-corner-dot` | 20 | the visible dot of a corner handle; its touch area is `size/glass-icon-button` |
+| `size/spine-thumb` | 28 × 96 | the spine preview in Add book |
+| `size/spine-detail-height` | 150 | the spine in the size card on Book detail |
+| `size/size-chip-height` | 44 | the pocket, A5, B5 and large chips |
 
 ## Radii
 
@@ -333,10 +340,12 @@ Blur values are the design blur radius. In Flutter, `BoxShadow.blurRadius` takes
 
 | Property | Value |
 | -- | -- |
-| Thickness | `clamp(10 + pages × 0.075, 14, 56)` px. 100 pages → 17.5, 300 → 32.5, 600+ → 56. No page count → 28. |
-| Length | 280 px at a 393 px wide screen (71 % of width), × a stable factor in 0.94…1.06 seeded by book id |
+| Scale | one scale for the whole pile: 345 px = 300 mm at a 393 px wide screen (1.15 px per mm), for length and thickness alike (`SpineMetrics.baseLength`, `longestMm`). It grows with the screen width up to 1.5×. |
+| Thickness | the real thickness (`BookSize.thicknessMm`): Google Books' when it has one, else 3 mm of cover + 0.06 mm a page, 240 pages when unknown, 150 mm at most. Drawn at least 8 px thick; the height counter always adds up the real millimetres. |
+| Length | the book's real height, drawn at most 300 mm long. Google Books' height, else the size chip: pocket 180 × 110 mm, A5 210 × 148, B5 250 × 176, large 297 × 210. With neither, the class is guessed from the pages (up to 160 pocket, up to 700 A5, more B5) and varies by ±3 % seeded by book id, so a pile of guesses is not a stack of equal bricks. |
 | Color | cover dominant color, or the cover-less palette |
-| Title | never on the spine |
+| Photo | a photographed spine replaces the drawn cover: cropped, straightened, at most 800 px tall, its top at the spine's left end. The fade (as `color/spine/page-block` at 35 % × age), the page block and the dust are drawn over it. A standing spine turns clockwise, so the photo reads upright. |
+| Title | never on a drawn spine; a photo shows whatever is printed on the book |
 | Ends | `radius/xs` |
 | Shadow | `elevation/low` at rest, so white covers and the page block still read against `color/bg/canvas`. `elevation/high` when lifted. |
 | Aging | grows with dong age (`purchasedAt`, else `addedAt`; a re-read starts clean on the day it came back): clean for 30 days, fully aged at 2 years, eased out so it changes faster early. At full age: the cover fades 35 % toward `color/spine/page-block`, the page block becomes `color/spine/page-aged`, and 40 dust specks (radius 0.4–1 px, seeded by book id) sit in the top 3 px under a 1.5 px dust film at 60 % of `color/spine/dust`. Pile spines only. |

@@ -13,6 +13,7 @@ import 'package:book_shelved/features/paywall/paywall_page.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/piles/piles_page.dart';
 import 'package:book_shelved/features/settings/settings_page.dart';
+import 'package:book_shelved/features/spine_photo/spine_capture_page.dart';
 import 'package:book_shelved/features/wrapped/wrapped_archive_page.dart';
 import 'package:book_shelved/features/wrapped/wrapped_page.dart';
 import 'package:go_router/go_router.dart';
@@ -50,6 +51,10 @@ GoRouter createAppRouter() {
                 _ => null,
               },
             ),
+          ),
+          GoRoute(
+            path: 'spine',
+            builder: (context, state) => const SpineCapturePage(),
           ),
           GoRoute(
             path: 'paywall',

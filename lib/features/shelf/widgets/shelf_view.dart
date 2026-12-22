@@ -354,7 +354,7 @@ class _ShelfBook extends StatelessWidget {
         onTap: () => context.push('/book/${book.id}', extra: book),
         child: SizedBox.fromSize(
           size: size,
-          child: upright ? RotatedBox(quarterTurns: 3, child: spine) : spine,
+          child: upright ? RotatedBox(quarterTurns: 1, child: spine) : spine,
         ),
       ),
     );

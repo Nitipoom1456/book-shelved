@@ -1,4 +1,5 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_explore_repository.dart';
@@ -12,6 +13,7 @@ import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
+import 'generated/schema_v4.dart' as v4;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -243,6 +245,46 @@ void main() {
     expect(kept?.authors, ['A']);
     expect(kept?.categories, isEmpty);
     expect(await DriftExploreRepository(database).swipes(), isEmpty);
+    await database.close();
+  });
+
+  test('v4 to v5 keeps the books and starts with estimated sizes', () async {
+    final schema = await verifier.schemaAt(4);
+    final old = v4.DatabaseAtV4(schema.newConnection());
+    final at = DateTime.utc(2026).toIso8601String();
+    await old.batch(
+      (batch) => batch
+        ..insert(
+          old.piles,
+          v4.PilesCompanion.insert(
+            id: Pile.defaultId,
+            name: 'Main',
+            sortOrder: 0,
+            createdAt: at,
+          ),
+        )
+        ..insert(
+          old.books,
+          v4.BooksCompanion.insert(
+            id: 'kept',
+            title: 'Kept',
+            authors: 'A',
+            status: 'dong',
+            pileId: Pile.defaultId,
+            addedAt: at,
+            pageCount: const Value(300),
+          ),
+        ),
+    );
+    await old.close();
+    final database = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(database, database.schemaVersion);
+
+    final kept = await DriftBookRepository(database).getBook('kept');
+    expect(kept?.dimensions, BookDimensions.none);
+    expect(kept?.sizeClass, isNull);
+    expect(kept?.spinePhoto, isNull);
+    expect(kept?.size.source, SizeSource.estimate);
     await database.close();
   });
 }

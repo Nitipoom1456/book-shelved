@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
 import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
@@ -77,6 +78,9 @@ Book _stored(NewBook book) => Book(
   googleBooksId: book.googleBooksId,
   pricePaid: book.pricePaid,
   purchasedAt: book.purchasedAt,
+  dimensions: book.dimensions,
+  sizeClass: book.sizeClass,
+  spinePhoto: book.spinePhoto,
 );
 
 void main() {
@@ -91,6 +95,7 @@ void main() {
     registerFallbackValue(const NewBook(title: 'fallback'));
     registerFallbackValue(_stored(const NewBook(title: 'fallback')));
     registerFallbackValue(CoverPhotoSource.camera);
+    registerFallbackValue(BookDimensions.none);
   });
 
   setUp(() {
@@ -111,6 +116,7 @@ void main() {
     when(() => books.addBook(any())).thenAnswer(
       (call) async => _stored(call.positionalArguments.single as NewBook),
     );
+    when(() => catalog.volume(any())).thenAnswer((_) async => null);
     when(() => spineColors.ensureSpineColor(any()))
         .thenAnswer((call) async => call.positionalArguments.single as Book);
   });
@@ -848,5 +854,105 @@ void main() {
     await build().close();
 
     expect(controller.hasListener, isFalse);
+  });
+
+  group('size and spine', () {
+    const measured = BookDimensions(
+      heightMm: 240,
+      widthMm: 165,
+      thicknessMm: 30,
+    );
+    final volume = _dune.copyWith();
+    late Completer<CatalogBook?> answer;
+
+    setUp(() {
+      answer = Completer();
+      when(() => catalog.volume(any())).thenAnswer((_) => answer.future);
+      when(() => books.setDimensions(any(), any()))
+          .thenAnswer((_) async => _stored(const NewBook(title: 'Dune')));
+    });
+
+    CatalogBook withSize() => CatalogBook(
+      googleBooksId: volume.googleBooksId,
+      title: volume.title,
+      dimensions: measured,
+    );
+
+    test('the confirm step opens before Google Books knows the size', () async {
+      final cubit = build();
+      await cubit.chooseResult(_dune);
+
+      expect(cubit.state.step, AddBookStep.confirm);
+      expect(cubit.state.draft.size.source, SizeSource.estimate);
+
+      answer.complete(withSize());
+      await pumpEventQueue();
+      expect(cubit.state.draft.size.source, SizeSource.api);
+      expect(cubit.state.draft.size.heightMm, 240);
+
+      await cubit.save();
+      expect(savedBook().dimensions, measured);
+      verify(() => catalog.volume(any())).called(1);
+    });
+
+    test('a late answer keeps the size that was picked', () async {
+      final cubit = build();
+      await cubit.chooseResult(_dune);
+      cubit.sizeChanged(SizeClass.pocket);
+
+      answer.complete(withSize());
+      await pumpEventQueue();
+
+      expect(cubit.state.draft.sizeClass, SizeClass.pocket);
+      expect(cubit.state.draft.size.heightMm, SizeClass.pocket.heightMm);
+      expect(cubit.state.draft.size.thicknessMm, 30);
+    });
+
+    test('an answer for another book is dropped', () async {
+      final cubit = build();
+      await cubit.chooseResult(_dune);
+      cubit
+        ..backToSearch()
+        ..enterManually(title: 'Mine');
+
+      answer.complete(withSize());
+      await pumpEventQueue();
+
+      expect(cubit.state.draft.dimensions, BookDimensions.none);
+    });
+
+    test('saving first still gives the book its size later', () async {
+      final cubit = build();
+      await cubit.chooseResult(_dune);
+      await cubit.save();
+      answer.complete(withSize());
+      await pumpEventQueue();
+
+      verify(() => books.setDimensions('new-id', measured)).called(1);
+    });
+
+    test('the picked size and the photo are saved', () async {
+      final cubit = build()
+        ..enterManually(title: 'Mine')
+        ..sizeChanged(SizeClass.b5)
+        ..spinePhotoChanged('spine.png');
+      await cubit.save();
+
+      final saved = savedBook();
+      expect(saved.sizeClass, SizeClass.b5);
+      expect(saved.spinePhoto, 'spine.png');
+    });
+
+    test('both can be taken back before saving', () {
+      final cubit = build()
+        ..enterManually(title: 'Mine')
+        ..sizeChanged(SizeClass.b5)
+        ..spinePhotoChanged('spine.png')
+        ..sizeChanged(null)
+        ..spinePhotoChanged(null);
+
+      expect(cubit.state.draft.sizeClass, isNull);
+      expect(cubit.state.draft.spinePhoto, isNull);
+    });
   });
 }

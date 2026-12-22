@@ -1,11 +1,15 @@
 import 'dart:io';
 
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
+import 'package:book_shelved/core/design_system/spine/spine_photos.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../helpers/spine_photo.dart';
 
 final bool _goldensOnlyOnLinux = !Platform.isLinux;
 const _spineKey = Key('golden-spine');
@@ -17,6 +21,9 @@ Book _book(
   int? pageCount,
   int? spineColor,
   BookStatus status = BookStatus.dong,
+  BookDimensions dimensions = BookDimensions.none,
+  SizeClass? sizeClass,
+  String? spinePhoto,
 }) => Book(
   id: id,
   title: title,
@@ -26,6 +33,9 @@ Book _book(
   addedAt: DateTime.utc(2026),
   pageCount: pageCount,
   spineColor: spineColor,
+  dimensions: dimensions,
+  sizeClass: sizeClass,
+  spinePhoto: spinePhoto,
 );
 
 final Map<String, Book> _cases = {
@@ -36,6 +46,24 @@ final Map<String, Book> _cases = {
   'one_page': _book('one-page', pageCount: 1, spineColor: 0xFFD6A93F),
   'huge': _book('huge', pageCount: 4800, spineColor: 0xFF4E6E58),
   'white_cover': _book('white-cover', pageCount: 260, spineColor: 0xFFFBF8F3),
+  'pocket': _book(
+    'pocket',
+    pageCount: 200,
+    spineColor: 0xFFC0623E,
+    sizeClass: SizeClass.pocket,
+  ),
+  'b5': _book(
+    'b5',
+    pageCount: 200,
+    spineColor: 0xFFC0623E,
+    sizeClass: SizeClass.b5,
+  ),
+  'measured': _book(
+    'measured',
+    spineColor: 0xFF3F4A6B,
+    dimensions: const BookDimensions(heightMm: 240, thicknessMm: 54),
+  ),
+  'photo': _book('photo', pageCount: 320, spinePhoto: 'spine.png'),
   'long_thai_title': _book(
     'long-thai-title',
     title:
@@ -48,6 +76,10 @@ final Map<String, Book> _cases = {
 };
 
 final Map<String, ({Book book, double age})> _aged = {
+  'photo_aged': (
+    book: _book('photo-aged', pageCount: 320, spinePhoto: 'spine.png'),
+    age: 1,
+  ),
   'aged_mid': (
     book: _book('aged-mid', pageCount: 320, spineColor: 0xFF3F4A6B),
     age: 0.5,
@@ -123,6 +155,7 @@ void main() {
       for (final MapEntry(key: caseName, value: (:book, :age))
           in _allCases.entries) {
         testWidgets(caseName, skip: _goldensOnlyOnLinux, (tester) async {
+          final photos = SpinePhotos((_) async => titledSpine());
           await tester.pumpWidget(
             MaterialApp(
               debugShowCheckedModeBanner: false,
@@ -135,7 +168,10 @@ void main() {
                       color: AppColors.of(context).bgCanvas,
                       child: Padding(
                         padding: const EdgeInsets.all(8),
-                        child: BookSpine(book: book, age: age),
+                        child: SpinePhotoScope(
+                          photos: photos,
+                          child: BookSpine(book: book, age: age),
+                        ),
                       ),
                     ),
                   ),
@@ -143,6 +179,8 @@ void main() {
               ),
             ),
           );
+
+          await tester.pump();
 
           await expectLater(
             find.byKey(_spineKey),

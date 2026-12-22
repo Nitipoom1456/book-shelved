@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,8 +32,11 @@ void main() {
   });
 
   test('a thicker book weighs more, from light to heavy', () {
-    expect(ScatterLayout.weight(const Size(280, 14)), 0);
-    expect(ScatterLayout.weight(const Size(280, 56)), 1);
+    expect(ScatterLayout.weight(const Size(280, SpineMetrics.minThickness)), 0);
+    expect(
+      ScatterLayout.weight(const Size(280, SpineMetrics.heavyThickness)),
+      1,
+    );
     expect(
       ScatterLayout.weight(const Size(280, 28)),
       lessThan(ScatterLayout.weight(const Size(280, 42))),
@@ -212,7 +216,7 @@ void main() {
 
       for (final pose in grid.values) {
         expect(
-          (_degrees(pose.angle) + 90).abs(),
+          (_degrees(pose.angle) - 90).abs(),
           lessThanOrEqualTo(AppMotion.smashGridMaxRotationDegrees),
         );
         expect(pose.center.dy, _floor - 140);

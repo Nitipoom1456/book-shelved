@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:drift/drift.dart';
@@ -52,6 +53,11 @@ class Books extends Table {
       .withDefault(const Constant('[]'))();
   TextColumn get categories =>
       text().map(const StringListConverter()).withDefault(const Constant(''))();
+  RealColumn get heightMm => real().nullable()();
+  RealColumn get widthMm => real().nullable()();
+  RealColumn get thicknessMm => real().nullable()();
+  TextColumn get sizeClass => textEnum<SizeClass>().nullable()();
+  TextColumn get spinePhoto => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

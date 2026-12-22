@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/spine/spine_aging.dart';
 import 'package:book_shelved/core/design_system/spine/spine_ghost.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
+import 'package:book_shelved/core/design_system/spine/spine_photos.dart';
 import 'package:book_shelved/core/design_system/spine/stable_seed.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
@@ -65,6 +67,7 @@ class BookSpine extends StatelessWidget {
       dust: detailed ? colors.spineDust : null,
       dustSeed: StableSeed.hash(book.id, salt: dustSalt),
       ghost: ghost ?? ghostOf(book),
+      photo: SpinePhotoScope.of(context, book),
     );
   }
 
@@ -112,6 +115,7 @@ class BoundSpinePainter extends CustomPainter {
     this.dust,
     this.dustSeed = 0,
     this.ghost = 0,
+    this.photo,
   });
 
   final Color cover;
@@ -122,6 +126,7 @@ class BoundSpinePainter extends CustomPainter {
   final Color? dust;
   final int dustSeed;
   final double ghost;
+  final ui.Image? photo;
 
   double get age => ghost > 0 ? 0 : _age;
 
@@ -200,7 +205,27 @@ class BoundSpinePainter extends CustomPainter {
     canvas
       ..save()
       ..clipRRect(RRect.fromRectAndRadius(bounds, Radius.circular(radius)))
-      ..drawRect(bounds, Paint()..color = fadedCover)
+      ..drawRect(bounds, Paint()..color = fadedCover);
+    if (photo == null) {
+      _paintBands(canvas, size);
+    } else {
+      paintPhoto(canvas, size);
+    }
+    canvas.drawRect(
+      Rect.fromLTWH(
+        size.width - SpineMetrics.pageBlockWidth,
+        0,
+        SpineMetrics.pageBlockWidth,
+        size.height,
+      ),
+      Paint()..color = agedPageBlock,
+    );
+    paintDust(canvas, size);
+    canvas.restore();
+  }
+
+  void _paintBands(Canvas canvas, Size size) {
+    canvas
       ..drawRect(
         Rect.fromLTWH(
           size.width * SpineMetrics.headbandStart,
@@ -218,18 +243,31 @@ class BoundSpinePainter extends CustomPainter {
           SpineMetrics.bottomEdgeHeight,
         ),
         Paint()..color = bottomEdge,
-      )
-      ..drawRect(
-        Rect.fromLTWH(
-          size.width - SpineMetrics.pageBlockWidth,
-          0,
-          SpineMetrics.pageBlockWidth,
-          size.height,
-        ),
-        Paint()..color = agedPageBlock,
       );
-    paintDust(canvas, size);
-    canvas.restore();
+  }
+
+  void paintPhoto(Canvas canvas, Size size) {
+    final photo = this.photo;
+    if (photo == null) return;
+    final length = size.width - SpineMetrics.pageBlockWidth;
+    canvas
+      ..save()
+      ..translate(0, size.height)
+      ..rotate(-math.pi / 2)
+      ..drawImageRect(
+        photo,
+        Offset.zero & Size(photo.width.toDouble(), photo.height.toDouble()),
+        Rect.fromLTWH(0, 0, size.height, length),
+        Paint()..filterQuality = FilterQuality.medium,
+      )
+      ..restore()
+      ..drawRect(
+        Rect.fromLTWH(0, 0, length, size.height),
+        Paint()
+          ..color = pageBlock.withValues(
+            alpha: pageBlock.a * SpineAging.maxFade * age,
+          ),
+      );
   }
 
   void paintDust(Canvas canvas, Size size) {
@@ -258,5 +296,6 @@ class BoundSpinePainter extends CustomPainter {
       pageAged != oldDelegate.pageAged ||
       dust != oldDelegate.dust ||
       dustSeed != oldDelegate.dustSeed ||
-      ghost != oldDelegate.ghost;
+      ghost != oldDelegate.ghost ||
+      photo != oldDelegate.photo;
 }

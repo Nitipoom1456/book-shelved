@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
@@ -14,6 +15,7 @@ import 'package:book_shelved/features/book_detail/book_detail_page.dart';
 import 'package:book_shelved/features/book_detail/widgets/bought_sheet.dart';
 import 'package:book_shelved/features/book_detail/widgets/finish_sheet.dart';
 import 'package:book_shelved/features/book_detail/widgets/review_section.dart';
+import 'package:book_shelved/features/spine_photo/widgets/size_chips.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,6 +39,9 @@ Book _book({
   String? notes,
   int? spineColor = 0xFF3F4A6B,
   List<BookRead> pastReads = const [],
+  BookDimensions dimensions = BookDimensions.none,
+  SizeClass? sizeClass,
+  String? spinePhoto,
 }) => Book(
   id: 'dune',
   title: title,
@@ -54,6 +59,9 @@ Book _book({
   notes: notes,
   spineColor: spineColor,
   pastReads: pastReads,
+  dimensions: dimensions,
+  sizeClass: sizeClass,
+  spinePhoto: spinePhoto,
 );
 
 void main() {
@@ -191,7 +199,9 @@ void main() {
     testWidgets('sits on glass tinted with the spine color', (tester) async {
       await pumpDetail(tester, initial: _book());
 
-      final glass = tester.widget<GlassSurface>(find.byType(GlassSurface));
+      final glass = tester.widget<GlassSurface>(
+        find.byType(GlassSurface).first,
+      );
       expect(glass.tint, SpineColors.of(_book()));
       expect(glass.edge, isFalse);
     });
@@ -952,6 +962,74 @@ void main() {
       expect(find.text('ไทย'), findsNWidgets(4));
       expect(find.text('ต่างประเทศ'), findsNWidgets(2));
       await unmount(tester);
+    });
+  });
+
+  group('size and spine', () {
+    Future<void> show(WidgetTester tester, Finder finder) async {
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    setUp(() {
+      when(() => deps.books.setSizeClass(any(), any()))
+          .thenAnswer((_) async => _book());
+      when(() => deps.books.setSpinePhoto(any(), any()))
+          .thenAnswer((_) async => _book());
+    });
+
+    testWidgets('shows the measured size and where it comes from', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        initial: _book(
+          dimensions: const BookDimensions(heightMm: 250, thicknessMm: 54),
+        ),
+      );
+      await show(tester, find.byKey(SizeChips.chipKey(SizeClass.a5)));
+
+      expect(find.text('25 cm tall · 5.4 cm thick'), findsOneWidget);
+      expect(find.text('From Google Books'), findsOneWidget);
+      expect(find.text('Photograph the spine'), findsOneWidget);
+      expect(find.text('Remove photo'), findsNothing);
+    });
+
+    testWidgets('a chip sets the size, and tapping it again clears it', (
+      tester,
+    ) async {
+      final pocket = find.byKey(SizeChips.chipKey(SizeClass.pocket));
+      when(() => deps.books.setSizeClass(any(), any()))
+          .thenAnswer((_) async => _book(sizeClass: SizeClass.pocket));
+      await pumpDetail(tester, initial: _book());
+      await show(tester, pocket);
+      expect(find.text('Estimated'), findsOneWidget);
+
+      await tester.tap(pocket);
+      await tester.pumpAndSettle();
+      expect(find.text('Picked by you'), findsOneWidget);
+      await tester.tap(pocket);
+      await tester.pumpAndSettle();
+
+      verifyInOrder([
+        () => deps.books.setSizeClass('dune', SizeClass.pocket),
+        () => deps.books.setSizeClass('dune', null),
+      ]);
+    });
+
+    testWidgets('the photo can be retaken or removed', (tester) async {
+      await pumpDetail(tester, initial: _book(spinePhoto: 'spine.png'));
+      await show(tester, find.text('Remove photo'));
+
+      expect(find.text('Retake'), findsOneWidget);
+      await tester.tap(find.text('Remove photo'));
+      await tester.pumpAndSettle();
+
+      verify(() => deps.books.setSpinePhoto('dune', null)).called(1);
     });
   });
 }

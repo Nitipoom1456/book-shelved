@@ -200,7 +200,7 @@ void main() {
     tester,
   ) async {
     await pumpPilePage(tester, deps, pile: pileBooks(3));
-    final center = pileCenter(tester);
+    final center = pileCenter(tester) - const Offset(0, 60);
     final top = await tester.startGesture(center - const Offset(0, 60));
     final bottom = await tester.startGesture(center + const Offset(0, 60));
     final dx = -width(tester) * 0.6;

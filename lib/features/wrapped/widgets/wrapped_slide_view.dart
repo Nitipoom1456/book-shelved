@@ -491,19 +491,21 @@ class _Spines extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppRadii.of(context).xs);
+    final sized = [
+      for (final book in books.reversed)
+        (
+          book,
+          SpineMetrics.size(book, baseLength: AppSizes.wrappedSpineLength),
+        ),
+    ];
     return ExcludeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final book in books.reversed)
+          for (final (book, size) in sized)
             Container(
-              width:
-                  AppSizes.wrappedSpineLength *
-                  SpineMetrics.lengthFactor(book.id),
-              height:
-                  SpineMetrics.thickness(book.pageCount) *
-                  AppSizes.wrappedSpineLength /
-                  SpineMetrics.baseLength,
+              width: size.width,
+              height: size.height,
               decoration: BoxDecoration(
                 color: SpineColors.of(book),
                 borderRadius: radius,

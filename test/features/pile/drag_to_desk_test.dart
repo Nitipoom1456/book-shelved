@@ -370,7 +370,7 @@ void main() {
     testWidgets('the pile closes the gap with a spring', (tester) async {
       await pumpPile(tester, pile: [_book('b0'), _book('b1'), _book('b2')]);
       final before = tester.getCenter(_pileSpine('b0')).dy;
-      final gap = SpineMetrics.thickness(300);
+      final gap = SpineMetrics.thickness(_book('b'));
 
       await dragSpineToDesk(tester, 'b1');
       await tester.pump();
