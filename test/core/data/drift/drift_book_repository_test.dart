@@ -20,7 +20,11 @@ void main() {
   setUp(() {
     ticks = 0;
     database = AppDatabase(NativeDatabase.memory());
-    repository = DriftBookRepository(database, now: now);
+    repository = DriftBookRepository(
+      database,
+      coverFolder: '/covers',
+      now: now,
+    );
   });
 
   tearDown(() => database.close());
@@ -533,7 +537,23 @@ void main() {
         const NewBook(title: 'Zine', coverPath: '/docs/covers/a.jpg'),
       );
 
-      expect(await repository.coverPhotos(), {'/docs/covers/a.jpg'});
+      expect(await repository.coverPhotos(), {'a.jpg'});
+    });
+
+    test('a cover photo follows the app folder when it moves', () async {
+      final added = await repository.addBook(
+        const NewBook(title: 'Zine', coverPath: '/covers/a.jpg'),
+      );
+      final old = await repository.addBook(const NewBook(title: 'Old'));
+      await (database.update(database.books)..where((b) => b.id.equals(old.id)))
+          .write(const BooksCompanion(coverPath: Value('/covers/b.jpg')));
+      final plain = await repository.addBook(const NewBook(title: 'Plain'));
+
+      final moved = DriftBookRepository(database, coverFolder: '/new/covers');
+
+      expect((await moved.getBook(added.id))!.coverPath, '/new/covers/a.jpg');
+      expect((await moved.getBook(old.id))!.coverPath, '/new/covers/b.jpg');
+      expect((await moved.getBook(plain.id))!.coverPath, isNull);
     });
 
     test('can be set and cleared later', () async {

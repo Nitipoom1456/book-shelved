@@ -46,6 +46,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
 const _loadDemoData = bool.fromEnvironment('LOAD_DEMO_DATA');
 const _googleBooksApiKey = String.fromEnvironment('GOOGLE_BOOKS_API_KEY');
@@ -62,7 +63,11 @@ Future<void> bootstrap({
   WidgetsFlutterBinding.ensureInitialized();
   final splash = SplashCubit();
   final db = database ?? AppDatabase(driftDatabase(name: 'book_shelved'));
-  final books = DriftBookRepository(db);
+  final appDocuments = documents ?? await getApplicationDocumentsDirectory();
+  final books = DriftBookRepository(
+    db,
+    coverFolder: '${appDocuments.path}/${ImagePickerCoverPhotoStore.folder}',
+  );
   final piles = DriftPileRepository(db);
   if (seedDemoData) await DemoSeeder(books).seedIfEmpty();
   final gong = await AudioGong.load();
@@ -92,7 +97,7 @@ Future<void> bootstrap({
     folder: spineFolder,
   );
   final coverPhotos = ImagePickerCoverPhotoStore(
-    documents: documents == null ? null : () async => documents,
+    documents: () async => appDocuments,
   );
   await coverPhotos.clearUnused(await books.coverPhotos());
   runApp(

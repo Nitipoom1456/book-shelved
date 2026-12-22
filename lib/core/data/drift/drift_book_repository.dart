@@ -11,10 +11,11 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 class DriftBookRepository implements BookRepository {
-  new(this._database, {DateTime Function()? now})
+  new(this._database, {this._coverFolder = 'covers', DateTime Function()? now})
     : _now = now ?? (() => DateTime.now().toUtc());
 
   final AppDatabase _database;
+  final String _coverFolder;
   final DateTime Function() _now;
   static const _uuid = Uuid();
 
@@ -130,7 +131,7 @@ class DriftBookRepository implements BookRepository {
               addedAt: _now(),
               pageCount: Value(book.pageCount),
               coverUrl: Value(book.coverUrl),
-              coverPath: Value(book.coverPath),
+              coverPath: Value(_fileNameOf(book.coverPath)),
               isbn: Value(normalizeIsbn(book.isbn)),
               googleBooksId: Value(book.googleBooksId),
               pricePaid: Value(bought ? book.pricePaid : null),
@@ -432,6 +433,11 @@ class DriftBookRepository implements BookRepository {
     return query.getSingleOrNull();
   }
 
+  static String? _fileNameOf(String? path) => path?.split('/').last;
+
+  String? _coverPathOf(String? stored) =>
+      stored == null ? null : '$_coverFolder/${_fileNameOf(stored)}';
+
   List<Book> _toBooks(List<BookRow> rows) => rows.map(_toBook).toList();
 
   Book _toBook(BookRow row) => Book(
@@ -443,7 +449,7 @@ class DriftBookRepository implements BookRepository {
     addedAt: row.addedAt,
     pageCount: row.pageCount,
     coverUrl: row.coverUrl,
-    coverPath: row.coverPath,
+    coverPath: _coverPathOf(row.coverPath),
     isbn: row.isbn,
     googleBooksId: row.googleBooksId,
     pricePaid: row.pricePaid,
