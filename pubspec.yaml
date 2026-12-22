@@ -59,6 +59,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/audio/
+    - assets/explore/
     - assets/textures/
   shaders:
     - shaders/dusk.frag

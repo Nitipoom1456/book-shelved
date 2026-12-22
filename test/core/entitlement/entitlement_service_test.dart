@@ -51,6 +51,11 @@ void main() {
     });
   });
 
+  test('free has 12 Explore swipes a day, lifetime has no limit', () {
+    expect(free.swipesPerDay, 12);
+    expect(lifetime.swipesPerDay, isNull);
+  });
+
   group('themes', () {
     const christmas = SeasonalTheme(_december);
     final midYear = DateTime(2026, 6, 15);

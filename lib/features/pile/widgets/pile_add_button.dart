@@ -24,15 +24,7 @@ class PileAddButton extends StatelessWidget {
       '/add',
       extra: current?.id,
     );
-    if (result == null || piles.isClosed) return;
-    switch (result.outcome) {
-      case AddBookOutcome.added:
-        piles.arrive(result.book);
-      case AddBookOutcome.bought:
-        piles.arrive(result.book, bought: true);
-      case AddBookOutcome.goTo:
-        piles.seek(result.book);
-    }
+    if (result != null && !piles.isClosed) piles.receive(result);
   }
 
   @override

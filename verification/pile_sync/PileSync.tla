@@ -38,6 +38,7 @@ AddBookTx(b, p) == Tx("AddBook", b, "none", p, {}, {}, "none")
 ReadAgainTx(b) == Tx("ReadAgain", b, "dong", "main", {}, {}, "none")
 MarkBoughtTx(b) == Tx("MarkBought", b, "dong", "main", {}, {}, "none")
 DeleteWishTx(b) == Tx("DeleteWish", b, "none", "wishlist", {}, {}, "none")
+UndoAddTx(b) == Tx("UndoAdd", b, "none", "main", {}, {}, "none")
 ReorderTx(ids, then, rows) == Tx("Reorder", NoBook, "none", "main", ids, rows, then)
 SaveScatterTx(rows) == Tx("SaveScatter", NoBook, "none", "main", {}, rows, "none")
 ClearScatterTx == Tx("ClearScatter", NoBook, "none", "main", {}, {}, "none")
@@ -172,6 +173,11 @@ DeleteWish(b) ==
   /\ Issue(DeleteWishTx(b))
   /\ UNCHANGED <<db, resume, streams, cubit, rejected>>
 
+UndoAdd(b) ==
+  /\ status[b] \in StackedStatuses
+  /\ Issue(UndoAddTx(b))
+  /\ UNCHANGED <<db, resume, streams, cubit, rejected>>
+
 Resume(tx) ==
   /\ resume' = resume \ {tx}
   /\ Issue(tx)
@@ -236,6 +242,15 @@ CommitDeleteWish ==
             /\ UNCHANGED <<pileOf, scatter, resume, streams, cubit, rejected>>
        ELSE Refused
 
+CommitUndoAdd ==
+  /\ Head1.op = "UndoAdd"
+  /\ IF status[Head1.book] \in StackedStatuses
+       THEN /\ status' = [status EXCEPT ![Head1.book] = "deleted"]
+            /\ scatter' = scatter \ {Head1.book}
+            /\ AfterCommit(TRUE, Head1.book \in scatter)
+            /\ UNCHANGED <<pileOf, resume, streams, cubit, rejected>>
+       ELSE Refused
+
 CommitReorder ==
   /\ Head1.op = "Reorder"
   /\ IF Head1.ids = StackedIn("main")
@@ -292,7 +307,7 @@ Commit ==
   /\ queue # <<>>
   /\ \/ CommitChangeStatus \/ CommitMarkBought \/ CommitReadAgain
      \/ CommitAddBook
-     \/ CommitDeleteWish \/ CommitReorder \/ CommitSaveScatter
+     \/ CommitDeleteWish \/ CommitUndoAdd \/ CommitReorder \/ CommitSaveScatter
      \/ CommitClearScatter \/ CommitResetOrder
      \/ FetchPile \/ FetchDesk \/ FetchScatter
 
@@ -329,6 +344,7 @@ OtherScreensAct ==
   \/ \E b \in Books, to \in {"reading", "finished", "dnf", "dong"} : DetailChangeStatus(b, to)
   \/ \E b \in Books, p \in Piles : AddBook(b, p)
   \/ \E b \in Books : MarkBought(b) \/ ReadAgain(b) \/ DeleteWish(b)
+                       \/ UndoAdd(b)
 
 StreamsDeliver == PileChanged \/ DeskChanged \/ ScatterChanged
 
@@ -365,7 +381,7 @@ LegalStep(from, to) ==
   \/ from = to
   \/ CanTransitionTo(from, to)
   \/ from = "none" /\ to \in {"wish", "dong"}
-  \/ from = "wish" /\ to = "deleted"
+  \/ from \in StackedStatuses /\ to = "deleted"
   \/ from = "finished" /\ to = "dong"
 
 LegalTransitions == [][\A b \in Books : LegalStep(status[b], status'[b])]_vars

@@ -36,6 +36,8 @@ abstract interface class BookRepository {
 
   Future<void> deleteWish(String bookId);
 
+  Future<void> undoAdd(String bookId);
+
   Future<Book> moveToPile(String bookId, String pileId);
 
   Future<Book> rate(String bookId, int? rating);

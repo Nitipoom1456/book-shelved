@@ -3,16 +3,16 @@ import 'package:book_shelved/core/data/book.dart';
 abstract final class SameBook {
   static final _noise = RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true);
 
-  static String _normalize(String text) {
+  static String normalize(String text) {
     final lower = text.trim().toLowerCase();
     final bare = lower.replaceAll(_noise, '');
     return bare.isEmpty ? lower : bare;
   }
 
   static bool titled(Book book, String title, List<String> authors) {
-    if (_normalize(book.title) != _normalize(title)) return false;
-    final theirs = book.authors.map(_normalize).toSet();
-    final ours = authors.map(_normalize).toSet();
+    if (normalize(book.title) != normalize(title)) return false;
+    final theirs = book.authors.map(normalize).toSet();
+    final ours = authors.map(normalize).toSet();
     return theirs.isEmpty ||
         ours.isEmpty ||
         theirs.intersection(ours).isNotEmpty;

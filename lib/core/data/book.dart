@@ -49,6 +49,7 @@ class Book extends Equatable {
     this.spineColor,
     this.sortOrder,
     this.pastReads = const [],
+    this.categories = const [],
   });
 
   final String id;
@@ -71,6 +72,7 @@ class Book extends Equatable {
   final int? spineColor;
   final int? sortOrder;
   final List<BookRead> pastReads;
+  final List<String> categories;
 
   DateTime get dongSince =>
       pastReads.lastOrNull?.returnedAt ?? purchasedAt ?? addedAt;
@@ -147,6 +149,7 @@ class Book extends Equatable {
     spineColor,
     sortOrder,
     pastReads,
+    categories,
   ];
 }
 
@@ -163,6 +166,7 @@ class NewBook extends Equatable {
     this.pricePaid,
     this.purchasedAt,
     this.spineColor,
+    this.categories = const [],
   });
 
   final String title;
@@ -176,6 +180,7 @@ class NewBook extends Equatable {
   final double? pricePaid;
   final DateTime? purchasedAt;
   final int? spineColor;
+  final List<String> categories;
 
   @override
   List<Object?> get props => [
@@ -190,6 +195,7 @@ class NewBook extends Equatable {
     pricePaid,
     purchasedAt,
     spineColor,
+    categories,
   ];
 }
 

@@ -6,6 +6,7 @@ import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/covers/cover_cache.dart';
 import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
+import 'package:book_shelved/core/data/explore/explore_repository.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
@@ -25,6 +26,8 @@ import 'package:book_shelved/features/wrapped/wrapped_season.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
+
+import 'fake_explore_repository.dart';
 
 class MockBookRepository extends Mock implements BookRepository;
 
@@ -291,6 +294,8 @@ class AppDependencies {
   new() {
     registerFallbackValue(const NewBook(title: 'fallback'));
     registerFallbackValue(storedBook(const NewBook(title: 'fallback')));
+    registerFallbackValue(const BrowseQuery.subject('fallback'));
+    registerFallbackValue(const NetworkImage('https://covers.example'));
     registerFallbackValue(CoverPhotoSource.camera);
     registerFallbackValue(<BookStatus>{});
     when(piles.watchPiles).thenAnswer((_) => Stream.value([mainPile]));
@@ -311,10 +316,14 @@ class AppDependencies {
     when(books.watchCoverUrls).thenAnswer((_) => const Stream.empty());
     when(() => books.booksWithStatus(any())).thenAnswer((_) async => []);
     when(() => catalog.search(any())).thenAnswer((_) async => []);
+    when(() => catalog.browse(any())).thenAnswer((_) async => []);
+    when(() => catalog.volume(any())).thenAnswer((_) async => null);
     when(() => catalog.lookupIsbn(any())).thenAnswer((_) async => []);
     when(() => books.addBook(any())).thenAnswer(
       (call) async => storedBook(call.positionalArguments.single as NewBook),
     );
+    when(() => spineColors.extractDominantColor(any()))
+        .thenAnswer((_) async => null);
     when(() => spineColors.ensureSpineColor(any()))
         .thenAnswer((call) async => call.positionalArguments.single as Book);
   }
@@ -323,6 +332,7 @@ class AppDependencies {
   final piles = MockPileRepository();
   final catalog = MockBookCatalog();
   final covers = MockCoverPhotoStore();
+  final explore = FakeExploreRepository();
   final spineColors = MockSpineColorService();
   final coverCache = FakeCoverCache();
   final entitlements = LocalEntitlementService();
@@ -338,6 +348,7 @@ class AppDependencies {
   List<RepositoryProvider<Object>> get providers => [
     RepositoryProvider<BookRepository>.value(value: books),
     RepositoryProvider<PileRepository>.value(value: piles),
+    RepositoryProvider<ExploreRepository>.value(value: explore),
     RepositoryProvider<BookCatalog>.value(value: catalog),
     RepositoryProvider<CoverPhotoStore>.value(value: covers),
     RepositoryProvider<CoverCache>.value(value: coverCache),

@@ -1,13 +1,14 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/drift/app_database.steps.dart';
 import 'package:book_shelved/core/data/drift/tables.dart';
+import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/isbn.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:drift/drift.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Piles, Books, PileScatter])
+@DriftDatabase(tables: [Piles, Books, PileScatter, ExploreSwipes, ExploreStash])
 class AppDatabase extends _$AppDatabase {
   new(super.e);
 
@@ -15,9 +16,12 @@ class AppDatabase extends _$AppDatabase {
   static final String wishPileName = PileKind.wish.defaultPileName;
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
-  Set<TableInfo<Table, Object?>> get localOnlyTables => {pileScatter};
+  Set<TableInfo<Table, Object?>> get localOnlyTables => {
+    pileScatter,
+    exploreStash,
+  };
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -50,6 +54,11 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.books, schema.books.pastReads);
         await _normalizeIsbns();
         await m.createIndex(schema.booksIsbn);
+      },
+      from3To4: (m, schema) async {
+        await m.addColumn(schema.books, schema.books.categories);
+        await m.createTable(schema.exploreSwipes);
+        await m.createTable(schema.exploreStash);
       },
     ),
     beforeOpen: (details) async {

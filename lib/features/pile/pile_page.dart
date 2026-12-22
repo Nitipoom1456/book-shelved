@@ -26,6 +26,7 @@ import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/motion/shake.dart';
 import 'package:book_shelved/core/motion/tilt.dart';
 import 'package:book_shelved/features/desk/desk_cubit.dart';
+import 'package:book_shelved/features/explore/widgets/explore_entry.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/drag/drag_layer.dart';
 import 'package:book_shelved/features/pile/flight/pile_flight.dart';
@@ -833,12 +834,31 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
             children: [
               Padding(
                 padding: margin.copyWith(bottom: spacing.lg),
-                child: _ZoomGrow(
-                  hidden: hidden,
-                  lifted: DeskDragScope.maybeOf(context)?.hidden,
-                  child: SplashChrome(
-                    child: PileCounter(kind: widget.pile.kind),
-                  ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _ZoomGrow(
+                        hidden: hidden,
+                        lifted: DeskDragScope.maybeOf(context)?.hidden,
+                        child: SplashChrome(
+                          child: PileCounter(kind: widget.pile.kind),
+                        ),
+                      ),
+                    ),
+                    if (widget.pile.kind == PileKind.wish)
+                      _ZoomChrome(
+                        zoom: PileZoomScope.maybeOf(context),
+                        child: SplashChrome(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: AppSizes.explorePillMaxWidth,
+                            ),
+                            child: _WishPill(pileId: widget.pile.id),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               ValueListenableBuilder<double>(
@@ -860,6 +880,20 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
         ),
       ),
     );
+  }
+}
+
+class _WishPill extends StatelessWidget {
+  const new({required this.pileId});
+
+  final String pileId;
+
+  @override
+  Widget build(BuildContext context) {
+    final filled = context.select<PileCubit, bool>(
+      (cubit) => cubit.state.pile.isNotEmpty,
+    );
+    return filled ? ExplorePill(pileId: pileId) : const SizedBox.shrink();
   }
 }
 
@@ -927,8 +961,11 @@ class _PileBody extends StatelessWidget {
         (false, false) => _Message(
           title: context.l10n.pileNewEmptyTitle(pile.label(context.l10n)),
           body: pile.kind == PileKind.wish
-              ? context.l10n.pileNewEmptyWishBody
+              ? context.l10n.exploreEmptyWish(pile.label(context.l10n))
               : context.l10n.pileNewEmptyBody,
+          action: pile.kind == PileKind.wish
+              ? ExploreStartButton(pileId: pile.id)
+              : null,
         ),
       },
       PileStatus.ready => Stack(
@@ -1084,11 +1121,12 @@ class _Actions extends StatelessWidget {
 }
 
 class _Message extends StatelessWidget {
-  const new({required this.title, this.body, this.art});
+  const new({required this.title, this.body, this.art, this.action});
 
   final String title;
   final String? body;
   final Widget? art;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -1117,6 +1155,7 @@ class _Message extends StatelessWidget {
                     color: colors.textSecondary,
                   ),
                 ),
+              ?action,
             ],
           ),
         ),

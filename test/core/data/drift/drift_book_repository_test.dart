@@ -1230,4 +1230,52 @@ void main() {
       );
     });
   });
+
+  group('undoAdd', () {
+    test('removes a book that was only just added', () async {
+      final unread = await repository.addBook(const NewBook(title: 'Dune'));
+      final wish = await repository.addBook(
+        const NewBook(title: 'Emma', pileId: Pile.defaultWishId),
+      );
+
+      await repository.undoAdd(unread.id);
+      await repository.undoAdd(wish.id);
+
+      expect(await repository.countBooks(), 0);
+    });
+
+    test('keeps a book that was started', () async {
+      final book = await repository.addBook(const NewBook(title: 'Dune'));
+      await repository.changeStatus(book.id, BookStatus.reading);
+
+      await expectLater(
+        repository.undoAdd(book.id),
+        throwsA(isA<AddNotUndoable>()),
+      );
+      expect(await repository.countBooks(), 1);
+    });
+
+    test('keeps a book that came back for another read', () async {
+      final book = await repository.addBook(const NewBook(title: 'Dune'));
+      await repository.changeStatus(book.id, BookStatus.reading);
+      await repository.changeStatus(book.id, BookStatus.finished);
+      await repository.readAgain(book.id);
+
+      await expectLater(
+        repository.undoAdd(book.id),
+        throwsA(isA<AddNotUndoable>()),
+      );
+    });
+  });
+
+  test('a book keeps the categories it was added with', () async {
+    final book = await repository.addBook(
+      const NewBook(title: 'Dune', categories: ['Fiction', 'Science fiction']),
+    );
+
+    expect((await repository.getBook(book.id))?.categories, [
+      'Fiction',
+      'Science fiction',
+    ]);
+  });
 }

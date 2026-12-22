@@ -9,6 +9,7 @@ import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/features/add_book/add_book_state.dart';
+import 'package:book_shelved/features/add_book/duplicate_flow.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 export 'add_book_state.dart';
@@ -111,12 +112,8 @@ class AddBookCubit extends Cubit<AddBookState> {
     if (book != null) _done(book, AddBookOutcome.goTo);
   }
 
-  Future<bool> returnDuplicateToPile() => _moveDuplicate(
-    (book) => book.status == BookStatus.finished
-        ? _books.readAgain(book.id)
-        : _books.changeStatus(book.id, BookStatus.dong),
-    AddBookOutcome.added,
-  );
+  Future<bool> returnDuplicateToPile() =>
+      _moveDuplicate(_books.bringBack, AddBookOutcome.added);
 
   Future<bool> buyDuplicate({
     required DateTime purchasedAt,
@@ -177,6 +174,7 @@ class AddBookCubit extends Cubit<AddBookState> {
         coverUrl: book.coverUrl,
         isbn: book.isbn,
         googleBooksId: book.googleBooksId,
+        categories: book.categories,
       ),
       lookup: IsbnLookup.idle,
       notFoundIsbn: () => null,
@@ -223,16 +221,7 @@ class AddBookCubit extends Cubit<AddBookState> {
       return;
     }
     final book = found.first;
-    await chooseResult(
-      CatalogBook(
-        googleBooksId: book.googleBooksId,
-        title: book.title,
-        authors: book.authors,
-        pageCount: book.pageCount,
-        coverUrl: book.coverUrl,
-        isbn: book.isbn ?? isbn,
-      ),
-    );
+    await chooseResult(book.isbn == null ? book.copyWith(isbn: isbn) : book);
   }
 
   Future<void> retryLookup() async {
@@ -356,6 +345,7 @@ class AddBookCubit extends Cubit<AddBookState> {
           coverPath: draft.coverPath,
           isbn: draft.isbn,
           googleBooksId: draft.googleBooksId,
+          categories: draft.categories,
           pricePaid: state.bought ? state.pricePaid : null,
           purchasedAt: state.bought ? state.purchasedAt : null,
         ),

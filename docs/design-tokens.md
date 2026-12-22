@@ -282,6 +282,13 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/shelf-plank-edge` | 6 tall | the front edge under the plank's top face |
 | `size/shelf-spine-scale` | 0.56 | a shelf spine's size against its pile size |
 | `size/shelf-spine-gap` | 3 | the gap between books standing on a shelf; `spacing/md` before the first resting DNF book |
+| `size/explore-pill-max-width` | 170 | widest the "Find new books" pill gets beside the wish pile's count; a longer label ends in an ellipsis |
+| `size/explore-skip-button`, `size/explore-have-button`, `size/explore-want-button` | 60, 56, 66 | the round Skip, Have it and Want it buttons under the Explore cards; Want it is filled with `color/accent/primary` |
+| `size/explore-card-max` | 360 × 560 | largest an Explore card gets in portrait; it fills the space on a smaller phone. In landscape only the height is capped. |
+| `size/explore-cover-max` | 220 (2:3, so 330 tall) | the cover on an Explore card |
+| `size/explore-detail-cover` | 96 | the cover on the Explore details sheet |
+| `size/explore-stamp-border` | 3 | the border of the Want it, Skip and Have it stamps |
+| `size/explore-reason-icon` | 16 | the icon before the reason on an Explore card |
 
 ## Radii
 

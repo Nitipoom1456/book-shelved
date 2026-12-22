@@ -629,6 +629,16 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     defaultValue: const Constant('[]'),
   ).withConverter<List<BookRead>>($BooksTable.$converterpastReads);
   @override
+  late final GeneratedColumnWithTypeConverter<List<String>, String> categories =
+      GeneratedColumn<String>(
+        'categories',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(''),
+      ).withConverter<List<String>>($BooksTable.$convertercategories);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     title,
@@ -650,6 +660,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     spineColor,
     sortOrder,
     pastReads,
+    categories,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -871,6 +882,12 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
           data['${effectivePrefix}past_reads'],
         )!,
       ),
+      categories: $BooksTable.$convertercategories.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}categories'],
+        )!,
+      ),
     );
   }
 
@@ -885,6 +902,8 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
       const EnumNameConverter<BookStatus>(BookStatus.values);
   static TypeConverter<List<BookRead>, String> $converterpastReads =
       const BookReadsConverter();
+  static TypeConverter<List<String>, String> $convertercategories =
+      const StringListConverter();
 }
 
 class BookRow extends DataClass implements Insertable<BookRow> {
@@ -908,6 +927,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
   final int? spineColor;
   final int? sortOrder;
   final List<BookRead> pastReads;
+  final List<String> categories;
   const BookRow({
     required this.id,
     required this.title,
@@ -929,6 +949,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     this.spineColor,
     this.sortOrder,
     required this.pastReads,
+    required this.categories,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -991,6 +1012,11 @@ class BookRow extends DataClass implements Insertable<BookRow> {
         $BooksTable.$converterpastReads.toSql(pastReads),
       );
     }
+    {
+      map['categories'] = Variable<String>(
+        $BooksTable.$convertercategories.toSql(categories),
+      );
+    }
     return map;
   }
 
@@ -1040,6 +1066,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ? const Value.absent()
           : Value(sortOrder),
       pastReads: Value(pastReads),
+      categories: Value(categories),
     );
   }
 
@@ -1071,6 +1098,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       spineColor: serializer.fromJson<int?>(json['spineColor']),
       sortOrder: serializer.fromJson<int?>(json['sortOrder']),
       pastReads: serializer.fromJson<List<BookRead>>(json['pastReads']),
+      categories: serializer.fromJson<List<String>>(json['categories']),
     );
   }
   @override
@@ -1099,6 +1127,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       'spineColor': serializer.toJson<int?>(spineColor),
       'sortOrder': serializer.toJson<int?>(sortOrder),
       'pastReads': serializer.toJson<List<BookRead>>(pastReads),
+      'categories': serializer.toJson<List<String>>(categories),
     };
   }
 
@@ -1123,6 +1152,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     Value<int?> spineColor = const Value.absent(),
     Value<int?> sortOrder = const Value.absent(),
     List<BookRead>? pastReads,
+    List<String>? categories,
   }) => BookRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -1146,6 +1176,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     spineColor: spineColor.present ? spineColor.value : this.spineColor,
     sortOrder: sortOrder.present ? sortOrder.value : this.sortOrder,
     pastReads: pastReads ?? this.pastReads,
+    categories: categories ?? this.categories,
   );
   BookRow copyWithCompanion(BooksCompanion data) {
     return BookRow(
@@ -1177,6 +1208,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           : this.spineColor,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       pastReads: data.pastReads.present ? data.pastReads.value : this.pastReads,
+      categories: data.categories.present
+          ? data.categories.value
+          : this.categories,
     );
   }
 
@@ -1202,13 +1236,14 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ..write('notes: $notes, ')
           ..write('spineColor: $spineColor, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('pastReads: $pastReads')
+          ..write('pastReads: $pastReads, ')
+          ..write('categories: $categories')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     title,
     authors,
@@ -1229,7 +1264,8 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     spineColor,
     sortOrder,
     pastReads,
-  );
+    categories,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1253,7 +1289,8 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           other.notes == this.notes &&
           other.spineColor == this.spineColor &&
           other.sortOrder == this.sortOrder &&
-          other.pastReads == this.pastReads);
+          other.pastReads == this.pastReads &&
+          other.categories == this.categories);
 }
 
 class BooksCompanion extends UpdateCompanion<BookRow> {
@@ -1277,6 +1314,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
   final Value<int?> spineColor;
   final Value<int?> sortOrder;
   final Value<List<BookRead>> pastReads;
+  final Value<List<String>> categories;
   final Value<int> rowid;
   const BooksCompanion({
     this.id = const Value.absent(),
@@ -1299,6 +1337,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.spineColor = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.pastReads = const Value.absent(),
+    this.categories = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BooksCompanion.insert({
@@ -1322,6 +1361,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.spineColor = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.pastReads = const Value.absent(),
+    this.categories = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -1350,6 +1390,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Expression<int>? spineColor,
     Expression<int>? sortOrder,
     Expression<String>? pastReads,
+    Expression<String>? categories,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1373,6 +1414,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       if (spineColor != null) 'spine_color': spineColor,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (pastReads != null) 'past_reads': pastReads,
+      if (categories != null) 'categories': categories,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1398,6 +1440,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Value<int?>? spineColor,
     Value<int?>? sortOrder,
     Value<List<BookRead>>? pastReads,
+    Value<List<String>>? categories,
     Value<int>? rowid,
   }) {
     return BooksCompanion(
@@ -1421,6 +1464,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       spineColor: spineColor ?? this.spineColor,
       sortOrder: sortOrder ?? this.sortOrder,
       pastReads: pastReads ?? this.pastReads,
+      categories: categories ?? this.categories,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1494,6 +1538,11 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
         $BooksTable.$converterpastReads.toSql(pastReads.value),
       );
     }
+    if (categories.present) {
+      map['categories'] = Variable<String>(
+        $BooksTable.$convertercategories.toSql(categories.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1523,6 +1572,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
           ..write('spineColor: $spineColor, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('pastReads: $pastReads, ')
+          ..write('categories: $categories, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1880,12 +1930,678 @@ class PileScatterCompanion extends UpdateCompanion<ScatterRow> {
   }
 }
 
+class $ExploreSwipesTable extends ExploreSwipes
+    with TableInfo<$ExploreSwipesTable, SwipeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExploreSwipesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bookKeyMeta = const VerificationMeta(
+    'bookKey',
+  );
+  @override
+  late final GeneratedColumn<String> bookKey = GeneratedColumn<String>(
+    'book_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<List<String>, String> authors =
+      GeneratedColumn<String>(
+        'authors',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<List<String>>($ExploreSwipesTable.$converterauthors);
+  @override
+  late final GeneratedColumnWithTypeConverter<SwipeDirection, String>
+  direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<SwipeDirection>($ExploreSwipesTable.$converterdirection);
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    bookKey,
+    title,
+    authors,
+    direction,
+    at,
+    reason,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'explore_swipes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SwipeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('book_key')) {
+      context.handle(
+        _bookKeyMeta,
+        bookKey.isAcceptableOrUnknown(data['book_key']!, _bookKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookKeyMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SwipeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SwipeRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      bookKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_key'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      authors: $ExploreSwipesTable.$converterauthors.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}authors'],
+        )!,
+      ),
+      direction: $ExploreSwipesTable.$converterdirection.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}direction'],
+        )!,
+      ),
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}at'],
+      )!,
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      ),
+    );
+  }
+
+  @override
+  $ExploreSwipesTable createAlias(String alias) {
+    return $ExploreSwipesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<List<String>, String> $converterauthors =
+      const StringListConverter();
+  static JsonTypeConverter2<SwipeDirection, String, String>
+  $converterdirection = const EnumNameConverter<SwipeDirection>(
+    SwipeDirection.values,
+  );
+}
+
+class SwipeRow extends DataClass implements Insertable<SwipeRow> {
+  final String id;
+  final String bookKey;
+  final String title;
+  final List<String> authors;
+  final SwipeDirection direction;
+  final DateTime at;
+  final String? reason;
+  const SwipeRow({
+    required this.id,
+    required this.bookKey,
+    required this.title,
+    required this.authors,
+    required this.direction,
+    required this.at,
+    this.reason,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['book_key'] = Variable<String>(bookKey);
+    map['title'] = Variable<String>(title);
+    {
+      map['authors'] = Variable<String>(
+        $ExploreSwipesTable.$converterauthors.toSql(authors),
+      );
+    }
+    {
+      map['direction'] = Variable<String>(
+        $ExploreSwipesTable.$converterdirection.toSql(direction),
+      );
+    }
+    map['at'] = Variable<DateTime>(at);
+    if (!nullToAbsent || reason != null) {
+      map['reason'] = Variable<String>(reason);
+    }
+    return map;
+  }
+
+  ExploreSwipesCompanion toCompanion(bool nullToAbsent) {
+    return ExploreSwipesCompanion(
+      id: Value(id),
+      bookKey: Value(bookKey),
+      title: Value(title),
+      authors: Value(authors),
+      direction: Value(direction),
+      at: Value(at),
+      reason: reason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reason),
+    );
+  }
+
+  factory SwipeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SwipeRow(
+      id: serializer.fromJson<String>(json['id']),
+      bookKey: serializer.fromJson<String>(json['bookKey']),
+      title: serializer.fromJson<String>(json['title']),
+      authors: serializer.fromJson<List<String>>(json['authors']),
+      direction: $ExploreSwipesTable.$converterdirection.fromJson(
+        serializer.fromJson<String>(json['direction']),
+      ),
+      at: serializer.fromJson<DateTime>(json['at']),
+      reason: serializer.fromJson<String?>(json['reason']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'bookKey': serializer.toJson<String>(bookKey),
+      'title': serializer.toJson<String>(title),
+      'authors': serializer.toJson<List<String>>(authors),
+      'direction': serializer.toJson<String>(
+        $ExploreSwipesTable.$converterdirection.toJson(direction),
+      ),
+      'at': serializer.toJson<DateTime>(at),
+      'reason': serializer.toJson<String?>(reason),
+    };
+  }
+
+  SwipeRow copyWith({
+    String? id,
+    String? bookKey,
+    String? title,
+    List<String>? authors,
+    SwipeDirection? direction,
+    DateTime? at,
+    Value<String?> reason = const Value.absent(),
+  }) => SwipeRow(
+    id: id ?? this.id,
+    bookKey: bookKey ?? this.bookKey,
+    title: title ?? this.title,
+    authors: authors ?? this.authors,
+    direction: direction ?? this.direction,
+    at: at ?? this.at,
+    reason: reason.present ? reason.value : this.reason,
+  );
+  SwipeRow copyWithCompanion(ExploreSwipesCompanion data) {
+    return SwipeRow(
+      id: data.id.present ? data.id.value : this.id,
+      bookKey: data.bookKey.present ? data.bookKey.value : this.bookKey,
+      title: data.title.present ? data.title.value : this.title,
+      authors: data.authors.present ? data.authors.value : this.authors,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      at: data.at.present ? data.at.value : this.at,
+      reason: data.reason.present ? data.reason.value : this.reason,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SwipeRow(')
+          ..write('id: $id, ')
+          ..write('bookKey: $bookKey, ')
+          ..write('title: $title, ')
+          ..write('authors: $authors, ')
+          ..write('direction: $direction, ')
+          ..write('at: $at, ')
+          ..write('reason: $reason')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, bookKey, title, authors, direction, at, reason);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SwipeRow &&
+          other.id == this.id &&
+          other.bookKey == this.bookKey &&
+          other.title == this.title &&
+          other.authors == this.authors &&
+          other.direction == this.direction &&
+          other.at == this.at &&
+          other.reason == this.reason);
+}
+
+class ExploreSwipesCompanion extends UpdateCompanion<SwipeRow> {
+  final Value<String> id;
+  final Value<String> bookKey;
+  final Value<String> title;
+  final Value<List<String>> authors;
+  final Value<SwipeDirection> direction;
+  final Value<DateTime> at;
+  final Value<String?> reason;
+  final Value<int> rowid;
+  const ExploreSwipesCompanion({
+    this.id = const Value.absent(),
+    this.bookKey = const Value.absent(),
+    this.title = const Value.absent(),
+    this.authors = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.at = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExploreSwipesCompanion.insert({
+    required String id,
+    required String bookKey,
+    required String title,
+    required List<String> authors,
+    required SwipeDirection direction,
+    required DateTime at,
+    this.reason = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       bookKey = Value(bookKey),
+       title = Value(title),
+       authors = Value(authors),
+       direction = Value(direction),
+       at = Value(at);
+  static Insertable<SwipeRow> custom({
+    Expression<String>? id,
+    Expression<String>? bookKey,
+    Expression<String>? title,
+    Expression<String>? authors,
+    Expression<String>? direction,
+    Expression<DateTime>? at,
+    Expression<String>? reason,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (bookKey != null) 'book_key': bookKey,
+      if (title != null) 'title': title,
+      if (authors != null) 'authors': authors,
+      if (direction != null) 'direction': direction,
+      if (at != null) 'at': at,
+      if (reason != null) 'reason': reason,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExploreSwipesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? bookKey,
+    Value<String>? title,
+    Value<List<String>>? authors,
+    Value<SwipeDirection>? direction,
+    Value<DateTime>? at,
+    Value<String?>? reason,
+    Value<int>? rowid,
+  }) {
+    return ExploreSwipesCompanion(
+      id: id ?? this.id,
+      bookKey: bookKey ?? this.bookKey,
+      title: title ?? this.title,
+      authors: authors ?? this.authors,
+      direction: direction ?? this.direction,
+      at: at ?? this.at,
+      reason: reason ?? this.reason,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (bookKey.present) {
+      map['book_key'] = Variable<String>(bookKey.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (authors.present) {
+      map['authors'] = Variable<String>(
+        $ExploreSwipesTable.$converterauthors.toSql(authors.value),
+      );
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(
+        $ExploreSwipesTable.$converterdirection.toSql(direction.value),
+      );
+    }
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExploreSwipesCompanion(')
+          ..write('id: $id, ')
+          ..write('bookKey: $bookKey, ')
+          ..write('title: $title, ')
+          ..write('authors: $authors, ')
+          ..write('direction: $direction, ')
+          ..write('at: $at, ')
+          ..write('reason: $reason, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ExploreStashTable extends ExploreStash
+    with TableInfo<$ExploreStashTable, StashRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExploreStashTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [name, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'explore_stash';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StashRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {name};
+  @override
+  StashRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StashRow(
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $ExploreStashTable createAlias(String alias) {
+    return $ExploreStashTable(attachedDatabase, alias);
+  }
+}
+
+class StashRow extends DataClass implements Insertable<StashRow> {
+  final String name;
+  final String value;
+  const StashRow({required this.name, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['name'] = Variable<String>(name);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  ExploreStashCompanion toCompanion(bool nullToAbsent) {
+    return ExploreStashCompanion(name: Value(name), value: Value(value));
+  }
+
+  factory StashRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StashRow(
+      name: serializer.fromJson<String>(json['name']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'name': serializer.toJson<String>(name),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  StashRow copyWith({String? name, String? value}) =>
+      StashRow(name: name ?? this.name, value: value ?? this.value);
+  StashRow copyWithCompanion(ExploreStashCompanion data) {
+    return StashRow(
+      name: data.name.present ? data.name.value : this.name,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StashRow(')
+          ..write('name: $name, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(name, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StashRow &&
+          other.name == this.name &&
+          other.value == this.value);
+}
+
+class ExploreStashCompanion extends UpdateCompanion<StashRow> {
+  final Value<String> name;
+  final Value<String> value;
+  final Value<int> rowid;
+  const ExploreStashCompanion({
+    this.name = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExploreStashCompanion.insert({
+    required String name,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : name = Value(name),
+       value = Value(value);
+  static Insertable<StashRow> custom({
+    Expression<String>? name,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (name != null) 'name': name,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExploreStashCompanion copyWith({
+    Value<String>? name,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return ExploreStashCompanion(
+      name: name ?? this.name,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExploreStashCompanion(')
+          ..write('name: $name, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $PilesTable piles = $PilesTable(this);
   late final $BooksTable books = $BooksTable(this);
   late final $PileScatterTable pileScatter = $PileScatterTable(this);
+  late final $ExploreSwipesTable exploreSwipes = $ExploreSwipesTable(this);
+  late final $ExploreStashTable exploreStash = $ExploreStashTable(this);
   late final Index booksPileStatusAddedAt = Index(
     'books_pile_status_added_at',
     'CREATE INDEX books_pile_status_added_at ON books (pile_id, status, added_at)',
@@ -1902,6 +2618,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     piles,
     books,
     pileScatter,
+    exploreSwipes,
+    exploreStash,
     booksPileStatusAddedAt,
     booksIsbn,
   ];
@@ -2357,6 +3075,7 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<int?> spineColor,
   Value<int?> sortOrder,
   Value<List<BookRead>> pastReads,
+  Value<List<String>> categories,
   Value<int> rowid,
 });
 typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
@@ -2380,6 +3099,7 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<int?> spineColor,
   Value<int?> sortOrder,
   Value<List<BookRead>> pastReads,
+  Value<List<String>> categories,
   Value<int> rowid,
 });
 
@@ -2526,6 +3246,12 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
   ColumnWithTypeConverterFilters<List<BookRead>, List<BookRead>, String>
   get pastReads => $composableBuilder(
     column: $table.pastReads,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
+  get categories => $composableBuilder(
+    column: $table.categories,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
@@ -2682,6 +3408,11 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get categories => $composableBuilder(
+    column: $table.categories,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PilesTableOrderingComposer get pileId {
     final $$PilesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -2780,6 +3511,12 @@ class $$BooksTableAnnotationComposer
   GeneratedColumnWithTypeConverter<List<BookRead>, String> get pastReads =>
       $composableBuilder(column: $table.pastReads, builder: (column) => column);
 
+  GeneratedColumnWithTypeConverter<List<String>, String> get categories =>
+      $composableBuilder(
+        column: $table.categories,
+        builder: (column) => column,
+      );
+
   $$PilesTableAnnotationComposer get pileId {
     final $$PilesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -2877,6 +3614,7 @@ class $$BooksTableTableManager
                 Value<int?> spineColor = const Value.absent(),
                 Value<int?> sortOrder = const Value.absent(),
                 Value<List<BookRead>> pastReads = const Value.absent(),
+                Value<List<String>> categories = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion(
                 id: id,
@@ -2899,6 +3637,7 @@ class $$BooksTableTableManager
                 spineColor: spineColor,
                 sortOrder: sortOrder,
                 pastReads: pastReads,
+                categories: categories,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2923,6 +3662,7 @@ class $$BooksTableTableManager
                 Value<int?> spineColor = const Value.absent(),
                 Value<int?> sortOrder = const Value.absent(),
                 Value<List<BookRead>> pastReads = const Value.absent(),
+                Value<List<String>> categories = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion.insert(
                 id: id,
@@ -2945,6 +3685,7 @@ class $$BooksTableTableManager
                 spineColor: spineColor,
                 sortOrder: sortOrder,
                 pastReads: pastReads,
+                categories: categories,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3429,6 +4170,396 @@ typedef $$PileScatterTableProcessedTableManager =
       ScatterRow,
       PrefetchHooks Function({bool pileId, bool bookId})
     >;
+typedef $$ExploreSwipesTableCreateCompanionBuilder =
+    ExploreSwipesCompanion Function({
+      required String id,
+      required String bookKey,
+      required String title,
+      required List<String> authors,
+      required SwipeDirection direction,
+      required DateTime at,
+      Value<String?> reason,
+      Value<int> rowid,
+    });
+typedef $$ExploreSwipesTableUpdateCompanionBuilder =
+    ExploreSwipesCompanion Function({
+      Value<String> id,
+      Value<String> bookKey,
+      Value<String> title,
+      Value<List<String>> authors,
+      Value<SwipeDirection> direction,
+      Value<DateTime> at,
+      Value<String?> reason,
+      Value<int> rowid,
+    });
+
+class $$ExploreSwipesTableFilterComposer
+    extends Composer<_$AppDatabase, $ExploreSwipesTable> {
+  $$ExploreSwipesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bookKey => $composableBuilder(
+    column: $table.bookKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
+  get authors => $composableBuilder(
+    column: $table.authors,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SwipeDirection, SwipeDirection, String>
+  get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ExploreSwipesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ExploreSwipesTable> {
+  $$ExploreSwipesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bookKey => $composableBuilder(
+    column: $table.bookKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get authors => $composableBuilder(
+    column: $table.authors,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ExploreSwipesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ExploreSwipesTable> {
+  $$ExploreSwipesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get bookKey =>
+      $composableBuilder(column: $table.bookKey, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<String>, String> get authors =>
+      $composableBuilder(column: $table.authors, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SwipeDirection, String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+}
+
+class $$ExploreSwipesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ExploreSwipesTable,
+          SwipeRow,
+          $$ExploreSwipesTableFilterComposer,
+          $$ExploreSwipesTableOrderingComposer,
+          $$ExploreSwipesTableAnnotationComposer,
+          $$ExploreSwipesTableCreateCompanionBuilder,
+          $$ExploreSwipesTableUpdateCompanionBuilder,
+          (
+            SwipeRow,
+            BaseReferences<_$AppDatabase, $ExploreSwipesTable, SwipeRow>,
+          ),
+          SwipeRow,
+          PrefetchHooks Function()
+        > {
+  $$ExploreSwipesTableTableManager(_$AppDatabase db, $ExploreSwipesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExploreSwipesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExploreSwipesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExploreSwipesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> bookKey = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<List<String>> authors = const Value.absent(),
+                Value<SwipeDirection> direction = const Value.absent(),
+                Value<DateTime> at = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExploreSwipesCompanion(
+                id: id,
+                bookKey: bookKey,
+                title: title,
+                authors: authors,
+                direction: direction,
+                at: at,
+                reason: reason,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String bookKey,
+                required String title,
+                required List<String> authors,
+                required SwipeDirection direction,
+                required DateTime at,
+                Value<String?> reason = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExploreSwipesCompanion.insert(
+                id: id,
+                bookKey: bookKey,
+                title: title,
+                authors: authors,
+                direction: direction,
+                at: at,
+                reason: reason,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ExploreSwipesTable, SwipeRow>(table),
+                  BaseReferences<_$AppDatabase, $ExploreSwipesTable, SwipeRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ExploreSwipesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ExploreSwipesTable,
+      SwipeRow,
+      $$ExploreSwipesTableFilterComposer,
+      $$ExploreSwipesTableOrderingComposer,
+      $$ExploreSwipesTableAnnotationComposer,
+      $$ExploreSwipesTableCreateCompanionBuilder,
+      $$ExploreSwipesTableUpdateCompanionBuilder,
+      (SwipeRow, BaseReferences<_$AppDatabase, $ExploreSwipesTable, SwipeRow>),
+      SwipeRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ExploreStashTableCreateCompanionBuilder =
+    ExploreStashCompanion Function({
+      required String name,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$ExploreStashTableUpdateCompanionBuilder =
+    ExploreStashCompanion Function({
+      Value<String> name,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$ExploreStashTableFilterComposer
+    extends Composer<_$AppDatabase, $ExploreStashTable> {
+  $$ExploreStashTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ExploreStashTableOrderingComposer
+    extends Composer<_$AppDatabase, $ExploreStashTable> {
+  $$ExploreStashTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ExploreStashTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ExploreStashTable> {
+  $$ExploreStashTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$ExploreStashTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ExploreStashTable,
+          StashRow,
+          $$ExploreStashTableFilterComposer,
+          $$ExploreStashTableOrderingComposer,
+          $$ExploreStashTableAnnotationComposer,
+          $$ExploreStashTableCreateCompanionBuilder,
+          $$ExploreStashTableUpdateCompanionBuilder,
+          (
+            StashRow,
+            BaseReferences<_$AppDatabase, $ExploreStashTable, StashRow>,
+          ),
+          StashRow,
+          PrefetchHooks Function()
+        > {
+  $$ExploreStashTableTableManager(_$AppDatabase db, $ExploreStashTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExploreStashTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExploreStashTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExploreStashTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> name = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => ExploreStashCompanion(name: name, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String name,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => ExploreStashCompanion.insert(
+                name: name,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ExploreStashTable, StashRow>(table),
+                  BaseReferences<_$AppDatabase, $ExploreStashTable, StashRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ExploreStashTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ExploreStashTable,
+      StashRow,
+      $$ExploreStashTableFilterComposer,
+      $$ExploreStashTableOrderingComposer,
+      $$ExploreStashTableAnnotationComposer,
+      $$ExploreStashTableCreateCompanionBuilder,
+      $$ExploreStashTableUpdateCompanionBuilder,
+      (StashRow, BaseReferences<_$AppDatabase, $ExploreStashTable, StashRow>),
+      StashRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3439,4 +4570,8 @@ class $AppDatabaseManager {
       $$BooksTableTableManager(_db, _db.books);
   $$PileScatterTableTableManager get pileScatter =>
       $$PileScatterTableTableManager(_db, _db.pileScatter);
+  $$ExploreSwipesTableTableManager get exploreSwipes =>
+      $$ExploreSwipesTableTableManager(_db, _db.exploreSwipes);
+  $$ExploreStashTableTableManager get exploreStash =>
+      $$ExploreStashTableTableManager(_db, _db.exploreStash);
 }

@@ -234,6 +234,17 @@ abstract final class AppMotion {
   static const wrappedLineRise = 12.0;
   static const Duration wrappedReduced = standard;
 
+  static const exploreTurn = 0.35;
+  static const exploreFling = 800.0;
+  static const exploreTiltDegrees = 12.0;
+  static const exploreTiltReach = 0.5;
+  static const explorePeek = 0.94;
+  static const Duration exploreFlight = standard;
+  static const Curve exploreFlightCurve = enterCurve;
+  static const exploreFlightReach = 1.6;
+  static const Duration exploreReduced = standard;
+  static const exploreToast = Duration(seconds: 4);
+
   static const Duration coverFade = quick;
   static const Curve coverFadeCurve = standardCurve;
 

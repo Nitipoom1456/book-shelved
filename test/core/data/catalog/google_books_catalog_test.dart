@@ -320,4 +320,70 @@ void main() {
       expect(books.single.title, 'Dune');
     });
   });
+
+  group('browse', () {
+    test('asks for an author, in a language when given', () async {
+      final catalog = catalogReturning((_) => _json({'totalItems': 0}));
+
+      await catalog.browse(
+        const BrowseQuery.author('Frank Herbert', language: 'th'),
+      );
+
+      final query = requests.single.queryParameters;
+      expect(query['q'], 'inauthor:"Frank Herbert"');
+      expect(query['langRestrict'], 'th');
+      expect(query['printType'], 'books');
+    });
+
+    test('asks for the next page of a subject', () async {
+      final catalog = catalogReturning((_) => _json({'totalItems': 0}));
+
+      await catalog.browse(const BrowseQuery.subject('History', page: 1));
+
+      final query = requests.single.queryParameters;
+      expect(query['q'], 'subject:"History"');
+      expect(query['startIndex'], '20');
+      expect(query.containsKey('langRestrict'), isFalse);
+    });
+
+    test('reads what a card shows', () async {
+      final catalog = catalogReturning(
+        (_) => _json({
+          'items': [
+            {
+              'id': 'vol1',
+              'volumeInfo': {
+                'title': 'Dune',
+                'authors': ['Frank Herbert'],
+                'categories': [
+                  'Fiction / Science Fiction / General',
+                  'Fiction / Classics',
+                ],
+                'description': '<p>Sand &amp; <b>spice</b>.</p>',
+                'publishedDate': '1965-08-01',
+                'language': 'en',
+              },
+            },
+          ],
+        }),
+      );
+
+      final book = (await catalog.browse(const BrowseQuery.subject('Fiction')))
+          .single;
+
+      expect(book.categories, ['Fiction']);
+      expect(book.description, 'Sand & spice.');
+      expect(book.publishedYear, 1965);
+      expect(book.language, 'en');
+    });
+  });
+
+  test('volume reads one book by its id', () async {
+    final catalog = catalogReturning((_) => _json(_volume()));
+
+    final book = await catalog.volume('vol1');
+
+    expect(requests.single.path, '/books/v1/volumes/vol1');
+    expect(book?.title, 'Dune');
+  });
 }

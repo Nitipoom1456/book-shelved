@@ -4,6 +4,8 @@ import 'package:book_shelved/core/design_system/platform/over_page.dart';
 import 'package:book_shelved/core/routing/sheet_page.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
+import 'package:book_shelved/features/explore/explore_page.dart';
+import 'package:book_shelved/features/explore/explore_visit.dart';
 import 'package:book_shelved/features/monthly_summary/monthly_reminders.dart';
 import 'package:book_shelved/features/monthly_summary/monthly_summary_sheet.dart';
 import 'package:book_shelved/features/notifications/notification_gate.dart';
@@ -39,6 +41,15 @@ GoRouter createAppRouter() {
           GoRoute(
             path: 'piles',
             builder: (context, state) => const PilesPage(),
+          ),
+          GoRoute(
+            path: 'explore',
+            builder: (context, state) => ExplorePage(
+              visit: switch (state.extra) {
+                final ExploreVisit visit => visit,
+                _ => null,
+              },
+            ),
           ),
           GoRoute(
             path: 'paywall',
