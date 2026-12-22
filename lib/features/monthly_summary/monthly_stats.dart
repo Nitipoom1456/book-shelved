@@ -26,10 +26,8 @@ class MonthlyStats extends Equatable {
       month: start,
       added: library.where((book) => within(joinedPile(book))).length,
       finished: library
-          .where(
-            (book) =>
-                book.status == BookStatus.finished && within(book.finishedAt),
-          )
+          .expand((book) => book.finishes)
+          .where((read) => within(read.finishedAt))
           .length,
       heightBefore: PileHeight.centimeters(
         library.where((book) => inPileAt(book, start)),
@@ -57,10 +55,22 @@ class MonthlyStats extends Equatable {
         : book.addedAt;
   }
 
-  static bool inPileAt(Book book, DateTime at) {
-    final started = book.startedAt;
-    return joinedPile(book).isBefore(at) &&
-        (started == null || !started.isBefore(at));
+  static bool inPileAt(Book book, DateTime at) =>
+      waitingSince(book, at) != null;
+
+  static DateTime? waitingSince(Book book, DateTime at) {
+    var joined = joinedPile(book);
+    var since = book.purchasedAt ?? book.addedAt;
+    DateTime? leftBy(DateTime? left) =>
+        joined.isBefore(at) && (left == null || !left.isBefore(at))
+        ? since
+        : null;
+    for (final read in book.pastReads) {
+      final left = read.startedAt ?? read.finishedAt;
+      if (!left.isBefore(at)) return leftBy(left);
+      joined = since = read.returnedAt ?? read.finishedAt;
+    }
+    return leftBy(book.startedAt);
   }
 
   @override

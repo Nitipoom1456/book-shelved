@@ -457,4 +457,97 @@ void main() {
       WrappedYear(year: 2024, finished: 0, added: 2),
     ]);
   });
+
+  group('re-reads', () {
+    Book reread({
+      BookStatus status = BookStatus.dong,
+      DateTime? started,
+      DateTime? finished,
+      DateTime? firstFinished,
+      DateTime? returned,
+    }) => Book(
+      id: 'again',
+      title: 'Again',
+      authors: const ['A'],
+      status: status,
+      pileId: 'main',
+      addedAt: DateTime(2025, 2),
+      startedAt: started,
+      finishedAt: finished,
+      pageCount: 300,
+      pastReads: [
+        BookRead(
+          startedAt: DateTime(2025, 3),
+          finishedAt: firstFinished ?? DateTime(2025, 4),
+          returnedAt: returned ?? DateTime(2026, 5),
+        ),
+      ],
+    );
+
+    test('a year keeps its finished book after it goes back to the pile', () {
+      final before = Book(
+        id: 'again',
+        title: 'Again',
+        authors: const ['A'],
+        status: BookStatus.finished,
+        pileId: 'main',
+        addedAt: DateTime(2025, 2),
+        startedAt: DateTime(2025, 3),
+        finishedAt: DateTime(2025, 4),
+        pageCount: 300,
+      );
+      List<Object?> shape(Book book) => [
+        for (final slide in WrappedStats.of(2025, [book], december).slides)
+          switch (slide) {
+            LongestReadSlide(:final days, :final finishedAt) => (
+              days,
+              finishedAt,
+            ),
+            FinishedVsAddedSlide() || TopAuthorSlide() => slide,
+            _ => slide.runtimeType,
+          },
+      ];
+
+      expect(shape(reread()), shape(before));
+      expect(
+        shape(
+          reread(
+            status: BookStatus.finished,
+            started: DateTime(2026, 6),
+            finished: DateTime(2026, 7),
+          ),
+        ),
+        shape(before),
+      );
+    });
+
+    test('two finishes in one year count twice, the author once', () {
+      final result = stats([
+        reread(
+          status: BookStatus.finished,
+          firstFinished: DateTime(2026, 2),
+          returned: DateTime(2026, 3),
+          started: DateTime(2026, 6),
+          finished: DateTime(2026, 7),
+        ),
+      ]);
+
+      expect(slide<FinishedVsAddedSlide>(result).finished, 2);
+      expect(slide<TopAuthorSlide>(result).books, 1);
+    });
+
+    test('back in the pile it waits from the day it came back', () {
+      expect(
+        slide<LongestInPileSlide>(
+          stats([
+            reread(
+              firstFinished: DateTime(2026, 2),
+              returned: DateTime(2026, 12),
+            ),
+          ]),
+        ).days,
+        21,
+      );
+    });
+  });
 }

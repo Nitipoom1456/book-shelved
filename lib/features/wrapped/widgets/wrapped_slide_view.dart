@@ -265,25 +265,32 @@ class WrappedSlideBody extends StatelessWidget {
           BookStatus.dnf => l10n.wrappedPriciestGaveUp,
         }),
       ],
-      LongestReadSlide(:final book, :final days, :final pagesPerDay) => [
-        title(l10n.wrappedLongestReadTitle),
-        number(days.toDouble(), count),
-        line(l10n.wrappedDaysFor(days, book.title), maxLines: 3),
-        if ((book.pageCount, pagesPerDay) case (final pages?, final perDay?))
-          line(
-            days == 1
-                ? l10n.wrappedPagesOneDay(whole.format(pages))
-                : l10n.wrappedPagesPerDay(
-                    whole.format(pages),
-                    whole.format(days),
-                    whole.format(perDay.round()),
-                  ),
-          ),
-        note([
-          l10n.wrappedStarted(day.format(book.startedAt!.toLocal())),
-          l10n.wrappedFinished(day.format(book.finishedAt!.toLocal())),
-        ]),
-      ],
+      LongestReadSlide(
+        :final book,
+        :final days,
+        :final pagesPerDay,
+        :final startedAt,
+        :final finishedAt,
+      ) =>
+        [
+          title(l10n.wrappedLongestReadTitle),
+          number(days.toDouble(), count),
+          line(l10n.wrappedDaysFor(days, book.title), maxLines: 3),
+          if ((book.pageCount, pagesPerDay) case (final pages?, final perDay?))
+            line(
+              days == 1
+                  ? l10n.wrappedPagesOneDay(whole.format(pages))
+                  : l10n.wrappedPagesPerDay(
+                      whole.format(pages),
+                      whole.format(days),
+                      whole.format(perDay.round()),
+                    ),
+            ),
+          note([
+            l10n.wrappedStarted(day.format(startedAt.toLocal())),
+            l10n.wrappedFinished(day.format(finishedAt.toLocal())),
+          ]),
+        ],
       LongestInPileSlide(:final book, :final days) => [
         title(l10n.wrappedLongestPileTitle),
         number(days.toDouble(), count),

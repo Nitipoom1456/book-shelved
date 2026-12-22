@@ -3,12 +3,13 @@ import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
 import 'package:book_shelved/core/data/pile.dart';
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
+import 'generated/schema_v2.dart' as v2;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -30,7 +31,7 @@ void main() {
     }
   });
 
-  group('v1 to v2 keeps the data', () {
+  group('v1 to the current version keeps the data', () {
     final created = DateTime.utc(2026, 1, 2, 3, 4, 5);
     final added = DateTime.utc(2026, 2, 3);
     final bought = DateTime.utc(2025, 12, 24);
@@ -90,7 +91,7 @@ void main() {
       );
       await old.close();
       database = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(database, 2);
+      await verifier.migrateAndValidate(database, database.schemaVersion);
     });
 
     tearDown(() => database.close());
@@ -155,4 +156,53 @@ void main() {
       );
     });
   });
+
+  test(
+    'v2 to v3 turns ISBN-10s into ISBN-13s and starts with no past reads',
+    () async {
+      final schema = await verifier.schemaAt(2);
+      final old = v2.DatabaseAtV2(schema.newConnection());
+      final at = DateTime.utc(2026).toIso8601String();
+      v2.BooksCompanion row(String id, String? isbn) =>
+          v2.BooksCompanion.insert(
+            id: id,
+            title: id,
+            authors: '',
+            status: 'finished',
+            pileId: Pile.defaultId,
+            addedAt: at,
+            finishedAt: Value(at),
+            isbn: Value(isbn),
+          );
+      await old.batch(
+        (batch) => batch
+          ..insert(
+            old.piles,
+            v2.PilesCompanion.insert(
+              id: Pile.defaultId,
+              name: 'Main',
+              sortOrder: 0,
+              createdAt: at,
+            ),
+          )
+          ..insertAll(old.books, [
+            row('ten', '0441172717'),
+            row('thirteen', '9780593099322'),
+            row('none', null),
+          ]),
+      );
+      await old.close();
+      final database = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(database, 3);
+      final books = DriftBookRepository(database);
+
+      expect((await books.getBook('ten'))?.isbn, '9780441172719');
+      expect((await books.getBook('thirteen'))?.isbn, '9780593099322');
+      final none = await books.getBook('none');
+      expect(none?.isbn, isNull);
+      expect(none?.pastReads, isEmpty);
+      expect(none?.timesRead, 1);
+      await database.close();
+    },
+  );
 }

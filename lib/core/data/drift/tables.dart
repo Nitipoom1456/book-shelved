@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:drift/drift.dart';
@@ -23,6 +25,7 @@ class Piles extends Table {
   name: 'books_pile_status_added_at',
   columns: {#pileId, #status, #addedAt},
 )
+@TableIndex(name: 'books_isbn', columns: {#isbn})
 class Books extends Table {
   TextColumn get id => text()();
   TextColumn get title => text()();
@@ -43,6 +46,9 @@ class Books extends Table {
   TextColumn get notes => text().nullable()();
   IntColumn get spineColor => integer().nullable()();
   IntColumn get sortOrder => integer().nullable()();
+  TextColumn get pastReads => text()
+      .map(const BookReadsConverter())
+      .withDefault(const Constant('[]'))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -71,4 +77,33 @@ class StringListConverter extends TypeConverter<List<String>, String> {
 
   @override
   String toSql(List<String> value) => value.join('\u001f');
+}
+
+class BookReadsConverter extends TypeConverter<List<BookRead>, String> {
+  const new();
+
+  @override
+  List<BookRead> fromSql(String fromDb) => [
+    for (final read in jsonDecode(fromDb) as List<Object?>)
+      if (read case {
+        'startedAt': final String? started,
+        'finishedAt': final String finished,
+        'returnedAt': final String? returned,
+      })
+        BookRead(
+          startedAt: started == null ? null : DateTime.parse(started),
+          finishedAt: DateTime.parse(finished),
+          returnedAt: returned == null ? null : DateTime.parse(returned),
+        ),
+  ];
+
+  @override
+  String toSql(List<BookRead> value) => jsonEncode([
+    for (final read in value)
+      {
+        'startedAt': read.startedAt?.toUtc().toIso8601String(),
+        'finishedAt': read.finishedAt.toUtc().toIso8601String(),
+        'returnedAt': read.returnedAt?.toUtc().toIso8601String(),
+      },
+  ]);
 }
