@@ -105,9 +105,9 @@ Which gesture wins where (YEY-83). The motion behind each one is in `docs/motion
 - **Pinch:** zoom (YEY-81). A second finger that lands before a one-finger gesture has started beats it.
 - **Long-press (450 ms) before moving:** lift a book to the desk. Moving first makes it a swipe.
 - **Vertical drag:** scroll the pile. Whichever axis passes the touch slop first wins.
-- **Exceptions:** a smashed pile and a pile being re-arranged keep one-finger drags for nudging, panning and moving books. The left and right system gesture insets belong to the system back gesture.
+- **Exceptions:** a smashed pile keeps one-finger drags inside the scatter for nudging and panning. While a pile is being re-arranged the swipe is paused across the whole screen. The left and right system gesture insets belong to the system back gesture.
 
-One recognizer, at the screen level, drives the swipe (`PileSwipe`). Anything that needs the sideways drag follows it (`PileSwipeFollower`) or keeps its own area (`PileSwipe.keep`); never add a second horizontal drag recognizer to the pile screen, because the deeper one would win the arena.
+One recognizer, at the screen level, drives the swipe (`PileSwipe`). Anything that needs the sideways drag follows it (`PileSwipeFollower`), keeps its own area (`PileSwipe.keep`) or pauses it (`PileSwipe.pause`); never add a second horizontal drag recognizer to the pile screen, because the deeper one would win the arena.
  
 ## Testing
  

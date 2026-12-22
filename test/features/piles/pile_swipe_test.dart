@@ -25,9 +25,17 @@ final Pile _work = Pile(
   createdAt: DateTime.utc(2026),
 );
 
+final Pile _later = Pile(
+  id: 'later',
+  name: 'Later',
+  sortOrder: 2,
+  createdAt: DateTime.utc(2026),
+);
+
 void main() {
   late AppDependencies deps;
   late StreamController<List<Pile>> changes;
+  late List<Pile> piles;
 
   setUpAll(() {
     registerFallbackValue(BookStatus.dong);
@@ -36,9 +44,10 @@ void main() {
 
   setUp(() {
     deps = AppDependencies();
+    piles = [mainPile, _work];
     changes = StreamController.broadcast();
     when(deps.piles.watchPiles).thenAnswer((_) async* {
-      yield [mainPile, _work];
+      yield piles;
       yield* changes.stream;
     });
   });
@@ -155,6 +164,33 @@ void main() {
 
     expect(pages(tester).page, 0);
     expect(currentPile(tester), mainPile.id);
+  });
+
+  testWidgets('a flick back after a long drag returns to the pile it started '
+      'on', (tester) async {
+    piles = [mainPile, _work, _later];
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+    tester.element(find.byType(PileTabs)).read<PilesCubit>().select('work');
+    await tester.pumpAndSettle();
+    expect(pages(tester).page, 1);
+
+    final gesture = await slide(
+      tester,
+      tester.getCenter(find.byType(PageView)),
+      -width(tester) * 0.6,
+    );
+    for (var i = 0; i < 4; i++) {
+      await gesture.moveBy(
+        const Offset(20, 0),
+        timeStamp: Duration(milliseconds: 1000 + 8 * i),
+      );
+      await tester.pump(const Duration(milliseconds: 8));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(pages(tester).page, 1);
+    expect(currentPile(tester), 'work');
   });
 
   testWidgets('a short fast fling turns to the next pile', (tester) async {
@@ -302,7 +338,11 @@ void main() {
     );
     expect(tester.widget<ZoomBox>(zoom).scale, lessThan(1));
 
-    await slideAndLift(tester, empty, -width(tester) * 0.4);
+    final gesture = await slide(tester, empty, -width(tester) * 0.4);
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.widget<ZoomBox>(zoom).scale, lessThan(1));
+    await tester.pumpAndSettle();
 
     expect(pages(tester).page, 1);
     library.emit();
@@ -310,26 +350,31 @@ void main() {
     expect(tester.widget<ZoomBox>(zoom).scale, 1);
   });
 
-  testWidgets('while re-arranging, a swipe on the pile keeps the page', (
-    tester,
-  ) async {
-    await pumpPilePage(tester, deps, pile: pileBooks(3));
-    pileCubitOf(tester).startRearranging();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    final gesture = await slide(
+  for (final (where, start) in <(String, Offset Function(WidgetTester))>[
+    (
+      'the pile',
+      (tester) => Offset(AppMotion.restMaxOffset, pileCenter(tester).dy),
+    ),
+    ('the desk', (tester) => tester.getCenter(find.byType(Desk))),
+  ]) {
+    testWidgets('while re-arranging, a swipe on $where keeps the page', (
       tester,
-      Offset(AppMotion.restMaxOffset, pileCenter(tester).dy),
-      -width(tester) * 0.4,
-    );
-    await gesture.up();
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-    }
+    ) async {
+      await pumpPilePage(tester, deps, pile: pileBooks(3));
+      pileCubitOf(tester).startRearranging();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
-    expect(pages(tester).page, 0);
-  });
+      final gesture = await slide(tester, start(tester), -width(tester) * 0.4);
+      await gesture.up();
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      expect(pages(tester).page, 0);
+      expect(pileCubitOf(tester).state.rearranging, isTrue);
+    });
+  }
 
   testWidgets('a scattered pile keeps one-finger swipes to nudge its books', (
     tester,

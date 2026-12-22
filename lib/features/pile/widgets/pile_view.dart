@@ -712,9 +712,9 @@ class _PileViewState extends State<PileView>
 
   void _keepSwipes() {
     if (widget.rearranging) {
-      _swipe?.keep(context);
+      _swipe?.pause(this);
     } else {
-      _swipe?.drop(context);
+      _swipe?.resume(this);
     }
   }
 
@@ -743,7 +743,7 @@ class _PileViewState extends State<PileView>
   void dispose() {
     _swipe
       ?..unfollow(this)
-      ..drop(context);
+      ..resume(this);
     for (final gap in _gaps.values) {
       gap.controller.dispose();
     }

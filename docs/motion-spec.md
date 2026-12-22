@@ -270,12 +270,12 @@ Each pile is a page (YEY-25). The counter and the pile slide together; the tabs,
 | Property | Value |
 | -- | -- |
 | Follow | the page follows the finger 1:1. Every pile on screen leans with it at the same time (moment 1), so the drag feels like pushing the pile. |
-| Turn | on release, the page turns to the next or previous pile when it has moved at least `pileSwipeTurn` = 35 % of the width from where it started, or when the finger leaves faster than `pileSwipeFling` = 800 px/s in that direction. A fling decides over the distance, so a fast flick back undoes a long drag. |
+| Turn | on release, the page turns to the next or previous pile when it has moved at least `pileSwipeTurn` = 35 % of the width from where it started, or when the finger leaves faster than `pileSwipeFling` = 800 px/s in that direction. A fling in the direction of the drag turns; a fling against it returns to the pile the drag started on, so a fast flick back undoes a long drag. |
 | Spring back | anything less returns to the pile it started on. The pile's lean springs home with its wobble (moment 1). |
 | Settle | the page eases the rest of the way in `AppMotion.standard` with `standardCurve`. With reduce motion it jumps. The drag itself always follows the finger. |
 | Ends | the first and the last pile are the ends: the page stops there (clamped, no stretch or glow), and only the lean answers the drag. The finished shelf (M4.7) becomes the last page later. |
 | Cancel | a cancelled pointer (the Android back gesture takes it mid-drag) settles on the pile the drag started on. |
-| Zoom | a zoomed pile slides out as it is. The zoom goes back to 1× when the page turns on release, so the next pile opens at 1× (moment 18). |
+| Zoom | the zoom is shared by every pile, so during the drag both piles show at the same zoom. When the page turns on release, the zoom eases back to 1× alongside the page in `AppMotion.standard` with `standardCurve` (with reduce motion it jumps), so the next pile lands at 1× (moment 18). A drag that springs back keeps the zoom. |
 
 Who owns a one-finger drag, by where it starts:
 
@@ -285,7 +285,7 @@ Who owns a one-finger drag, by where it starts:
 | Anywhere, moving up or down first | scrolls the pile. The arena picks whichever axis passes the touch slop first |
 | A spine, held 450 ms first | lifts it to drag to the desk (moment 4), on any pile |
 | A smashed pile | keeps its drags: it pans when zoomed in and nudges the books on release (moment 8). Swipe on the desk or the tab row to turn the page |
-| A pile being re-arranged | keeps its drags for moving books (moment 9) |
+| Anywhere, while the pile on screen is being re-arranged | nothing: the swipe is paused across the whole screen until Done, so an edit is never lost to a stray sideways move. Tapping a tab still turns the page |
 | The left and right system gesture insets | belong to the system back gesture. A drag that starts there never turns the page |
 
 - The page view itself takes no drags (`NeverScrollableScrollPhysics`, with `ClampingScrollPhysics` as its parent for the ends). One `PileSwipeRecognizer` over the whole screen drives the `PageController`, and the piles follow it.
@@ -293,7 +293,7 @@ Who owns a one-finger drag, by where it starts:
 - A wish spine can be lifted too. Over the desk it reads "Buy it first", and on release the desk shakes like a full desk and the spine flies home.
 - Only the pages on screen are built, so a pile off screen runs no sway, focus line or flight.
 
-In code: `PileSwipe` (`lib/features/pile/pile_swipe.dart`: the recognizer, the 35 % rule, followers and kept areas), `_PilePane` in `pile_page.dart` (one `PileCubit` and `PileFlight` per page), `DeskDrag` (the desk refusals), `AppMotion.pileSwipe*`.
+In code: `PileSwipe` (`lib/features/pile/pile_swipe.dart`: the recognizer, the 35 % rule, followers, kept areas and pauses), `_PilePane` in `pile_page.dart` (one `PileCubit` and `PileFlight` per page), `DeskDrag` (the desk refusals), `AppMotion.pileSwipe*`.
 
 ### 14. Bought it: a ghost turns real
 

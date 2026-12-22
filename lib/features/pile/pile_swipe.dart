@@ -16,6 +16,7 @@ class PileSwipe {
   final PageController pages;
   final _followers = <PileSwipeFollower>{};
   final _keepers = <BuildContext>{};
+  final _pausers = <Object>{};
   Drag? _drag;
   bool _swiping = false;
   int _from = 0;
@@ -28,11 +29,17 @@ class PileSwipe {
 
   void drop(BuildContext area) => _keepers.remove(area);
 
-  bool allowsAt(Offset position) => !_keepers.any((area) {
-    final box = area.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
-    return (Offset.zero & box.size).contains(box.globalToLocal(position));
-  });
+  void pause(Object owner) => _pausers.add(owner);
+
+  void resume(Object owner) => _pausers.remove(owner);
+
+  bool allowsAt(Offset position) =>
+      _pausers.isEmpty &&
+      !_keepers.any((area) {
+        final box = area.findRenderObject();
+        if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+        return (Offset.zero & box.size).contains(box.globalToLocal(position));
+      });
 
   void start(DragStartDetails details) {
     if (!pages.hasClients) return;
@@ -70,8 +77,12 @@ class PileSwipe {
 
   int _target(double velocity) {
     final moved = (pages.hasClients ? pages.page! : _from) - _from;
-    if (velocity <= -AppMotion.pileSwipeFling) return _from + 1;
-    if (velocity >= AppMotion.pileSwipeFling) return _from - 1;
+    if (velocity <= -AppMotion.pileSwipeFling) {
+      return moved < 0 ? _from : _from + 1;
+    }
+    if (velocity >= AppMotion.pileSwipeFling) {
+      return moved > 0 ? _from : _from - 1;
+    }
     if (moved >= AppMotion.pileSwipeTurn) return _from + 1;
     if (moved <= -AppMotion.pileSwipeTurn) return _from - 1;
     return _from;

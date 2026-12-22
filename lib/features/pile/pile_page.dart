@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show lerpDouble;
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/covers/cover_cache.dart';
@@ -80,6 +81,11 @@ class _PileScreenState extends State<_PileScreen>
   late final _drag = DeskDrag(vsync: this, desk: context.read());
   final _pages = PageController();
   late final PileSwipe _swipe = PileSwipe(pages: _pages);
+  late final AnimationController _unzoom = AnimationController(
+    vsync: this,
+    duration: AppMotion.standard,
+  )..addListener(_unzooming);
+  double _unzoomFrom = 1;
   final _panes = <String, GlobalKey<_PilePaneState>>{};
   final _deskBlock = ValueNotifier<double>(0);
   final _zoom = PileZoom();
@@ -171,6 +177,7 @@ class _PileScreenState extends State<_PileScreen>
     if (!_pages.hasClients || state.piles.isEmpty) return;
     final target = state.currentIndex;
     if (_pages.page?.round() == target) return;
+    _unzoom.stop();
     _zoom.reset();
     final far = ((_pages.page ?? 0) - target).abs() > 1;
     _turning = true;
@@ -188,7 +195,15 @@ class _PileScreenState extends State<_PileScreen>
 
   void _swipeEnded(DragEndDetails details) {
     final calm = AppMotion.reduceMotion(context);
-    if (_swipe.end(details, calm: calm)) _zoom.reset();
+    if (!_swipe.end(details, calm: calm) || !_zoom.zoomed) return;
+    if (calm) return _zoom.reset();
+    _unzoomFrom = _zoom.scale;
+    _unzoom.forward(from: 0).ignore();
+  }
+
+  void _unzooming() {
+    final t = AppMotion.standardCurve.transform(_unzoom.value);
+    _zoom.scale = lerpDouble(_unzoomFrom, 1, t)!;
   }
 
   void _swipeCancelled() {
@@ -218,6 +233,7 @@ class _PileScreenState extends State<_PileScreen>
     _drag.dispose();
     _pages.dispose();
     _deskBlock.dispose();
+    _unzoom.dispose();
     _zoom.dispose();
     _reveal?.dispose();
     super.dispose();
