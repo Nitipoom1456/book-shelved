@@ -297,9 +297,7 @@ class AppDependencies {
   final tilt = FakeTilt();
   final stores = FakeBookstores();
   final share = FakeImageShare();
-  WrappedSeason season = WrappedSeason(
-    now: () => DateTime(2026, 11, 20),
-  );
+  WrappedSeason season = WrappedSeason(now: () => DateTime(2026, 11, 20));
 
   List<RepositoryProvider<Object>> get providers => [
     RepositoryProvider<BookRepository>.value(value: books),

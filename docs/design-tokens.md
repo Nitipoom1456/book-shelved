@@ -174,6 +174,21 @@ Christmas also dresses the pile page (YEY-78, motion in `docs/motion-spec.md` mo
 
 `text/primary` and `text/secondary` on `bg/glass` pass 4.5:1 over every background tone. Tones are the large areas a line of text can sit on: glows count, single particles do not. `test/core/design_system/app_theme_test.dart` checks this.
 
+### Wrapped
+
+Each Wrapped slide sits on one ground with an ink colour:
+
+| Slide | Ground | Ink |
+| -- | -- | -- |
+| Still in the pile, Top author | `color/accent/primary` | `color/text/on-accent` |
+| Money in the pile, Pile height | `color/accent/pickle` | `color/text/on-accent` |
+| Priciest, Longest in the pile, Finished vs added | `color/bg/canvas` | `color/text/primary` |
+| Longest read, Gave up, empty year | `color/bg/surface` | `color/text/primary` |
+
+- A wash of up to 4 soft circles in the year's cover colours lies over the ground, as radial gradients that fade to clear: `opacity/wrapped-wash` = 0.75 in light, 0.45 in dark.
+- Progress tracks and the comparison bars use the ink at `opacity/wrapped-track` = 0.25.
+- Glass on a slide is tinted with its ground.
+
 ## Typography
 
 Fraunces for display, numbers and book titles. Anuphan for UI text, Thai and Latin. Fraunces has no Thai glyphs, so every Fraunces style falls back to Anuphan for Thai characters (`fontFamilyFallback: ['Anuphan']`), which keeps mixed titles like "ฆาตกรรมกลางกรุง · The Midnight Library" on one baseline.
@@ -187,12 +202,14 @@ Fraunces for display, numbers and book titles. Anuphan for UI text, Thai and Lat
 | `Body/Secondary` | Anuphan Regular | 14 | 145 % | 0 |
 | `Label/Medium` | Anuphan Medium | 13 | 130 % | 0 |
 | `Label/Caps` | Anuphan SemiBold | 11 | 130 % | 8 % |
+| `type/display/story` | Fraunces Bold (opsz 96) | 96 | 95 % (110 % in Thai) | −2 % (0 in Thai) |
 
 Thai rules:
 
 - Any style that can show Thai keeps a line height of at least 125 %, so stacked vowels and tone marks are not clipped. `Display/*` styles only show numbers and short Latin titles.
 - `Label/Caps` uppercases and letter-spaces Latin only. In Thai it uses the same size with no letter spacing.
 - Book titles wrap to at most 2 lines and end with an ellipsis. Thai titles break with the platform line breaker, never by character.
+- `type/display/story` is the one big number on a Wrapped slide. In Thai it opens up to 110 % and drops the negative letter spacing, so stacked marks are not clipped.
 
 ## Spacing
 
@@ -238,6 +255,12 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/pile-kind-mark` | 6 | the dot before a pile name: filled for a bought (dong) pile, a ring for a wanted (wish) pile |
 | `size/monthly-bar` | 12 tall | the pile-height bar on the monthly summary sheet, full width, `radius/full` |
 | `size/store-mark` | 40 × 40 | the round tile with a store's initial in the Buy online list, `color/bg/surface` with a `color/border/subtle` hairline |
+| `size/wrapped-progress` | 3 tall | a story progress bar on Wrapped, `radius/full`, track in the ink at `opacity/wrapped-track` |
+| `size/wrapped-share-button` | 52 tall | the glass Share pill at the bottom of a Wrapped slide, full width minus `spacing/lg` each side |
+| `size/wrapped-share` | 360 × 640, captured at 3× | a Wrapped share image: 1080 × 1920 PNG, no status bar or chrome, "Gong Book · Wrapped <year>" at the bottom |
+| `size/wrapped-cover` | 150 (2:3, so 225 tall) | the cover on the priciest-book slide |
+| `size/wrapped-spine-length` | 200 | longest spine in the oldest-books pile on the first Wrapped slide; each spine keeps its own length factor |
+| `size/wrapped-height-chart` | 250 tall | the pile height chart on the Wrapped height slide |
 
 ## Radii
 

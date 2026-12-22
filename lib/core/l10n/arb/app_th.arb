@@ -263,6 +263,8 @@
   "wrappedGaveUpBooks": "เล่ม",
   "wrappedGaveUpLine": "ไม่เป็นไรเลย",
   "wrappedHeightTitle": "กองของคุณสูง",
+  "wrappedHeightCentimeters": "{value} ซม.",
+  "wrappedHeightMeters": "{value} ม.",
   "wrappedHeightBelowCat": "ยังไม่ถึงความสูงของแมวนั่งเลย",
   "wrappedHeightCat": "พอ ๆ กับแมวนั่ง",
   "wrappedHeightYou": "สูงพอ ๆ กับคุณ",

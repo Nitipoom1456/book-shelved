@@ -9,6 +9,7 @@ import 'package:book_shelved/features/wrapped/widgets/wrapped_slide_view.dart';
 import 'package:book_shelved/features/wrapped/wrapped_archive_page.dart';
 import 'package:book_shelved/features/wrapped/wrapped_page.dart';
 import 'package:book_shelved/features/wrapped/wrapped_season.dart';
+import 'package:book_shelved/features/wrapped/wrapped_stats.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -137,6 +138,18 @@ void main() {
     expect(find.text('Still in the pile'), findsOneWidget);
   });
 
+  testWidgets('the slide waits while something covers the app', (tester) async {
+    await pumpWrapped(tester);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await frames(tester, AppMotion.wrappedSlide * 2);
+    expect(find.text('Still in the pile'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await frames(tester, AppMotion.wrappedSlide);
+    expect(find.text('Money in the pile'), findsOneWidget);
+  });
+
   testWidgets('with reduce motion the slides wait for a tap', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
@@ -255,6 +268,71 @@ void main() {
       await frames(tester, WrappedEntrance.duration);
     }
     expect(find.text('ปีนี้'), findsOneWidget);
+  });
+
+  for (final (centimeters, number, line) in [
+    (46.0, '46 cm', 'tall. About the height of a sitting cat.'),
+    (250.0, '2.5 m', 'tall. About the height of a door.'),
+    (1200.0, '12.0 m', 'tall. About 2 giraffes.'),
+    (20.0, '20 cm', 'tall. Not yet up to a sitting cat.'),
+  ]) {
+    testWidgets('a $number pile reads "$line"', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: WrappedSlideBody(
+                slide: PileHeightSlide(centimeters: centimeters),
+                ink: Colors.black,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text(number), findsOneWidget);
+      expect(find.text(line), findsOneWidget);
+    });
+  }
+
+  Future<void> pumpBody(WidgetTester tester, WrappedSlide slide) =>
+      tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: WrappedSlideBody(slide: slide, ink: Colors.black),
+            ),
+          ),
+        ),
+      );
+
+  testWidgets('two tied authors show both names', (tester) async {
+    await pumpBody(
+      tester,
+      const TopAuthorSlide(authors: ['Ann Leckie', 'Ted Chiang'], books: 2),
+    );
+
+    expect(find.text('The author you finished most'), findsOneWidget);
+    expect(find.text('Ann Leckie and Ted Chiang'), findsOneWidget);
+    expect(find.text('books finished each.'), findsOneWidget);
+  });
+
+  testWidgets('three tied authors show only how many', (tester) async {
+    await pumpBody(
+      tester,
+      const TopAuthorSlide(authors: ['A', 'B', 'C'], books: 2),
+    );
+
+    expect(find.text('The authors you finished most'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('authors tied at 2 books each.'), findsOneWidget);
+    expect(find.text('A'), findsNothing);
   });
 
   group('archive', () {

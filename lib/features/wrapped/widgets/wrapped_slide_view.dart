@@ -10,7 +10,7 @@ import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/book_detail/widgets/book_facts.dart';
-import 'package:book_shelved/features/pile/widgets/height_counter.dart';
+import 'package:book_shelved/features/pile/pile_height.dart';
 import 'package:book_shelved/features/wrapped/wrapped_stats.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
@@ -187,6 +187,18 @@ class WrappedSlideBody extends StatelessWidget {
     final day = DateFormat.yMMMd(tag);
     String count(BuildContext _, double value) => whole.format(value.round());
     String money(BuildContext _, double value) => BookFacts.price(value, tag);
+    String height(BuildContext _, double value) =>
+        switch (PileHeight.unitFor(value)) {
+          HeightUnit.centimeters => l10n.wrappedHeightCentimeters(
+            whole.format(value.round()),
+          ),
+          HeightUnit.meters => l10n.wrappedHeightMeters(
+            NumberFormat.decimalPatternDigits(
+              locale: tag,
+              decimalDigits: 1,
+            ).format(value / PileHeight.centimetersPerMeter),
+          ),
+        };
     var lines = 0;
 
     Widget title(String text) =>
@@ -313,7 +325,7 @@ class WrappedSlideBody extends StatelessWidget {
       ],
       PileHeightSlide(:final centimeters, :final comparison) => [
         title(l10n.wrappedHeightTitle),
-        number(centimeters, HeightCounter.label),
+        number(centimeters, height),
         line(_comparisonLine(l10n, centimeters, comparison)),
         rise(_HeightChart(centimeters: centimeters, ink: ink)),
       ],
@@ -481,7 +493,10 @@ class _Spines extends StatelessWidget {
               width:
                   AppSizes.wrappedSpineLength *
                   SpineMetrics.lengthFactor(book.id),
-              height: SpineMetrics.thickness(book.pageCount),
+              height:
+                  SpineMetrics.thickness(book.pageCount) *
+                  AppSizes.wrappedSpineLength /
+                  SpineMetrics.baseLength,
               decoration: BoxDecoration(
                 color: SpineColors.of(book),
                 borderRadius: radius,
