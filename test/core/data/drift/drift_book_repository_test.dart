@@ -1205,6 +1205,42 @@ void main() {
       expect(await repository.findDuplicate(title: ' ใกล้ '), near);
     });
 
+    group('Thai sara am stored as one character or two', () {
+      const spellings = {
+        'without a tone mark': ['ค\u0E33สาป', 'ค\u0E4D\u0E32สาป'],
+        'with a tone mark': [
+          'น\u0E49\u0E33',
+          'น\u0E49\u0E4D\u0E32',
+          'น\u0E4D\u0E49\u0E32',
+        ],
+      };
+
+      for (final MapEntry(key: name, value: forms) in spellings.entries) {
+        for (final saved in forms) {
+          test('$name, saved as ${saved.runes.toList()}', () async {
+            final book = await repository.addBook(
+              NewBook(title: saved, authors: [saved]),
+            );
+
+            expect(book.title, saved);
+            for (final typed in forms) {
+              expect(
+                await repository.findDuplicate(title: typed, authors: [typed]),
+                book,
+              );
+            }
+          });
+        }
+      }
+
+      test('still tells it apart from the plain long vowel', () async {
+        await repository.addBook(const NewBook(title: 'ค\u0E33'));
+
+        expect(await repository.findDuplicate(title: 'ค\u0E32'), isNull);
+        expect(await repository.findDuplicate(title: 'ค\u0E49\u0E33'), isNull);
+      });
+    });
+
     test('two copies of the same ISBN are two rows', () async {
       await repository.addBook(const NewBook(title: 'Dune', isbn: isbn13));
       await repository.addBook(const NewBook(title: 'Dune', isbn: isbn13));
