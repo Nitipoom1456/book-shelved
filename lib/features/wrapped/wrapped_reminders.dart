@@ -20,7 +20,7 @@ final class WrappedReminders implements ReminderSource {
   final bool _forced;
 
   @override
-  ReminderKind get kind => ReminderKind.monthly;
+  ReminderKind get kind => ReminderKind.wrapped;
 
   @override
   Future<List<Reminder>> candidates({
