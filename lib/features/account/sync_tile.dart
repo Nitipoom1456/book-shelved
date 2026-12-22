@@ -4,6 +4,7 @@ import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/sync/sync_service.dart';
 import 'package:book_shelved/features/account/sync_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SyncTile extends StatelessWidget {
@@ -15,6 +16,7 @@ class SyncTile extends StatelessWidget {
     final colors = AppColors.of(context);
     final (label, sign) = switch (context.watch<SyncCubit>().state) {
       SyncStatus.off => (null, null),
+      SyncStatus.waiting => (l10n.syncWaiting, const Icon(Icons.help_outline)),
       SyncStatus.syncing => (
         l10n.syncSyncing,
         const SizedBox.square(
@@ -36,7 +38,11 @@ class SyncTile extends StatelessWidget {
       title: Text(l10n.syncTitle),
       subtitle: Semantics(liveRegion: true, child: Text(label)),
       trailing: ExcludeSemantics(child: sign),
-      onTap: () => context.read<SyncCubit>().syncNow().ignore(),
+      onTap: () {
+        final sync = context.read<SyncCubit>();
+        if (sync.state == SyncStatus.waiting) context.go('/');
+        sync.syncNow().ignore();
+      },
     );
   }
 }

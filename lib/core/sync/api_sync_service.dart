@@ -16,6 +16,7 @@ import 'package:flutter/widgets.dart';
 
 typedef _Page = ({
   List<Future<void> Function()> apply,
+  bool anyLive,
   int cursor,
   bool hasMore,
 });
@@ -43,6 +44,7 @@ class ApiSyncService implements SyncService {
   final List<SyncTable> _tables;
   final _refused = <(String, String), int>{};
   final _changes = StreamController<SyncStatus>.broadcast();
+  final _moves = StreamController<MoveIn?>.broadcast();
   final _subscriptions = <StreamSubscription<Object?>>[];
   AppLifecycleListener? _lifecycle;
   Timer? _settling;
@@ -52,6 +54,8 @@ class ApiSyncService implements SyncService {
   bool _again = false;
   String? _syncedFor;
   SyncStatus _status = SyncStatus.off;
+  MoveIn? _moveIn;
+  bool? _merge;
 
   String? get _account => _entitlements.canSync ? _auth.user?.id : null;
 
@@ -61,6 +65,12 @@ class ApiSyncService implements SyncService {
   @override
   Stream<SyncStatus> watchStatus() =>
       watchValue(() => _status, _changes.stream);
+
+  @override
+  MoveIn? get moveIn => _moveIn;
+
+  @override
+  Stream<MoveIn?> watchMoveIn() => watchValue(() => _moveIn, _moves.stream);
 
   void start() {
     _subscriptions.addAll([
@@ -77,7 +87,11 @@ class ApiSyncService implements SyncService {
           )
           .listen((_) => _edited()),
     ]);
-    _lifecycle = AppLifecycleListener(onResume: () => _sync().ignore());
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_status != SyncStatus.waiting) _sync().ignore();
+      },
+    );
   }
 
   Future<void> close() async {
@@ -88,6 +102,7 @@ class ApiSyncService implements SyncService {
     await _running;
     _retry?.cancel();
     await _changes.close();
+    await _moves.close();
   }
 
   @override
@@ -96,10 +111,41 @@ class ApiSyncService implements SyncService {
     return _sync();
   }
 
+  @override
+  Future<void> answer({required bool merge}) {
+    if (_status != SyncStatus.waiting) return Future.value();
+    _merge = merge;
+    return _sync();
+  }
+
+  @override
+  Stream<int> watchAside() {
+    final count = _database.books.id.count();
+    final query = _database.selectOnly(_database.books)
+      ..addColumns([count])
+      ..where(_database.isAsideBook);
+    return query.map((row) => row.read(count)!).watchSingle();
+  }
+
+  @override
+  Future<void> bringBack() => _database.transaction(() async {
+    await _database
+        .update(_database.piles)
+        .write(const PilesCompanion(aside: Value(false)));
+    await _database
+        .update(_database.books)
+        .write(const BooksCompanion(aside: Value(false)));
+    for (final table in _tables) {
+      await table.markAllUnsent();
+    }
+  });
+
   void _accessChanged() {
     final account = _account;
     if (account == _syncedFor) return;
     _syncedFor = account;
+    _merge = null;
+    _showMoveIn(null);
     if (account == null) _retry?.cancel();
     _sync().ignore();
   }
@@ -108,6 +154,7 @@ class ApiSyncService implements SyncService {
     if (_account == null) return;
     _settling?.cancel();
     _settling = Timer(settle, () async {
+      if (_status == SyncStatus.waiting) return;
       if (await _hasUnsent()) await _sync();
     });
   }
@@ -157,7 +204,7 @@ class ApiSyncService implements SyncService {
   Future<SyncStatus> _run(String account) async {
     _show(SyncStatus.syncing);
     try {
-      await _belongTo(account);
+      if (!await _belongTo(account)) return SyncStatus.waiting;
       for (final table in _tables) {
         await _push(table, account);
         await _pull(table, account);
@@ -177,14 +224,46 @@ class ApiSyncService implements SyncService {
     }
   }
 
-  Future<void> _belongTo(String account) => _database.transaction(() async {
-    if (await _saved(_accountKey) == account) return;
-    await _database.delete(_database.syncState).go();
-    for (final table in _tables) {
-      await table.markAllUnsent();
+  Future<bool> _belongTo(String account) async {
+    if (await _saved(_accountKey) == account) return true;
+    final hasBooks = (await _database.liveBooks().get()).isNotEmpty;
+    if (hasBooks && _merge == null && await _hasBooksOnline(account)) {
+      return false;
     }
-    await _save(_accountKey, account);
-  });
+    final merge = _merge ?? true;
+    await _database.transaction(() async {
+      _stillFor(account);
+      await _database.delete(_database.syncState).go();
+      for (final table in _tables) {
+        await table.markAllUnsent();
+        if (!merge) await table.setAside();
+      }
+      if (!merge) await _database.deleteStrayScatter();
+      await _save(_accountKey, account);
+    });
+    _merge = null;
+    if (hasBooks && merge) {
+      var total = 0;
+      for (final table in _tables) {
+        total += (await table.unsent()).length;
+      }
+      _stillFor(account);
+      _showMoveIn((sent: 0, total: total));
+    }
+    return true;
+  }
+
+  Future<bool> _hasBooksOnline(String account) async {
+    final books = _tables.firstWhere((table) => table is BooksSync);
+    var cursor = 0;
+    while (true) {
+      _stillFor(account);
+      final page = await _fetch(books, cursor);
+      if (page.anyLive) return true;
+      if (!page.hasMore) return false;
+      cursor = page.cursor;
+    }
+  }
 
   Future<void> _push(SyncTable table, String account) async {
     final rows = await _unsent(table);
@@ -221,6 +300,12 @@ class ApiSyncService implements SyncService {
         await table.markSent(row);
       }
     });
+    if (_moveIn case final move?) {
+      _showMoveIn((
+        sent: min(move.sent + rows.length, move.total),
+        total: move.total,
+      ));
+    }
   }
 
   Future<void> _pull(SyncTable table, String account) async {
@@ -229,17 +314,7 @@ class ApiSyncService implements SyncService {
     var hasMore = true;
     while (hasMore) {
       _stillFor(account);
-      final page = await _api.get<_Page>(
-        '/v1/sync/${table.name}?cursor=$cursor&limit=$pullSize',
-        read: (json) => (
-          apply: [
-            for (final item in json['items']! as List<Object?>)
-              table.read(item! as Map<String, Object?>),
-          ],
-          cursor: json['nextCursor']! as int,
-          hasMore: json['hasMore']! as bool,
-        ),
-      );
+      final page = await _fetch(table, cursor);
       if (page.cursor != cursor) {
         await _database.transaction(() async {
           _stillFor(account);
@@ -254,6 +329,20 @@ class ApiSyncService implements SyncService {
       hasMore = page.hasMore;
     }
   }
+
+  Future<_Page> _fetch(SyncTable table, int cursor) => _api.get<_Page>(
+    '/v1/sync/${table.name}?cursor=$cursor&limit=$pullSize',
+    read: (json) {
+      final items = (json['items']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+      return (
+        apply: [for (final item in items) table.read(item)],
+        anyLive: items.any((item) => item['deletedAt'] == null),
+        cursor: json['nextCursor']! as int,
+        hasMore: json['hasMore']! as bool,
+      );
+    },
+  );
 
   void _stillFor(String account) {
     if (_account != account) throw const _AccountChanged();
@@ -275,6 +364,12 @@ class ApiSyncService implements SyncService {
     if (status == _status) return;
     _status = status;
     _changes.add(status);
+  }
+
+  void _showMoveIn(MoveIn? moveIn) {
+    if (moveIn == _moveIn) return;
+    _moveIn = moveIn;
+    _moves.add(moveIn);
   }
 }
 

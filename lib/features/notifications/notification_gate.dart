@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/features/notifications/notification_sheet.dart';
-import 'package:book_shelved/features/splash/splash_cubit.dart';
 import 'package:book_shelved/features/splash/splash_scope.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -32,13 +31,7 @@ class _NotificationGateState extends State<NotificationGate> {
   }
 
   Future<void> _afterSplash(Notifications notifications) async {
-    final splash = SplashScope.maybeOf(context);
-    if (splash != null && splash.state != SplashStage.done) {
-      await splash.stream.firstWhere(
-        (stage) => stage == SplashStage.done,
-        orElse: () => SplashStage.done,
-      );
-    }
+    await SplashScope.over(context);
     final route = await notifications.takeLaunchRoute();
     if (!mounted) return;
     if (route != null) return _open(route);

@@ -392,7 +392,7 @@ class DriftBookRepository implements BookRepository {
     final count = _books.id.count();
     final query = _database.selectOnly(_books)
       ..addColumns([count])
-      ..where(_database.isLiveBook);
+      ..where(_books.deletedAt.isNull());
     return query.map((row) => row.read(count)!).getSingle();
   }
 
@@ -467,7 +467,7 @@ class DriftBookRepository implements BookRepository {
   Future<Set<String>> _photosIn(GeneratedColumn<String> photo) async {
     final query = _database.selectOnly(_books)
       ..addColumns([photo])
-      ..where(photo.isNotNull() & _database.isLiveBook);
+      ..where(photo.isNotNull() & _books.deletedAt.isNull());
     final rows = await query.get();
     return {for (final row in rows) row.read(photo)!};
   }

@@ -5,7 +5,7 @@ import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_explore_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
 import 'package:book_shelved/core/data/pile.dart';
-import 'package:drift/drift.dart' hide isNull;
+import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,6 +15,7 @@ import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
+import 'generated/schema_v6.dart' as v6;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -350,6 +351,29 @@ void main() {
     for (final pile in await database.select(database.piles).get()) {
       expect((pile.unsent, pile.updatedAt, pile.deletedAt), (true, 0, null));
     }
+    await database.close();
+  });
+
+  test('v6 to v7 keeps every book on its pile', () async {
+    final schema = await verifier.schemaAt(6);
+    final old = v6.DatabaseAtV6(schema.newConnection());
+    await old
+        .into(old.books)
+        .insert(
+          v6.BooksCompanion.insert(
+            id: 'kept',
+            title: 'Kept',
+            authors: 'A',
+            status: 'dong',
+            pileId: Pile.defaultId,
+            addedAt: '2026-01-01T00:00:00.000Z',
+          ),
+        );
+    await old.close();
+    final database = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(database, database.schemaVersion);
+
+    expect(await DriftBookRepository(database).getBook('kept'), isNotNull);
     await database.close();
   });
 }

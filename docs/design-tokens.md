@@ -296,6 +296,9 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/spine-thumb` | 28 × 96 | the spine preview in Add book |
 | `size/spine-detail-height` | 150 | the spine in the size card on Book detail |
 | `size/size-chip-height` | 44 | the pocket, A5, B5 and large chips |
+| `size/move-in-stage` | 200 | height of the picture on the move-in sheet: the cloud above the pile |
+| `size/move-in-cloud` | 72 | the cloud icon |
+| `size/move-in-spine` | 150 | the longest spine in that pile |
 | `size/sign-in-button-height`, `size/sign-in-button-max-height` | 48, 60 | the Apple and Google buttons on the sign-in sheet, always the same height as each other; they grow with the text size up to 60 |
 | `size/google-mark` | 20 | the Google "G" on its button |
 

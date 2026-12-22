@@ -9,6 +9,15 @@ class SplashScope extends InheritedWidget {
   static SplashCubit? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<SplashScope>()?.splash;
 
+  static Future<void> over(BuildContext context) async {
+    final splash = maybeOf(context);
+    if (splash == null || splash.state == SplashStage.done) return;
+    await splash.stream.firstWhere(
+      (stage) => stage == SplashStage.done,
+      orElse: () => SplashStage.done,
+    );
+  }
+
   @override
   bool updateShouldNotify(SplashScope oldWidget) => splash != oldWidget.splash;
 }

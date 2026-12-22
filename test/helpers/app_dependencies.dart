@@ -355,7 +355,31 @@ final class FakeSync implements SyncService {
   SyncStatus after = SyncStatus.synced;
   int asked = 0;
   Future<void>? working;
+  final answers = <bool>[];
+  int aside = 0;
   final _changes = StreamController<SyncStatus>.broadcast();
+  final _moves = StreamController<MoveIn?>.broadcast();
+  final _asides = StreamController<int>.broadcast();
+
+  @override
+  MoveIn? moveIn;
+
+  void move(MoveIn? next) {
+    moveIn = next;
+    _moves.add(next);
+  }
+
+  @override
+  Stream<MoveIn?> watchMoveIn() => watchValue(() => moveIn, _moves.stream);
+
+  @override
+  Future<void> answer({required bool merge}) async => answers.add(merge);
+
+  @override
+  Stream<int> watchAside() => watchValue(() => aside, _asides.stream);
+
+  @override
+  Future<void> bringBack() async => _asides.add(aside = 0);
 
   void show(SyncStatus next) {
     status = next;

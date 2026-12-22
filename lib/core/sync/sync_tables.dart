@@ -30,6 +30,8 @@ abstract class SyncTable {
 
   Future<void> markAllUnsent();
 
+  Future<void> setAside();
+
   Future<void> Function() read(Map<String, Object?> json);
 }
 
@@ -43,7 +45,8 @@ class PilesSync extends SyncTable {
 
   @override
   Future<List<UnsentRow>> unsent() async {
-    final query = database.select(_piles)..where((p) => p.unsent);
+    final query = database.select(_piles)
+      ..where((p) => p.unsent & p.aside.not());
     return [
       for (final row in await query.get())
         (id: row.id, version: row.updatedAt, json: _json(row)),
@@ -62,6 +65,17 @@ class PilesSync extends SyncTable {
       database.update(_piles).write(const PilesCompanion(unsent: Value(true)));
 
   @override
+  Future<void> setAside() async {
+    final defaults = [for (final kind in PileKind.values) kind.defaultPileId];
+    await (database.update(_piles)..where((p) => p.id.isNotIn(defaults))).write(
+      const PilesCompanion(aside: Value(true)),
+    );
+    await (database.update(_piles)..where((p) => p.id.isIn(defaults))).write(
+      const PilesCompanion(unsent: Value(false)),
+    );
+  }
+
+  @override
   Future<void> Function() read(Map<String, Object?> json) {
     final item = api.Pile.fromJson(json);
     return () => _apply(item);
@@ -71,7 +85,12 @@ class PilesSync extends SyncTable {
     final query = database.select(_piles)..where((p) => p.id.equals(item.id));
     final local = await query.getSingleOrNull();
     if (local != null) {
-      if (local.unsent && local.updatedAt > item.updatedAt.ms) return;
+      if (local.unsent && local.updatedAt > item.updatedAt.ms) {
+        await (database.update(_piles)
+              ..where((p) => p.id.equals(item.id) & p.aside))
+            .write(const PilesCompanion(aside: Value(false)));
+        return;
+      }
       if (!local.unsent && _alike(_json(local), item.toJson())) return;
     }
     await database
@@ -90,6 +109,7 @@ class PilesSync extends SyncTable {
             updatedAt: Value(item.updatedAt.ms),
             deletedAt: Value(item.deletedAt?.ms),
             unsent: const Value(false),
+            aside: const Value(false),
           ),
         );
   }
@@ -119,7 +139,8 @@ class BooksSync extends SyncTable {
 
   @override
   Future<List<UnsentRow>> unsent() async {
-    final query = database.select(_books)..where((b) => b.unsent);
+    final query = database.select(_books)
+      ..where((b) => b.unsent & b.aside.not());
     return [
       for (final row in await query.get())
         (id: row.id, version: row.updatedAt, json: _json(row)),
@@ -138,6 +159,10 @@ class BooksSync extends SyncTable {
       database.update(_books).write(const BooksCompanion(unsent: Value(true)));
 
   @override
+  Future<void> setAside() =>
+      database.update(_books).write(const BooksCompanion(aside: Value(true)));
+
+  @override
   Future<void> Function() read(Map<String, Object?> json) {
     final item = api.Book.fromJson(json);
     return () => _apply(item);
@@ -147,7 +172,12 @@ class BooksSync extends SyncTable {
     final query = database.select(_books)..where((b) => b.id.equals(item.id));
     final local = await query.getSingleOrNull();
     if (local != null) {
-      if (local.unsent && local.updatedAt > item.updatedAt.ms) return;
+      if (local.unsent && local.updatedAt > item.updatedAt.ms) {
+        await (database.update(_books)
+              ..where((b) => b.id.equals(item.id) & b.aside))
+            .write(const BooksCompanion(aside: Value(false)));
+        return;
+      }
       if (!local.unsent && _alike(_json(local), item.toJson())) return;
     }
     await database
@@ -189,6 +219,7 @@ class BooksSync extends SyncTable {
             updatedAt: Value(item.updatedAt.ms),
             deletedAt: Value(item.deletedAt?.ms),
             unsent: const Value(false),
+            aside: const Value(false),
           ),
         );
   }
@@ -241,7 +272,11 @@ class StatusEventsSync extends SyncTable {
 
   @override
   Future<List<UnsentRow>> unsent() async {
-    final query = database.select(_events)..where((e) => e.unsent);
+    final aside = database.selectOnly(database.books)
+      ..addColumns([database.books.id])
+      ..where(database.books.aside);
+    final query = database.select(_events)
+      ..where((e) => e.unsent & e.bookId.isNotInQuery(aside));
     return [
       for (final row in await query.get())
         (
@@ -271,6 +306,9 @@ class StatusEventsSync extends SyncTable {
   Future<void> markAllUnsent() => database
       .update(_events)
       .write(const StatusEventsCompanion(unsent: Value(true)));
+
+  @override
+  Future<void> setAside() async {}
 
   @override
   Future<void> Function() read(Map<String, Object?> json) {
@@ -343,6 +381,11 @@ class ExploreSwipesSync extends SyncTable {
   Future<void> markAllUnsent() => database
       .update(_swipes)
       .write(const ExploreSwipesCompanion(unsent: Value(true)));
+
+  @override
+  Future<void> setAside() => database
+      .update(_swipes)
+      .write(const ExploreSwipesCompanion(unsent: Value(false)));
 
   @override
   Future<void> Function() read(Map<String, Object?> json) {

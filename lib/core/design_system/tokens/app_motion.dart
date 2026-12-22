@@ -216,6 +216,14 @@ abstract final class AppMotion {
   static const Duration gongReduced = standard;
 
   static const finishSheetDelay = Duration(milliseconds: 700);
+  static const moveIn = Duration(milliseconds: 1600);
+  static const Curve moveInCurve = standardCurve;
+  static const double moveInBookSpan = 0.45;
+  static const moveInScale = 0.2;
+  static const moveInFadeFrom = 0.7;
+  static const moveInTiltDegrees = 10.0;
+  static const moveInRestOffset = 8.0;
+
   static const Duration shelfFlight = slow;
   static const Curve shelfFlightCurve = emphasizedCurve;
   static const shelfFlightScale = 0.6;

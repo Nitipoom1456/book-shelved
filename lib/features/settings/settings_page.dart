@@ -11,6 +11,8 @@ import 'package:book_shelved/core/notifications/reminder.dart';
 import 'package:book_shelved/core/stores/book_store.dart';
 import 'package:book_shelved/features/account/account_cubit.dart';
 import 'package:book_shelved/features/account/account_section.dart';
+import 'package:book_shelved/features/account/aside_cubit.dart';
+import 'package:book_shelved/features/account/aside_tile.dart';
 import 'package:book_shelved/features/account/sync_cubit.dart';
 import 'package:book_shelved/features/buy_online/store_region_label.dart';
 import 'package:book_shelved/features/settings/settings_cubit.dart';
@@ -38,6 +40,7 @@ class SettingsPage extends StatelessWidget {
         ),
         BlocProvider(create: (context) => AccountCubit(context.read())),
         BlocProvider(create: (context) => SyncCubit(context.read())),
+        BlocProvider(create: (context) => AsideCubit(context.read())),
       ],
       child: const AccountMessages(child: _SettingsView()),
     );
@@ -88,6 +91,7 @@ class _SettingsView extends StatelessWidget {
             SizedBox(height: spacing.sm),
             const AccountSection(),
           ],
+          const AsideTile(),
           if (kDebugMode) ...[
             SizedBox(height: spacing.xl),
             const GlassSurface(
