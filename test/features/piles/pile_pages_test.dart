@@ -115,18 +115,6 @@ void main() {
     expect(pilesOf(tester).state.currentId, 'work');
   });
 
-  testWidgets('a sideways drag on the pile sways it and keeps the page', (
-    tester,
-  ) async {
-    await pumpPilePage(tester, deps, pile: pileBooks(3));
-
-    await drag(tester, tester.getCenter(spineOf('b1')), const Offset(-300, 0));
-    await tester.pumpAndSettle();
-
-    expect(page(tester), 0);
-    expect(pilesOf(tester).state.current, mainPile);
-  });
-
   testWidgets('tapping a tab turns to its pile', (tester) async {
     await pumpPilePage(tester, deps, pile: pileBooks(3));
 

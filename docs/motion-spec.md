@@ -53,7 +53,7 @@ Values are `SpringDescription(mass, stiffness, damping)`. Settle time and oversh
 
 | Property | Value |
 | -- | -- |
-| Trigger | a horizontal drag or fling on the pile (YEY-18). Vertical drags scroll; the gesture arena picks whichever axis passes the touch slop first. |
+| Trigger | the one-finger horizontal drag that switches piles (moment 13, YEY-83), anywhere on the screen: the lean is its feedback. Vertical drags scroll; the gesture arena picks whichever axis passes the touch slop first. |
 | Rest pose | each spine has a stable rotation in −1.5°…+1.5° and x offset in −12…+12 px, seeded by book id. Never re-rolled. |
 | Sway | one value for the whole pile in −1…+1. Each spine adds `sway × amplitude × max` on top of its rest pose. |
 | Drag | the sway follows the finger: `target = tanh(dragDistance / 160 px)`, so it approaches but never reaches full tilt. It eases toward the target with `springSnappy`. |
@@ -63,7 +63,7 @@ Values are `SpringDescription(mass, stiffness, damping)`. Settle time and oversh
 | Height | higher spines sway more: amplitude goes from 1 at the top of the pile to 0.3 at the bottom, linearly by row |
 | Spring | one `AnimationController.unbounded` for the pile; spines only read it, so only built (visible) spines do any work |
 | Lag | spine *n* rows from the row under the finger follows 12 ms × *n* later, capped at 96 ms, so the wave travels outward from the touch |
-| Reduce motion | no wobble: the drag is not listened to, and spines stay at their rest pose |
+| Reduce motion | no wobble: spines stay at their rest pose. The drag still switches piles. |
 
 In code: `PileSway` (`lib/features/pile/pile_sway.dart`) and `AppMotion.wobble*`.
 
@@ -265,23 +265,35 @@ In code: `ThemeClock` (the clock and the stop rules, shared by the backdrop and 
 
 ### 13. Swiping between piles
 
-Each pile is a page (YEY-25). The counter and the pile slide together; the tabs, the desk and the add button stay put, because the desk is shared by every pile.
+Each pile is a page (YEY-25). The counter and the pile slide together; the tabs, the desk and the add button stay put, because the desk is shared by every pile. Since YEY-83 a one-finger sideways drag **anywhere on the screen** turns the page: on the pile, the desk, the tab row or the empty space around them.
 
-Who owns a horizontal drag, by where it starts:
-
-| Where the finger lands | What a horizontal drag does |
+| Property | Value |
 | -- | -- |
-| The tab row | turns the page. It follows the finger and snaps to the nearest pile on release (`PageScrollPhysics`) |
-| A spine or the pile around it | sways the pile (moment 1). The page never moves |
-| A spine, held 450 ms first | lifts it to drag to the desk (moment 4), on any pile |
-| The screen edges | belong to the system back gesture |
+| Follow | the page follows the finger 1:1. Every pile on screen leans with it at the same time (moment 1), so the drag feels like pushing the pile. |
+| Turn | on release, the page turns to the next or previous pile when it has moved at least `pileSwipeTurn` = 35 % of the width from where it started, or when the finger leaves faster than `pileSwipeFling` = 800 px/s in that direction. A fling decides over the distance, so a fast flick back undoes a long drag. |
+| Spring back | anything less returns to the pile it started on. The pile's lean springs home with its wobble (moment 1). |
+| Settle | the page eases the rest of the way in `AppMotion.standard` with `standardCurve`. With reduce motion it jumps. The drag itself always follows the finger. |
+| Ends | the first and the last pile are the ends: the page stops there (clamped, no stretch or glow), and only the lean answers the drag. The finished shelf (M4.7) becomes the last page later. |
+| Cancel | a cancelled pointer (the Android back gesture takes it mid-drag) settles on the pile the drag started on. |
+| Zoom | a zoomed pile slides out as it is. The zoom goes back to 1× when the page turns on release, so the next pile opens at 1× (moment 18). |
 
-- The page view itself takes no drags (`NeverScrollableScrollPhysics`); the tab row drives it. So the wobble, the lift and Smash keep the whole pile area to themselves.
+Who owns a one-finger drag, by where it starts:
+
+| Where the finger lands | What a drag does |
+| -- | -- |
+| Anywhere, moving sideways first | turns the page (this moment) |
+| Anywhere, moving up or down first | scrolls the pile. The arena picks whichever axis passes the touch slop first |
+| A spine, held 450 ms first | lifts it to drag to the desk (moment 4), on any pile |
+| A smashed pile | keeps its drags: it pans when zoomed in and nudges the books on release (moment 8). Swipe on the desk or the tab row to turn the page |
+| A pile being re-arranged | keeps its drags for moving books (moment 9) |
+| The left and right system gesture insets | belong to the system back gesture. A drag that starts there never turns the page |
+
+- The page view itself takes no drags (`NeverScrollableScrollPhysics`, with `ClampingScrollPhysics` as its parent for the ends). One `PileSwipeRecognizer` over the whole screen drives the `PageController`, and the piles follow it.
 - Tapping a tab, creating a pile, deleting the open pile and adding a book to another pile all turn the page in `AppMotion.standard` with `standardCurve`. Further than one page, or with reduce motion, it jumps.
 - A wish spine can be lifted too. Over the desk it reads "Buy it first", and on release the desk shakes like a full desk and the spine flies home.
-- Only the page on screen is built, so a pile off screen runs no sway, focus line or flight.
+- Only the pages on screen are built, so a pile off screen runs no sway, focus line or flight.
 
-In code: `PileTabs` (the drag that drives the `PageController`), `_PilePane` in `pile_page.dart` (one `PileCubit` and `PileFlight` per page), `DeskDrag` (the desk refusals).
+In code: `PileSwipe` (`lib/features/pile/pile_swipe.dart`: the recognizer, the 35 % rule, followers and kept areas), `_PilePane` in `pile_page.dart` (one `PileCubit` and `PileFlight` per page), `DeskDrag` (the desk refusals), `AppMotion.pileSwipe*`.
 
 ### 14. Bought it: a ghost turns real
 

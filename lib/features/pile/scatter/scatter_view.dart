@@ -13,6 +13,7 @@ import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/sound/gong.dart';
 import 'package:book_shelved/features/pile/flight/pile_flight.dart';
+import 'package:book_shelved/features/pile/pile_swipe.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_camera.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_layout.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_particles.dart';
@@ -98,6 +99,7 @@ class _ScatterViewState extends State<ScatterView>
   ScatterCamera? _gestureFrom;
   Offset _focalFrom = Offset.zero;
   bool _gesturePans = false;
+  PileSwipe? _swipe;
   int _pointers = 0;
   Offset? _doubleTapAt;
 
@@ -105,6 +107,7 @@ class _ScatterViewState extends State<ScatterView>
   void initState() {
     super.initState();
     _landingStarted();
+    _swipe = PileSwipeScope.maybeOf(context)?..keep(context);
   }
 
   @override
@@ -595,6 +598,7 @@ class _ScatterViewState extends State<ScatterView>
   @override
   void dispose() {
     _flight?.detach(_report);
+    _swipe?.drop(context);
     _ticker.dispose();
     _cameraMove.dispose();
     _shake.dispose();

@@ -13,14 +13,11 @@ import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:book_shelved/features/piles/widgets/new_pile_sheet.dart';
 import 'package:book_shelved/features/piles/widgets/pile_dialogs.dart';
 import 'package:book_shelved/features/piles/widgets/pile_kind_mark.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PileTabs extends StatefulWidget {
-  const new({required this.pages, super.key});
-
-  final PageController pages;
+  const new({super.key});
 
   @override
   State<PileTabs> createState() => _PileTabsState();
@@ -28,7 +25,6 @@ class PileTabs extends StatefulWidget {
 
 class _PileTabsState extends State<PileTabs> {
   final _tabKeys = <String, GlobalKey>{};
-  Drag? _swipe;
   String? _shown;
 
   void _keepInView(String? pileId) {
@@ -48,11 +44,6 @@ class _PileTabsState extends State<PileTabs> {
     });
   }
 
-  void _start(DragStartDetails details) {
-    if (!widget.pages.hasClients) return;
-    _swipe = widget.pages.position.drag(details, () => _swipe = null);
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = context.watch<PilesCubit>().state;
@@ -60,40 +51,33 @@ class _PileTabsState extends State<PileTabs> {
     _keepInView(current?.id);
     final radius = BorderRadius.circular(AppRadii.of(context).full);
     final spacing = AppSpacing.of(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onHorizontalDragStart: _start,
-      onHorizontalDragUpdate: (details) => _swipe?.update(details),
-      onHorizontalDragEnd: (details) => _swipe?.end(details),
-      onHorizontalDragCancel: () => _swipe?.cancel(),
-      child: Semantics(
-        container: true,
-        label: context.l10n.pilesTabs,
-        child: GlassSurface(
-          borderRadius: radius,
-          child: Padding(
-            padding: EdgeInsets.all(spacing.xs),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const NeverScrollableScrollPhysics(),
-                    child: Row(
-                      children: [
-                        for (final pile in state.piles)
-                          _Tab(
-                            key: _tabKeys[pile.id] ??= GlobalKey(),
-                            pile: pile,
-                            selected: pile.id == current?.id,
-                          ),
-                      ],
-                    ),
+    return Semantics(
+      container: true,
+      label: context.l10n.pilesTabs,
+      child: GlassSurface(
+        borderRadius: radius,
+        child: Padding(
+          padding: EdgeInsets.all(spacing.xs),
+          child: Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: Row(
+                    children: [
+                      for (final pile in state.piles)
+                        _Tab(
+                          key: _tabKeys[pile.id] ??= GlobalKey(),
+                          pile: pile,
+                          selected: pile.id == current?.id,
+                        ),
+                    ],
                   ),
                 ),
-                const _NewPileButton(),
-              ],
-            ),
+              ),
+              const _NewPileButton(),
+            ],
           ),
         ),
       ),

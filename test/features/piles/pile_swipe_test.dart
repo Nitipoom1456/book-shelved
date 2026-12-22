@@ -1,0 +1,352 @@
+import 'dart:async';
+
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
+import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
+import 'package:book_shelved/features/pile/scatter/scatter_view.dart';
+import 'package:book_shelved/features/pile/widgets/desk.dart';
+import 'package:book_shelved/features/pile/widgets/pile_view.dart';
+import 'package:book_shelved/features/pile/zoom/zoom_box.dart';
+import 'package:book_shelved/features/piles/piles_cubit.dart';
+import 'package:book_shelved/features/piles/widgets/pile_tabs.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../helpers/app_dependencies.dart';
+import '../pile/pile_test_kit.dart';
+
+final Pile _work = Pile(
+  id: 'work',
+  name: 'Work',
+  sortOrder: 1,
+  createdAt: DateTime.utc(2026),
+);
+
+void main() {
+  late AppDependencies deps;
+  late StreamController<List<Pile>> changes;
+
+  setUpAll(() {
+    registerFallbackValue(BookStatus.dong);
+    registerFallbackValue(<ScatterPosition>[]);
+  });
+
+  setUp(() {
+    deps = AppDependencies();
+    changes = StreamController.broadcast();
+    when(deps.piles.watchPiles).thenAnswer((_) async* {
+      yield [mainPile, _work];
+      yield* changes.stream;
+    });
+  });
+
+  tearDown(() => changes.close());
+
+  PageController pages(WidgetTester tester) =>
+      tester.widget<PageView>(find.byType(PageView)).controller!;
+
+  String currentPile(WidgetTester tester) => tester
+      .element(find.byType(PileTabs))
+      .read<PilesCubit>()
+      .state
+      .current!
+      .id;
+
+  double width(WidgetTester tester) =>
+      tester.getSize(find.byType(PageView)).width;
+
+  Future<TestGesture> slide(
+    WidgetTester tester,
+    Offset from,
+    double dx, {
+    Duration hold = Duration.zero,
+  }) async {
+    final gesture = await tester.startGesture(from);
+    if (hold > Duration.zero) await tester.pump(hold);
+    const steps = 40;
+    for (var i = 0; i < steps; i++) {
+      await gesture.moveBy(Offset(dx / steps, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+    return gesture;
+  }
+
+  Future<void> slideAndLift(
+    WidgetTester tester,
+    Offset from,
+    double dx, {
+    Duration hold = Duration.zero,
+  }) async {
+    final gesture = await slide(tester, from, dx, hold: hold);
+    await gesture.up();
+    await tester.pumpAndSettle();
+  }
+
+  Offset pileCenter(WidgetTester tester) => tester.getCenter(spineOf('b1'));
+
+  testWidgets('a short drag on the pile springs back to the same pile', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    final gesture = await slide(
+      tester,
+      pileCenter(tester),
+      -width(tester) * 0.25,
+    );
+    expect(pages(tester).page, greaterThan(0.1));
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(pages(tester).page, 0);
+    expect(currentPile(tester), mainPile.id);
+    final screen = tester.getCenter(find.byKey(PileView.scrollKey)).dx;
+    final rest = SpineRestPose.of('b0').offsetX;
+    expect(
+      tester.getCenter(spineOf('b0')).dx - screen - rest,
+      closeTo(0, 0.01),
+    );
+  });
+
+  testWidgets('the pile leans with the finger while it follows the page', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+    final pageLeft = tester.getTopLeft(find.byType(PileView)).dx;
+    final restGap =
+        tester.getCenter(spineOf('b0')).dx - tester.getCenter(spineOf('b2')).dx;
+
+    final gesture = await slide(tester, pileCenter(tester), 100);
+
+    expect(tester.getTopLeft(find.byType(PileView)).dx, pageLeft);
+    final gap =
+        tester.getCenter(spineOf('b0')).dx - tester.getCenter(spineOf('b2')).dx;
+    expect(gap, greaterThan(restGap + 1));
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a drag past 35% of the width turns to the next pile', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    await slideAndLift(tester, pileCenter(tester), -width(tester) * 0.4);
+
+    expect(pages(tester).page, 1);
+    expect(currentPile(tester), 'work');
+  });
+
+  testWidgets('a drag back past 35% returns to the previous pile', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+    await slideAndLift(tester, pileCenter(tester), -width(tester) * 0.4);
+
+    await slideAndLift(
+      tester,
+      tester.getCenter(find.byType(PageView)),
+      width(tester) * 0.4,
+    );
+
+    expect(pages(tester).page, 0);
+    expect(currentPile(tester), mainPile.id);
+  });
+
+  testWidgets('a short fast fling turns to the next pile', (tester) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    await tester.flingFrom(pileCenter(tester), const Offset(-60, 0), 2000);
+    await tester.pumpAndSettle();
+
+    expect(pages(tester).page, 1);
+    expect(currentPile(tester), 'work');
+  });
+
+  testWidgets('the last pile is the end: dragging on stays on it', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+    await slideAndLift(tester, pileCenter(tester), -width(tester) * 0.4);
+
+    final gesture = await slide(
+      tester,
+      tester.getCenter(find.byType(PageView)),
+      -width(tester) * 0.4,
+    );
+    expect(pages(tester).page, 1);
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(pages(tester).page, 1);
+  });
+
+  testWidgets('a vertical drag scrolls the pile and keeps the page', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(48));
+    final scroll = tester
+        .widget<Scrollable>(
+          find.descendant(
+            of: find.byKey(PileView.scrollKey),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .controller!;
+    final before = scroll.offset;
+
+    await tester.drag(find.byKey(PileView.scrollKey), const Offset(-30, 300));
+    await tester.pumpAndSettle();
+
+    expect(scroll.offset, isNot(before));
+    expect(pages(tester).page, 0);
+  });
+
+  testWidgets('hold first and the drag lifts the book instead of turning', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    await slideAndLift(
+      tester,
+      pileCenter(tester),
+      -width(tester) * 0.4,
+      hold: const Duration(milliseconds: 500),
+    );
+
+    expect(pages(tester).page, 0);
+    verifyNever(() => deps.books.changeStatus(any(), any()));
+  });
+
+  testWidgets('a cancelled swipe settles back on the pile it started on', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    final gesture = await slide(
+      tester,
+      pileCenter(tester),
+      -width(tester) * 0.4,
+    );
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+
+    expect(pages(tester).page, 0);
+    expect(currentPile(tester), mainPile.id);
+  });
+
+  testWidgets('a swipe that starts on the desk turns the pile too', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    await slideAndLift(
+      tester,
+      tester.getCenter(find.byType(Desk)),
+      -width(tester) * 0.4,
+    );
+
+    expect(pages(tester).page, 1);
+  });
+
+  testWidgets('a swipe from the system back-gesture edge is left alone', (
+    tester,
+  ) async {
+    await pumpPilePage(
+      tester,
+      deps,
+      pile: pileBooks(3),
+      systemGestureInsets: const EdgeInsets.symmetric(horizontal: 30),
+    );
+    final edge = Offset(width(tester) - 10, pileCenter(tester).dy);
+
+    await slideAndLift(tester, edge, -width(tester) * 0.5);
+
+    expect(pages(tester).page, 0);
+  });
+
+  testWidgets('with reduce motion the swipe still turns the pile', (
+    tester,
+  ) async {
+    await pumpPilePage(
+      tester,
+      deps,
+      pile: pileBooks(3),
+      disableAnimations: true,
+    );
+
+    await slideAndLift(tester, pileCenter(tester), -width(tester) * 0.4);
+
+    expect(pages(tester).page, 1);
+    expect(currentPile(tester), 'work');
+  });
+
+  testWidgets('zoomed out, 35% of the screen still turns, and the next pile '
+      'opens at 1x', (tester) async {
+    final library = await pumpPilePage(tester, deps, pile: pileBooks(48));
+    final empty = Offset(
+      AppMotion.restMaxOffset,
+      tester.getCenter(find.byType(PileView)).dy,
+    );
+    await tester.tapAt(empty);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(empty);
+    await tester.pumpAndSettle();
+    final zoom = find.descendant(
+      of: find.byType(PileView),
+      matching: find.byType(ZoomBox),
+    );
+    expect(tester.widget<ZoomBox>(zoom).scale, lessThan(1));
+
+    await slideAndLift(tester, empty, -width(tester) * 0.4);
+
+    expect(pages(tester).page, 1);
+    library.emit();
+    await tester.pumpAndSettle();
+    expect(tester.widget<ZoomBox>(zoom).scale, 1);
+  });
+
+  testWidgets('while re-arranging, a swipe on the pile keeps the page', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+    pileCubitOf(tester).startRearranging();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final gesture = await slide(
+      tester,
+      Offset(AppMotion.restMaxOffset, pileCenter(tester).dy),
+      -width(tester) * 0.4,
+    );
+    await gesture.up();
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    expect(pages(tester).page, 0);
+  });
+
+  testWidgets('a scattered pile keeps one-finger swipes to nudge its books', (
+    tester,
+  ) async {
+    final library = await pumpPilePage(tester, deps, pile: pileBooks(10));
+    pileCubitOf(tester).smash();
+    await tester.pumpAndSettle();
+    final before = library.scatter;
+
+    await tester.flingFrom(
+      tester.getRect(find.byType(ScatterView)).center,
+      const Offset(-200, 0),
+      2000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(pages(tester).page, 0);
+    expect(library.scatter, isNot(before));
+  });
+}
