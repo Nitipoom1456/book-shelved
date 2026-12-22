@@ -26,9 +26,13 @@ class Turned extends StatelessWidget {
   final SpineEnd end;
   final Widget child;
 
-  static Matrix4 turn(double angle) => Matrix4.identity()
-    ..setEntry(3, 2, AppMotion.pileTurnPerspective)
-    ..rotateY(angle);
+  static const _flat = 1e-4;
+
+  static Matrix4 turn(double angle) => angle.abs() < _flat
+      ? Matrix4.identity()
+      : (Matrix4.identity()
+          ..setEntry(3, 2, AppMotion.pileTurnPerspective)
+          ..rotateY(angle));
 
   static bool showsEnd(double angle, Size size) =>
       math.sin(angle.abs()) > AppMotion.pileTurnPerspective * size.width / 2;

@@ -128,6 +128,7 @@ class _PileScreenState extends State<_PileScreen>
     super.didChangeDependencies();
     _tiltAllowed =
         !AppMotion.reduceMotion(context) &&
+        MediaQuery.orientationOf(context) == Orientation.portrait &&
         (ModalRoute.of(context)?.isCurrent ?? true);
     _syncTilt();
   }

@@ -73,6 +73,13 @@ void main() {
     });
   }
 
+  test('at rest the spine is drawn with no transform at all', () {
+    for (final angle in [0.0, 1e-36, -1e-6]) {
+      expect(MatrixUtils.getAsTranslation(Turned.turn(angle)), Offset.zero);
+    }
+    expect(MatrixUtils.getAsTranslation(Turned.turn(0.1)), isNull);
+  });
+
   test('shows the end face only once it turns toward you', () {
     for (var degrees = -35; degrees <= 35; degrees++) {
       if (degrees == 0) continue;

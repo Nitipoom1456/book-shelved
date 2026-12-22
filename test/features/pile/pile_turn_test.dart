@@ -219,6 +219,50 @@ void main() {
       expect(seen.last, greaterThan(seen[10]));
     });
 
+    testWidgets('a release keeps its wobble while the phone is held still', (
+      tester,
+    ) async {
+      await pumpPilePage(tester, deps, pile: pileBooks(8));
+      var at = Duration.zero;
+      void still() {
+        deps.tilt.send((rate: 0, at: at));
+        at += const Duration(milliseconds: 16);
+      }
+
+      await twoFingerSlide(tester, 160, eachFrame: still);
+      final seen = <double>[];
+      for (var i = 0; i < 90; i++) {
+        still();
+        await tester.pump(const Duration(milliseconds: 16));
+        seen.add(turnAt(tester, bottomRow));
+      }
+
+      expect(seen.reduce(math.min), lessThan(-0.01));
+      expect(seen.last.abs(), lessThan(0.01));
+    });
+
+    testWidgets('a still phone does not redraw a pile at rest', (tester) async {
+      await pumpPilePage(tester, deps, pile: pileBooks(8));
+      await tester.pumpAndSettle();
+
+      deps.tilt.send((rate: 0, at: Duration.zero));
+      deps.tilt.send((rate: 0, at: const Duration(milliseconds: 16)));
+      await tester.idle();
+
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('reads no sensor in landscape', (tester) async {
+      await pumpPilePage(
+        tester,
+        deps,
+        pile: pileBooks(8),
+        size: Size(phone.height, phone.width),
+      );
+
+      expect(deps.tilt.listeners, 0);
+    });
+
     testWidgets('reads no sensor under reduce motion', (tester) async {
       await pumpPilePage(
         tester,

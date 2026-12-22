@@ -45,7 +45,7 @@ class PileTurn extends LaggedSpring {
 
   void release(SpringDescription spring) {
     _dragOffset = null;
-    springTo(_rest, spring, velocity);
+    chase(_rest, spring);
   }
 
   void reset() {

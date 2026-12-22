@@ -71,8 +71,8 @@ abstract class LaggedSpring extends ChangeNotifier {
 
   void chase(double target, SpringDescription spring) {
     _chaseTarget = target;
-    _chaseSpring = spring;
     if (_chasing) return;
+    _chaseSpring = spring;
     if (!_controller.isAnimating &&
         (target - _controller.value).abs() < _restDistance) {
       return;

@@ -102,7 +102,7 @@ Which gesture wins where (YEY-83). The motion behind each one is in `docs/motion
 
 - **One-finger horizontal drag, anywhere on the screen:** switch pile. The page and the pile's lean follow the finger. A release past 35 % of the width, or a fling, turns the page; anything less springs back.
 - **Two fingers:** one recognizer decides once they move: a change in their distance zooms (YEY-81), a sideways shift of their midpoint turns the pile (YEY-82). A second finger that lands before a one-finger gesture has started beats it. A two-finger vertical drag does nothing.
-- **Tilting the phone:** turns the pile a little (YEY-82), off under reduce motion or in Settings › Motion. The sensor runs only while a normal pile is on screen and the app is in front.
+- **Tilting the phone:** turns the pile a little (YEY-82), off under reduce motion or in Settings › Motion. The sensor runs only while a normal pile is on screen, in portrait, with the app in front.
 - **Long-press (450 ms) before moving:** lift a book to the desk. Moving first makes it a swipe.
 - **Vertical drag:** scroll the pile. Whichever axis passes the touch slop first wins.
 - **Exceptions:** a smashed pile keeps one-finger drags inside the scatter for nudging and panning. While a pile is being re-arranged the swipe is paused across the whole screen. The left and right system gesture insets belong to the system back gesture.
