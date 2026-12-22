@@ -1,6 +1,6 @@
 # Notifications
 
-The first launch asks once whether the user wants reminders. Settings shows the permission state, a switch per reminder type and the quiet hours. The reminders themselves come from sources that later tickets add (YEY-69 anniversaries, YEY-70 monthly, YEY-71 Wrapped).
+The first launch asks once whether the user wants reminders. Settings shows the permission state, a switch per reminder type and the quiet hours. Reminders come from sources: anniversaries (YEY-69) so far; monthly (YEY-70) and Wrapped (YEY-71) come later.
 
 ## Sub-features
 
@@ -10,6 +10,7 @@ The first launch asks once whether the user wants reminders. Settings shows the 
 - `blocked`: after `Don’t allow`, Settings shows `Your phone has them turned off` with `Open phone settings`, which opens Android's notification page for the app.
 - `resume`: coming back from the phone's settings re-reads the permission. The card goes away and the switches turn on.
 - `types`: `Pile anniversaries`, `Monthly summary` and `Wrapped is ready` are on by default, and each can be turned off.
+- `anniversary`: every `dong` book gets a reminder 100 days after it joined the pile (bought date, else added date), at 1 year, then every year. Several on one day make one notification that opens the pile. It is sent at the hour the app is usually opened (after five opens), else 19:00. A book that leaves the pile loses its reminder at once.
 
 ## How to get to it (user POV)
 
@@ -26,9 +27,10 @@ Preconditions:
 - **Blocked.** Deny, then `$D tap 'Settings'` and `$D wait '^Open phone settings$'`. Tapping it brings up `com.android.settings/.Settings$AppNotificationSettingsActivity` (see `dumpsys activity activities`). Turn on `All Gong Book notifications` there and press back. Then `$D wait '^Pile anniversaries'` shows the switches checked.
 - **Types.** `$D tap '^Monthly summary'`, force-stop and start the app, then reopen Settings. The `checked` attribute in the UI dump stays `false`.
 - **Proof.** The permission comes from `adb shell dumpsys package com.filloft.gongbook | grep POST_NOTIFICATIONS`. The stored choice is in DataStore, not SQLite: `adb exec-out run-as com.filloft.gongbook cat files/datastore/FlutterSharedPreferences.preferences_pb`, then `strings` on it to see `notifications_access` and `notifications_off`.
+- **Anniversaries.** Allow notifications, then read `notifications_pending` from the same DataStore file: each entry is `anniversary:<book id>:100d|<n>y` (or `anniversary:<yyyy-mm-dd>` for a grouped day) with its time in UTC ms. Match the ids with `$D db "select title, purchased_at, added_at from books where id in (...)"`. The demo library has three in the next 30 days from 22 Dec 2026: ปีศาจ (5y, 24 Dec), Piranesi (100d, 9 Jan), Clean Code (5y, 20 Jan). Start reading one and read the file again: its entry is gone. `notifications_opens` keeps the last 14 app opens as `<ms>:<hour>`.
 
 ## Gotchas
 
 - The permission dialog only exists on API 33 and up. Small_Phone (API 37) has it.
 - `db` reads only SQLite, so it can't show notification settings. Use the DataStore file above.
-- Delivery can't be verified until a source exists: with no sources, nothing is scheduled and no channels are created.
+- The emulator clock can't be moved without root, so a delivered notification and its tap are not proven here; the scheduled list is.
