@@ -373,7 +373,7 @@ class _Upright extends StatelessWidget {
       upright: true,
     );
     final ringed = this.ringed;
-    if (ringed == null) return spine;
+    if (ringed == null || AppMotion.reduceMotion(context)) return spine;
     return ValueListenableBuilder<String?>(
       valueListenable: ringed,
       builder: (_, id, child) => id == book.id

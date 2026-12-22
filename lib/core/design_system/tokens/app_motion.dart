@@ -220,7 +220,6 @@ abstract final class AppMotion {
   static const Curve shelfFlightCurve = emphasizedCurve;
   static const shelfFlightScale = 0.6;
   static const shelfFlightArc = 80.0;
-  static const Duration shelfFlightReduced = standard;
   static const shelfRing = Duration(milliseconds: 1200);
 
   static const wrappedSlide = Duration(seconds: 6);

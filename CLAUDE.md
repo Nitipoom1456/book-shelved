@@ -55,7 +55,8 @@ Prefer the ticket, then this file, then the repo docs, then the Design System an
 - **Free vs paid:** never hardcode limits. Ask `EntitlementService` (YEY-32). Free = local only, 1 dong + 1 wish pile, 50 / 30 books per pile, preset themes, seasonal themes in season. Paid = one-time **lifetime** purchase. Never block adding a book: over the cap it rolls onto the floor.
 - **Spine:** color from the cover's dominant color, thickness from page count, **no title on the spine**. The focus line label shows the title.
 - **Add book:** Google Books search or ISBN scan → confirm sheet (price THB, purchase date, pile). Manual fallback: only title is required.
-- **Finishing a book rings the gong** (YEY-72): sound, haptic and a celebration. It is the app's signature reward.
+- **Finishing a book rings the gong** (YEY-72): sound, haptic and a celebration. It is the app's signature reward. Then a skippable sheet takes stars and a note, and the book flies up to the **finished shelf** (YEY-85).
+- **Finished shelf:** the last page of the pile swipe. One wooden row per year finished, newest on top; DNF books lie at the end of their year's row. No free-tier limit.
 - **Notifications are local** (YEY-68): scheduled on the device, asked for at first launch, with per-type settings, caps and quiet hours. Server push is paid and comes later (YEY-74).
 - **Language:** TH/EN, EN default. Thai titles must render correctly everywhere.
  
@@ -69,7 +70,7 @@ lib/
     routing/         # go_router config
     l10n/            # ARB files
   features/
-    pile/  piles/  desk/  book_detail/  add_book/  wrapped/  notifications/  settings/  splash/
+    pile/  piles/  shelf/  desk/  book_detail/  add_book/  wrapped/  notifications/  settings/  splash/
 ```
  
 - **State:** `flutter_bloc`. **Cubit by default.** Full `Bloc` only where a ticket asks (book search, for debounce/restartable).
@@ -106,7 +107,7 @@ Which gesture wins where (YEY-83). The motion behind each one is in `docs/motion
 - **Shaking the phone:** a light shake wobbles the pile, a hard shake smashes it (YEY-30, motion-spec moment 21). Settings › Motion › Shake to smash turns off only the smash. Nothing under reduce motion. The sensor runs only while a normal pile is on screen with the app in front, in either orientation.
 - **Long-press (450 ms) before moving:** lift a book to the desk. Moving first makes it a swipe.
 - **Vertical drag:** scroll the pile. Whichever axis passes the touch slop first wins.
-- **Exceptions:** a smashed pile keeps one-finger drags inside the scatter for nudging and panning. While a pile is being re-arranged the swipe is paused across the whole screen. The left and right system gesture insets belong to the system back gesture.
+- **Exceptions:** a smashed pile keeps one-finger drags inside the scatter for nudging and panning. A shelf row wider than the screen keeps its sideways drag to scroll the row. While a pile is being re-arranged the swipe is paused across the whole screen. The left and right system gesture insets belong to the system back gesture.
 
 One recognizer, at the screen level, drives the swipe (`PileSwipe`). Anything that needs the sideways drag follows it (`PileSwipeFollower`), keeps its own area (`PileSwipe.keep`) or pauses it (`PileSwipe.pause`); never add a second horizontal drag recognizer to the pile screen, because the deeper one would win the arena.
  
