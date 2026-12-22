@@ -12,6 +12,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
     required this.bodySecondary,
     required this.labelMedium,
     required this.labelCaps,
+    required this.story,
   });
 
   static const standard = AppTypography(
@@ -70,6 +71,15 @@ class AppTypography extends ThemeExtension<AppTypography> {
       height: 1.3,
       letterSpacing: 0.88,
     ),
+    story: TextStyle(
+      fontFamily: _fraunces,
+      fontFamilyFallback: [_anuphan],
+      fontWeight: FontWeight.w700,
+      fontVariations: [FontVariation('opsz', 96)],
+      fontSize: 96,
+      height: 0.95,
+      letterSpacing: -1.92,
+    ),
   );
 
   static AppTypography of(BuildContext context) =>
@@ -82,10 +92,15 @@ class AppTypography extends ThemeExtension<AppTypography> {
   final TextStyle bodySecondary;
   final TextStyle labelMedium;
   final TextStyle labelCaps;
+  final TextStyle story;
 
   TextStyle labelCapsFor(Locale locale) => locale.languageCode == 'th'
       ? labelCaps.copyWith(letterSpacing: 0)
       : labelCaps;
+
+  TextStyle storyFor(Locale locale) => locale.languageCode == 'th'
+      ? story.copyWith(height: 1.1, letterSpacing: 0)
+      : story;
 
   @override
   AppTypography copyWith({
@@ -96,6 +111,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
     TextStyle? bodySecondary,
     TextStyle? labelMedium,
     TextStyle? labelCaps,
+    TextStyle? story,
   }) => AppTypography(
     heroNumber: heroNumber ?? this.heroNumber,
     displayTitle: displayTitle ?? this.displayTitle,
@@ -104,6 +120,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
     bodySecondary: bodySecondary ?? this.bodySecondary,
     labelMedium: labelMedium ?? this.labelMedium,
     labelCaps: labelCaps ?? this.labelCaps,
+    story: story ?? this.story,
   );
 
   @override
@@ -118,6 +135,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
       bodySecondary: mix(bodySecondary, other.bodySecondary),
       labelMedium: mix(labelMedium, other.labelMedium),
       labelCaps: mix(labelCaps, other.labelCaps),
+      story: mix(story, other.story),
     );
   }
 }

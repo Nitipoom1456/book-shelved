@@ -38,3 +38,4 @@ This folder is the maintained source for verifying what a Gong Book user can do 
 | [Arrange the pile](./arrange.md) | Shuffle, Default, Re-arrange, Smash, gathering from the floor | Shuffle and Smash |
 | [Notifications](./notifications.md) | The first-launch ask, Settings permission card, reminder switches | all but delivery (2026-12-15) |
 | [Buy online](./buy-online.md) | The store list on a wish, Buy again / as a gift on other books, the store region in Settings | yes (2026-12-22) |
+| [Wrapped](./wrapped.md) | The December pill, the story slides, Share as an image, the archive in Settings | yes (2026-12-22) |

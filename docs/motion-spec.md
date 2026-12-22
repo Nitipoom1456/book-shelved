@@ -401,6 +401,23 @@ Two fingers decide between zoom and turn once (moment 18), and two fingers never
 
 In code: `PileTurn` and `PileTurnScope` (the turn shared by the pile page, with the lag), `TiltFilter`, `LaggedSpring` (the spring and lag shared with `PileSway`), `Turned` (the turned spine and its end face), `Tilt` and `SensorTilt` (`lib/core/motion/`), `TwoFingerGestureRecognizer`, `AppMotion.pileTurn*` and `AppMotion.pileTilt*`.
 
+### 20. Wrapped: a story of your reading year
+
+Wrapped (YEY-24) plays one slide at a time, like a story. Each slide starts with its heading, counts its big number up, then lets the lines under it rise in.
+
+| Property | Value |
+| -- | -- |
+| Slide | `wrappedSlide` = 6 s, its progress bar filling linearly, then the next slide. The last slide stays. |
+| Count-up | the big number (`type/display/story`) counts from 0 over `wrappedCount` (= `slow`) on `wrappedCountCurve` (= `emphasizedCurve`). Money counts in baht, height in cm or m. |
+| Lines | after the count, each line fades in and rises `wrappedLineRise` = 12 px over `wrappedLineFade` (= `standard`) on `wrappedLineCurve` (= `enterCurve`), `wrappedLineStagger` = 60 ms apart (at most 8 lines are staggered). The heading, a cover and author names show at once. |
+| Tap | the right two thirds go to the next slide, the left third back. A tap on the first slide restarts it. |
+| Hold | a finger down pauses the slide; lifting it after a long hold resumes without moving on. |
+| Swipe down | a downward fling closes Wrapped. |
+| Paused | while held, while the share image is made and the share sheet is up, and while the app is in the background. |
+| Reduce motion | no count-up and no rise: the slide fades in over `wrappedReduced` (= `standard`), and slides wait for a tap. With a screen reader on, slides also wait, and Next slide and Previous slide are buttons. |
+
+In code: `WrappedPlayer`, `WrappedEntrance`, `WrappedSlideBody` and `AppMotion.wrapped*`.
+
 ## Checking motion in code
 
 - Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.

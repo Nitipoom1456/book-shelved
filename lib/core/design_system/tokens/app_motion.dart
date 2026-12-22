@@ -207,6 +207,15 @@ abstract final class AppMotion {
   static const gongRiseOffset = 16.0;
   static const Duration gongReduced = standard;
 
+  static const wrappedSlide = Duration(seconds: 6);
+  static const Duration wrappedCount = slow;
+  static const Curve wrappedCountCurve = emphasizedCurve;
+  static const wrappedLineStagger = Duration(milliseconds: 60);
+  static const Duration wrappedLineFade = standard;
+  static const Curve wrappedLineCurve = enterCurve;
+  static const wrappedLineRise = 12.0;
+  static const Duration wrappedReduced = standard;
+
   static const Duration coverFade = quick;
   static const Curve coverFadeCurve = standardCurve;
 

@@ -25,6 +25,7 @@ import 'package:book_shelved/core/notifications/anniversary_reminders.dart';
 import 'package:book_shelved/core/notifications/notification_scheduler.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/plugin_local_notifier.dart';
+import 'package:book_shelved/core/share/image_share.dart';
 import 'package:book_shelved/core/sound/audio_gong.dart';
 import 'package:book_shelved/core/sound/gong.dart';
 import 'package:book_shelved/core/stores/bookstores.dart';
@@ -33,6 +34,7 @@ import 'package:book_shelved/core/themes/prefs_theme_store.dart';
 import 'package:book_shelved/core/themes/theme_store.dart';
 import 'package:book_shelved/features/monthly_summary/monthly_reminders.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
+import 'package:book_shelved/features/wrapped/wrapped_season.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -100,6 +102,8 @@ Future<void> bootstrap({
         RepositoryProvider<Tilt>.value(value: tilt),
         RepositoryProvider<Bookstores>.value(value: stores),
         RepositoryProvider<Notifications>.value(value: notifications),
+        RepositoryProvider<WrappedSeason>.value(value: const WrappedSeason()),
+        RepositoryProvider<ImageShare>.value(value: SystemImageShare()),
       ],
     ),
   );

@@ -11,6 +11,8 @@ import 'package:book_shelved/features/paywall/paywall_page.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/piles/piles_page.dart';
 import 'package:book_shelved/features/settings/settings_page.dart';
+import 'package:book_shelved/features/wrapped/wrapped_archive_page.dart';
+import 'package:book_shelved/features/wrapped/wrapped_page.dart';
 import 'package:go_router/go_router.dart';
 
 GoRouter createAppRouter() {
@@ -55,6 +57,20 @@ GoRouter createAppRouter() {
                 month: MonthlyReminders.parse(state.pathParameters['month']!),
               ),
             ),
+          ),
+          GoRoute(
+            path: 'wrapped',
+            builder: (context, state) => const WrappedArchivePage(),
+            routes: [
+              GoRoute(
+                path: ':year',
+                builder: (context, state) =>
+                    switch (int.tryParse(state.pathParameters['year']!)) {
+                      final year? => WrappedPage(year: year),
+                      null => const WrappedArchivePage(),
+                    },
+              ),
+            ],
           ),
           GoRoute(
             path: 'add',

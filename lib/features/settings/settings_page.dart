@@ -14,6 +14,7 @@ import 'package:book_shelved/features/settings/settings_cubit.dart';
 import 'package:book_shelved/features/settings/widgets/theme_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -60,6 +61,10 @@ class _SettingsView extends StatelessWidget {
           _Heading(l10n.buyOnlineTitle),
           SizedBox(height: spacing.sm),
           const _StoreRegion(),
+          SizedBox(height: spacing.xl),
+          _Heading(l10n.wrappedArchiveTitle),
+          SizedBox(height: spacing.sm),
+          const _WrappedYears(),
           SizedBox(height: spacing.xl),
           _Heading(l10n.settingsTheme),
           SizedBox(height: spacing.sm),
@@ -296,6 +301,29 @@ class _StoreRegion extends StatelessWidget {
             ],
           ),
           onTap: () => _choose(context),
+        ),
+      ),
+    );
+  }
+}
+
+class _WrappedYears extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return GlassSurface(
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          title: Text(l10n.settingsWrapped),
+          subtitle: Text(l10n.settingsWrappedHint),
+          trailing: Icon(
+            Icons.chevron_right,
+            color: AppColors.of(context).textTertiary,
+          ),
+          onTap: () => context.push('/wrapped'),
         ),
       ),
     );

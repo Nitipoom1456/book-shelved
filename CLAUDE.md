@@ -74,7 +74,7 @@ lib/
  
 - **State:** `flutter_bloc`. **Cubit by default.** Full `Bloc` only where a ticket asks (book search, for debounce/restartable).
 - **DI:** `RepositoryProvider` at the app root. No get_it.
-- **Routing:** `go_router`. Routes: `/` pile, `/book/:id` detail, `/add` add-book sheet, `/piles` pile manager, `/settings`, `/month/:month` monthly summary sheet (`yyyy-mm`, opened from its notification), `/paywall` (Lifetime placeholder until M6).
+- **Routing:** `go_router`. Routes: `/` pile, `/book/:id` detail, `/add` add-book sheet, `/piles` pile manager, `/settings`, `/month/:month` monthly summary sheet (`yyyy-mm`, opened from its notification), `/wrapped` Wrapped archive (from Settings), `/wrapped/:year` a year's Wrapped story (the December pill in the pile header), `/paywall` (Lifetime placeholder until M6).
 - **Data:** Drift (SQLite), local-first. UI depends only on repository **interfaces** with no Drift types, so a Go backend can replace them later.
 - **Platform differences** (scroll physics, back gesture, haptics, transitions, pickers) live only in `core/design_system/platform/`. Feature code never checks `Platform.isIOS`.
 - **No comments.** Names, types and tests carry the meaning, so hand-written files have no comments: Dart (doc comments too; `public_member_api_docs` is off), the Makefile and workflow YAML. Generated files are exempt.

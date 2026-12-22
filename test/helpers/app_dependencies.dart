@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
@@ -14,10 +15,12 @@ import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:book_shelved/core/motion/tilt.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
+import 'package:book_shelved/core/share/image_share.dart';
 import 'package:book_shelved/core/sound/gong.dart';
 import 'package:book_shelved/core/stores/book_store.dart';
 import 'package:book_shelved/core/stores/bookstores.dart';
 import 'package:book_shelved/core/themes/theme_store.dart';
+import 'package:book_shelved/features/wrapped/wrapped_season.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mocktail/mocktail.dart';
@@ -150,6 +153,21 @@ final class FakeThemeStore extends ThemeStore {
   Future<void> markAnnounced(String key) async => seen.add(key);
 }
 
+final class FakeImageShare extends ImageShare {
+  final shared = <({Uint8List png, String name, Rect? origin})>[];
+  Exception? error;
+
+  @override
+  Future<void> shareImage(
+    Uint8List png, {
+    required String name,
+    Rect? origin,
+  }) async {
+    if (error case final error?) throw error;
+    shared.add((png: png, name: name, origin: origin));
+  }
+}
+
 final mainPile = Pile(
   id: Pile.defaultId,
   name: 'Main',
@@ -278,6 +296,8 @@ class AppDependencies {
   final themes = FakeThemeStore();
   final tilt = FakeTilt();
   final stores = FakeBookstores();
+  final share = FakeImageShare();
+  WrappedSeason season = WrappedSeason(now: () => DateTime(2026, 11, 20));
 
   List<RepositoryProvider<Object>> get providers => [
     RepositoryProvider<BookRepository>.value(value: books),
@@ -292,6 +312,8 @@ class AppDependencies {
     RepositoryProvider<ThemeStore>.value(value: themes),
     RepositoryProvider<Tilt>.value(value: tilt),
     RepositoryProvider<Bookstores>.value(value: stores),
+    RepositoryProvider<ImageShare>.value(value: share),
+    RepositoryProvider<WrappedSeason>.value(value: season),
   ];
 
   NewBook get savedBook =>
