@@ -3,6 +3,7 @@ import 'package:book_shelved/core/design_system/gallery/dev_gallery_page.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
+import 'package:book_shelved/features/spine_photo/spine_capture_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,6 +49,15 @@ void main() {
 
     expect(find.byType(AddBookPage), findsNothing);
     expect(find.byType(PilePage), findsOneWidget);
+  });
+
+  testWidgets('/spine opens the spine camera', (tester) async {
+    await _pumpAppAt(tester, '/');
+    GoRouter.of(tester.element(find.byType(PilePage))).go('/spine');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(SpineCapturePage), findsOneWidget);
   });
 
   testWidgets('/dev/gallery shows the design system gallery', (tester) async {

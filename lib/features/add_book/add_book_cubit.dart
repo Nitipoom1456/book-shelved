@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
+import 'package:book_shelved/core/data/catalog/measure_book.dart';
 import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
@@ -164,24 +166,37 @@ class AddBookCubit extends Cubit<AddBookState> {
     if (!owned && !isClosed) _confirm(book);
   }
 
-  void _confirm(CatalogBook book) => emit(
-    state.copyWith(
-      step: AddBookStep.confirm,
-      draft: BookDraft(
-        title: book.title,
-        authors: book.authors,
-        pageCount: book.pageCount,
-        coverUrl: book.coverUrl,
-        isbn: book.isbn,
-        googleBooksId: book.googleBooksId,
-        categories: book.categories,
+  void _confirm(CatalogBook book) {
+    emit(
+      state.copyWith(
+        step: AddBookStep.confirm,
+        draft: BookDraft(
+          title: book.title,
+          authors: book.authors,
+          pageCount: book.pageCount,
+          coverUrl: book.coverUrl,
+          isbn: book.isbn,
+          googleBooksId: book.googleBooksId,
+          categories: book.categories,
+          dimensions: book.dimensions,
+        ),
+        lookup: IsbnLookup.idle,
+        notFoundIsbn: () => null,
+        showTitleError: false,
+        saveStatus: SaveStatus.idle,
       ),
-      lookup: IsbnLookup.idle,
-      notFoundIsbn: () => null,
-      showTitleError: false,
-      saveStatus: SaveStatus.idle,
-    ),
-  );
+    );
+    final id = book.googleBooksId;
+    if (id != null && book.dimensions.isEmpty) _measure(id).ignore();
+  }
+
+  Future<void> _measure(String googleBooksId) async {
+    final dimensions = await _catalog.dimensionsOf(googleBooksId);
+    if (dimensions == null || isClosed) return;
+    if (state.draft.googleBooksId != googleBooksId) return;
+    if (state.saveStatus == SaveStatus.saved) return;
+    emit(state.copyWith(draft: state.draft.copyWith(dimensions: dimensions)));
+  }
 
   void openScanner() {
     _anotherCopy = false;
@@ -316,6 +331,14 @@ class AddBookCubit extends Cubit<AddBookState> {
   void removeCover() =>
       emit(state.copyWith(draft: state.draft.copyWith(coverPath: () => null)));
 
+  void sizeChanged(SizeClass? sizeClass) => emit(
+    state.copyWith(draft: state.draft.copyWith(sizeClass: () => sizeClass)),
+  );
+
+  void spinePhotoChanged(String? photo) => emit(
+    state.copyWith(draft: state.draft.copyWith(spinePhoto: () => photo)),
+  );
+
   Future<void> save() async {
     if (state.saveStatus == SaveStatus.saving) return;
     final draft = state.draft;
@@ -346,6 +369,9 @@ class AddBookCubit extends Cubit<AddBookState> {
           isbn: draft.isbn,
           googleBooksId: draft.googleBooksId,
           categories: draft.categories,
+          dimensions: draft.dimensions,
+          sizeClass: draft.sizeClass,
+          spinePhoto: draft.spinePhoto,
           pricePaid: state.bought ? state.pricePaid : null,
           purchasedAt: state.bought ? state.purchasedAt : null,
         ),
@@ -355,6 +381,7 @@ class AddBookCubit extends Cubit<AddBookState> {
       return;
     }
     _spineColors.ensureSpineColor(book).ignore();
+    _catalog.measure(book, _books).ignore();
     if (!isClosed) _done(book, AddBookOutcome.added);
   }
 

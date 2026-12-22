@@ -1,4 +1,5 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
 import 'package:book_shelved/core/data/covers/cover_cache.dart';
@@ -16,6 +17,7 @@ import 'package:book_shelved/features/add_book/widgets/purchase_fields.dart';
 import 'package:book_shelved/features/add_book/widgets/save_button.dart';
 import 'package:book_shelved/features/add_book/widgets/search_step.dart';
 import 'package:book_shelved/features/book_detail/widgets/bought_sheet.dart';
+import 'package:book_shelved/features/spine_photo/widgets/size_chips.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -746,6 +748,50 @@ void main() {
 
       expect(find.byType(DuplicateSheet), findsOneWidget);
       expect(find.text("Couldn't save the book. Try again."), findsOneWidget);
+    });
+  });
+
+  group('size', () {
+    Future<void> confirm(WidgetTester tester, {CatalogBook? volume}) async {
+      when(() => deps.catalog.search('dune')).thenAnswer((_) async => [_dune]);
+      when(() => deps.catalog.volume(any())).thenAnswer((_) async => volume);
+      await openSheet(tester);
+      await search(tester, 'dune');
+      await tester.tap(find.text('Dune'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is guessed from the pages and can be corrected', (
+      tester,
+    ) async {
+      await confirm(tester);
+      expect(find.text('Size · guessed from 412 pages'), findsOneWidget);
+
+      final b5 = find.byKey(SizeChips.chipKey(SizeClass.b5));
+      await tester.ensureVisible(b5);
+      await tester.tap(b5);
+      await tester.pumpAndSettle();
+      expect(find.text('Size'), findsOneWidget);
+      await save(tester);
+
+      expect(deps.savedBook.sizeClass, SizeClass.b5);
+    });
+
+    testWidgets('needs no chips when Google Books knows it', (tester) async {
+      await confirm(
+        tester,
+        volume: const CatalogBook(
+          googleBooksId: 'gb-dune',
+          title: 'Dune',
+          dimensions: BookDimensions(heightMm: 240, thicknessMm: 30),
+        ),
+      );
+
+      expect(
+        find.text('24 cm tall · 3 cm thick · From Google Books'),
+        findsOneWidget,
+      );
+      expect(find.byType(SizeChips), findsNothing);
     });
   });
 }

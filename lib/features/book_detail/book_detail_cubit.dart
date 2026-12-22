@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/features/book_detail/book_detail_state.dart';
@@ -97,6 +98,12 @@ class BookDetailCubit extends Cubit<BookDetailState> {
     if (state.book?.pileId == pileId) return Future.value();
     return _save((id) => _books.moveToPile(id, pileId));
   }
+
+  Future<void> changeSize(SizeClass? sizeClass) =>
+      _save((id) => _books.setSizeClass(id, sizeClass));
+
+  Future<void> changeSpinePhoto(String? photo) =>
+      _save((id) => _books.setSpinePhoto(id, photo));
 
   void problemShown() {
     if (state.problem == null) return;

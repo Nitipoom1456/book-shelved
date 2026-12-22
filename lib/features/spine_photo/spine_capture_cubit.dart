@@ -79,6 +79,8 @@ class SpineCaptureCubit extends Cubit<SpineCaptureState> {
   final SpinePhotoStore _store;
   bool _paused = false;
 
+  Widget preview(BuildContext context) => _camera.preview(context);
+
   Future<void> open({bool failed = false}) async {
     emit(SpineCaptureState(failed: failed));
     try {

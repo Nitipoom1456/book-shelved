@@ -20,6 +20,7 @@ import 'package:book_shelved/features/book_detail/widgets/finish_sheet.dart';
 import 'package:book_shelved/features/book_detail/widgets/gong_cover.dart';
 import 'package:book_shelved/features/book_detail/widgets/pile_row.dart';
 import 'package:book_shelved/features/book_detail/widgets/review_section.dart';
+import 'package:book_shelved/features/book_detail/widgets/size_card.dart';
 import 'package:book_shelved/features/book_detail/widgets/staggered_entrance.dart';
 import 'package:book_shelved/features/buy_online/store_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -201,6 +202,7 @@ class _DetailState extends State<_Detail> {
             if (book.status == BookStatus.wish) BuyOnlineSection(book: book),
             if (book.status == BookStatus.finished)
               ReviewSection(book: book, rise: _struck),
+            SizeCard(book: book),
           ],
         ),
       ],

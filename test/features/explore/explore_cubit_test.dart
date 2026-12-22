@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
 import 'package:book_shelved/core/data/explore/explore_genre.dart';
@@ -414,5 +415,25 @@ void main() {
 
       expect(await cubit.details(_book(1)), _book(1));
     });
+  });
+
+  test('a book that was swiped in gets its real size', () async {
+    const measured = BookDimensions(heightMm: 210);
+    when(() => dependencies.books.setDimensions(any(), measured))
+        .thenAnswer((_) async => storedBook(const NewBook(title: 'sized')));
+    when(() => dependencies.catalog.volume(any())).thenAnswer(
+      (_) async => const CatalogBook(
+        googleBooksId: 'sized',
+        title: 'sized',
+        dimensions: measured,
+      ),
+    );
+    final cubit = build();
+    await cubit.start();
+    cubit.swipe(SwipeDirection.want);
+    await settle();
+
+    verify(() => dependencies.books.setDimensions(any(), measured)).called(1);
+    await cubit.close();
   });
 }

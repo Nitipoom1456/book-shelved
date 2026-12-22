@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
@@ -583,4 +584,27 @@ void main() {
       },
     );
   });
+
+  blocTest<BookDetailCubit, BookDetailState>(
+    'the size and the spine photo are saved on the book',
+    setUp: () {
+      when(() => books.setSizeClass('dune', any()))
+          .thenAnswer((_) async => _book());
+      when(() => books.setSpinePhoto('dune', any()))
+          .thenAnswer((_) async => _book());
+    },
+    build: () => build(initial: _book()),
+    act: (cubit) async {
+      await cubit.changeSize(SizeClass.pocket);
+      await cubit.changeSize(null);
+      await cubit.changeSpinePhoto('spine.png');
+      await cubit.changeSpinePhoto(null);
+    },
+    verify: (_) => verifyInOrder([
+      () => books.setSizeClass('dune', SizeClass.pocket),
+      () => books.setSizeClass('dune', null),
+      () => books.setSpinePhoto('dune', 'spine.png'),
+      () => books.setSpinePhoto('dune', null),
+    ]),
+  );
 }

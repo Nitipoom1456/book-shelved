@@ -55,12 +55,12 @@ class SpinePhotoScope extends InheritedNotifier<SpinePhotos> {
     : super(notifier: photos);
 
   static ui.Image? of(BuildContext context, Book book) =>
-      switch (book.spinePhoto) {
-        final name? =>
-          context
-              .dependOnInheritedWidgetOfExactType<SpinePhotoScope>()
-              ?.notifier
-              ?.imageOf(name),
-        null => null,
-      };
+      named(context, book.spinePhoto);
+
+  static ui.Image? named(BuildContext context, String? photo) => photo == null
+      ? null
+      : context
+            .dependOnInheritedWidgetOfExactType<SpinePhotoScope>()
+            ?.notifier
+            ?.imageOf(photo);
 }
