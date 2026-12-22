@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:book_shelved/core/motion/shake.dart';
 import 'package:book_shelved/core/motion/tilt.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
@@ -14,37 +15,48 @@ class SettingsState extends Equatable {
     required this.soundOn,
     this.notifications = const NotificationSettings(),
     this.tiltOn = true,
+    this.shakeSmashOn = true,
     this.storeRegion = StoreRegion.global,
   });
 
   final bool soundOn;
   final NotificationSettings notifications;
   final bool tiltOn;
+  final bool shakeSmashOn;
   final StoreRegion storeRegion;
 
   SettingsState copyWith({
     bool? soundOn,
     NotificationSettings? notifications,
     bool? tiltOn,
+    bool? shakeSmashOn,
     StoreRegion? storeRegion,
   }) => SettingsState(
     soundOn: soundOn ?? this.soundOn,
     notifications: notifications ?? this.notifications,
     tiltOn: tiltOn ?? this.tiltOn,
+    shakeSmashOn: shakeSmashOn ?? this.shakeSmashOn,
     storeRegion: storeRegion ?? this.storeRegion,
   );
 
   @override
-  List<Object?> get props => [soundOn, notifications, tiltOn, storeRegion];
+  List<Object?> get props => [
+    soundOn,
+    notifications,
+    tiltOn,
+    shakeSmashOn,
+    storeRegion,
+  ];
 }
 
 class SettingsCubit extends Cubit<SettingsState> {
-  new(this._gong, this._notifications, this._tilt, this._stores)
+  new(this._gong, this._notifications, this._tilt, this._shake, this._stores)
     : super(
         SettingsState(
           soundOn: _gong.soundOn,
           notifications: _notifications.settings,
           tiltOn: _tilt.tiltOn,
+          shakeSmashOn: _shake.smashOn,
           storeRegion: _stores.region,
         ),
       ) {
@@ -61,6 +73,10 @@ class SettingsCubit extends Cubit<SettingsState> {
           .watchTiltOn()
           .skip(1)
           .listen((on) => emit(state.copyWith(tiltOn: on))),
+      _shake
+          .watchSmashOn()
+          .skip(1)
+          .listen((on) => emit(state.copyWith(shakeSmashOn: on))),
       _stores
           .watchRegion()
           .skip(1)
@@ -71,6 +87,7 @@ class SettingsCubit extends Cubit<SettingsState> {
   final Gong _gong;
   final Notifications _notifications;
   final Tilt _tilt;
+  final Shake _shake;
   final Bookstores _stores;
   late final List<StreamSubscription<Object?>> _subscriptions;
 
@@ -79,6 +96,8 @@ class SettingsCubit extends Cubit<SettingsState> {
   Future<void> hearGong() => _gong.play();
 
   Future<void> setTiltOn({required bool on}) => _tilt.setTiltOn(on: on);
+
+  Future<void> setShakeSmashOn({required bool on}) => _shake.setSmashOn(on: on);
 
   Future<void> setStoreRegion(StoreRegion region) => _stores.setRegion(region);
 

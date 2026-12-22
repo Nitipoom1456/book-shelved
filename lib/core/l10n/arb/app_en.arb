@@ -541,6 +541,14 @@
   "@settingsTiltTurnReduced": {
     "description": "Caption under the tilt switch when the system Reduce motion setting is on; the switch is disabled."
   },
+  "settingsShakeSmash": "Shake to smash",
+  "@settingsShakeSmash": {
+    "description": "Settings switch: a hard shake of the phone smashes the pile, like the Smash button."
+  },
+  "settingsShakeSmashHint": "A hard shake smashes the pile. A light shake only wobbles it.",
+  "@settingsShakeSmashHint": {
+    "description": "Caption under the Shake to smash switch."
+  },
   "settingsGongSound": "Ring the gong when you finish",
   "@settingsGongSound": {
     "description": "Settings switch: play the gong sound when a book is marked finished."

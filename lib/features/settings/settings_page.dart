@@ -28,6 +28,7 @@ class SettingsPage extends StatelessWidget {
         context.read(),
         context.read(),
         context.read(),
+        context.read(),
       ),
       child: const _SettingsView(),
     );
@@ -244,17 +245,36 @@ class _Motion extends StatelessWidget {
     final l10n = context.l10n;
     final cubit = context.read<SettingsCubit>();
     final tiltOn = context.select<SettingsCubit, bool>((c) => c.state.tiltOn);
+    final smashOn = context.select<SettingsCubit, bool>(
+      (c) => c.state.shakeSmashOn,
+    );
     final reduced = AppMotion.reduceMotion(context);
     return GlassSurface(
       child: Material(
         type: MaterialType.transparency,
-        child: SwitchListTile.adaptive(
-          value: tiltOn && !reduced,
-          onChanged: reduced ? null : (on) => cubit.setTiltOn(on: on),
-          title: Text(l10n.settingsTiltTurn),
-          subtitle: Text(
-            reduced ? l10n.settingsTiltTurnReduced : l10n.settingsTiltTurnHint,
-          ),
+        child: Column(
+          children: [
+            SwitchListTile.adaptive(
+              value: tiltOn && !reduced,
+              onChanged: reduced ? null : (on) => cubit.setTiltOn(on: on),
+              title: Text(l10n.settingsTiltTurn),
+              subtitle: Text(
+                reduced
+                    ? l10n.settingsTiltTurnReduced
+                    : l10n.settingsTiltTurnHint,
+              ),
+            ),
+            SwitchListTile.adaptive(
+              value: smashOn && !reduced,
+              onChanged: reduced ? null : (on) => cubit.setShakeSmashOn(on: on),
+              title: Text(l10n.settingsShakeSmash),
+              subtitle: Text(
+                reduced
+                    ? l10n.settingsTiltTurnReduced
+                    : l10n.settingsShakeSmashHint,
+              ),
+            ),
+          ],
         ),
       ),
     );

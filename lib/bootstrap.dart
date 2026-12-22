@@ -19,7 +19,9 @@ import 'package:book_shelved/core/design_system/glass/auto_glass_quality.dart';
 import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
+import 'package:book_shelved/core/motion/sensor_shake.dart';
 import 'package:book_shelved/core/motion/sensor_tilt.dart';
+import 'package:book_shelved/core/motion/shake.dart';
 import 'package:book_shelved/core/motion/tilt.dart';
 import 'package:book_shelved/core/notifications/anniversary_reminders.dart';
 import 'package:book_shelved/core/notifications/notification_scheduler.dart';
@@ -61,6 +63,7 @@ Future<void> bootstrap({
   final gong = await AudioGong.load();
   final themes = await PrefsThemeStore.load();
   final tilt = await SensorTilt.load();
+  final shake = await SensorShake.load();
   final stores = await LauncherBookstores.load();
   late final NotificationScheduler notifications;
   notifications = NotificationScheduler(
@@ -102,6 +105,7 @@ Future<void> bootstrap({
         RepositoryProvider<Gong>.value(value: gong),
         RepositoryProvider<ThemeStore>.value(value: themes),
         RepositoryProvider<Tilt>.value(value: tilt),
+        RepositoryProvider<Shake>.value(value: shake),
         RepositoryProvider<Bookstores>.value(value: stores),
         RepositoryProvider<Notifications>.value(value: notifications),
         RepositoryProvider<WrappedSeason>.value(value: const WrappedSeason()),
