@@ -7,6 +7,7 @@ import 'package:book_shelved/core/sync/sync_service.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
+import 'package:book_shelved/features/pile/widgets/pull_to_sync.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,9 +54,9 @@ void main() {
     }
   }
 
-  Future<void> pull(WidgetTester tester) async {
+  Future<void> pull(WidgetTester tester, {Finder? on}) async {
     await tester.fling(
-      find.byKey(PileView.scrollKey),
+      on ?? find.byKey(PileView.scrollKey),
       const Offset(0, 450),
       900,
     );
@@ -89,6 +90,25 @@ void main() {
       },
     );
   }
+
+  testWidgets('an empty pile keeps its place and can be pulled', (
+    tester,
+  ) async {
+    deps.sync.status = SyncStatus.synced;
+    await show(tester, pile: 0);
+    final message = find.ancestor(
+      of: find.text('Zero books waiting. Impressive.'),
+      matching: find.byType(Column),
+    );
+    final area = tester.getRect(find.byType(PullToSync));
+    expect(
+      tester.getCenter(message.first),
+      offsetMoreOrLessEquals(area.center),
+    );
+
+    await pull(tester, on: find.byType(PullToSync));
+    expect(deps.sync.asked, 1);
+  });
 
   testWidgets('pulling without a connection says so', (tester) async {
     deps.sync

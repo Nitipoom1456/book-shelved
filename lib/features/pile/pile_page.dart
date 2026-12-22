@@ -1134,7 +1134,7 @@ class _Message extends StatelessWidget {
     final colors = AppColors.of(context);
     final typography = AppTypography.of(context);
     final spacing = AppSpacing.of(context);
-    return SplashChrome(
+    final message = SplashChrome(
       child: Center(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: spacing.xxl),
@@ -1161,6 +1161,11 @@ class _Message extends StatelessWidget {
           ),
         ),
       ),
+    );
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      clipBehavior: Clip.none,
+      slivers: [SliverFillRemaining(hasScrollBody: false, child: message)],
     );
   }
 }
