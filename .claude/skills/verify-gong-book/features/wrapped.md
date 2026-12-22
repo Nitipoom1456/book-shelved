@@ -17,7 +17,7 @@ A story of the reading year (YEY-24): slides with progress bars, a big number on
 
 ## Driving it with drive.sh
 
-The demo seed adds every book on the day it runs, and finishes or gives up four of them that day, so 2026 has every slide. The emulator takes the host's date: outside December build with `FORCE_WRAPPED` (`flutter build apk --debug --dart-define=FORCE_WRAPPED=true` plus the dev config) and launch with `VERIFY_SKIP_BUILD=1`.
+The demo seed adds every book on the day it runs, and finishes or gives up four of them that day, so 2026 has every slide. The emulator takes the host's date: outside December build with `flutter build apk --debug --dart-define-from-file=config/dev.json --dart-define=FORCE_WRAPPED=true` and launch with `VERIFY_SKIP_BUILD=1` (not tried yet: the first run was in December).
 
 - **Hold the slides still.** Each drive command takes about as long as a slide (6 s), so the story moves on between commands. On this throwaway instance only, turn on reduce motion first: `adb -s emulator-5580 shell settings put global animator_duration_scale 0` (also `transition_animation_scale` and `window_animation_scale`). Slides then wait for a tap, which also proves the reduce-motion path. The instance is read-only, so nothing is kept.
 - **Open.** `$D tap '^Wrapped 2026$'`, `$D wait 'Still in the pile'`, `$D shot story-1`.

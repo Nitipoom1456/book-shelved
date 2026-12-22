@@ -234,6 +234,29 @@ class _WrappedPlayerState extends State<WrappedPlayer>
             ),
           ),
         ),
+        Positioned.fill(
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  label: l10n.wrappedPrevious,
+                  onTap: () => _go(_index - 1),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              Expanded(
+                flex: 2,
+                child: Semantics(
+                  button: true,
+                  label: l10n.wrappedNext,
+                  onTap: () => _go(_index + 1),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ],
+          ),
+        ),
         SafeArea(
           child: Padding(
             padding: EdgeInsets.only(top: spacing.xs),
@@ -298,29 +321,6 @@ class _WrappedPlayerState extends State<WrappedPlayer>
                 ),
               ],
             ),
-          ),
-        ),
-        Positioned.fill(
-          child: Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  label: l10n.wrappedPrevious,
-                  onTap: () => _go(_index - 1),
-                  child: const SizedBox.expand(),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Semantics(
-                  button: true,
-                  label: l10n.wrappedNext,
-                  onTap: () => _go(_index + 1),
-                  child: const SizedBox.expand(),
-                ),
-              ),
-            ],
           ),
         ),
       ],
