@@ -234,7 +234,13 @@ class ExploreCubit extends Cubit<ExploreState> {
       emit(state.copyWith(stage: ExploreStage.ready, cards: saved));
     }
     final matched = saved.where((card) => card.reason is! FavouriteReason);
-    if (matched.length < ExploreDealer.offlineCards) await _refill();
+    final speaksThai = saved.any(
+      (card) => card.book.language == ExploreRecommender.thai,
+    );
+    final enough =
+        matched.length >= ExploreDealer.offlineCards &&
+        (speaksThai || !_preferThai);
+    if (!enough) await _refill();
   }
 
   Future<void> _refill() async {

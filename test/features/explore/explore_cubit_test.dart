@@ -7,6 +7,7 @@ import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/features/add_book/add_book_state.dart';
+import 'package:book_shelved/features/explore/explore_card.dart';
 import 'package:book_shelved/features/explore/explore_cubit.dart';
 import 'package:book_shelved/features/explore/explore_dealer.dart';
 import 'package:fake_async/fake_async.dart';
@@ -62,7 +63,8 @@ void main() {
     );
   });
 
-  ExploreCubit build() => ExploreCubit(
+  ExploreCubit build({bool preferThai = false}) => ExploreCubit(
+    preferThai: preferThai,
     books: dependencies.books,
     piles: dependencies.piles,
     explore: dependencies.explore,
@@ -82,8 +84,8 @@ void main() {
     ),
   ).thenAnswer((_) async => _owned);
 
-  Future<ExploreCubit> opened() async {
-    final cubit = build();
+  Future<ExploreCubit> opened({bool preferThai = false}) async {
+    final cubit = build(preferThai: preferThai);
     addTearDown(cubit.close);
     await cubit.start();
     return cubit;
@@ -140,6 +142,33 @@ void main() {
 
       expect(second.state.stage, ExploreStage.ready);
       verifyNever(() => dependencies.catalog.browse(any()));
+    });
+
+    test('switching to Thai looks for Thai books past a full deck', () async {
+      final english = await opened();
+      await english.close();
+      clearInteractions(dependencies.catalog);
+
+      final thai = await opened(preferThai: true);
+
+      verify(
+        () => dependencies.catalog.browse(
+          any(that: predicate<BrowseQuery>((query) => query.language == 'th')),
+        ),
+      ).called(greaterThan(0));
+      expect(
+        thai.state.cards.map((card) => card.book.language),
+        contains('th'),
+      );
+
+      await thai.close();
+      final again = await opened();
+      expect(
+        again.state.cards
+            .where((card) => card.reason is! FavouriteReason)
+            .map((card) => card.book.language),
+        isNot(contains('th')),
+      );
     });
   });
 
