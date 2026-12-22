@@ -27,4 +27,12 @@ abstract final class AppSizes {
   static const pileKindMark = 6.0;
   static const monthlyBar = 12.0;
   static const storeMark = 40.0;
+  static const wrappedProgress = 3.0;
+  static const wrappedShareButton = 52.0;
+  static const wrappedShareWidth = 360.0;
+  static const wrappedShareHeight = 640.0;
+  static const wrappedSharePixelRatio = 3.0;
+  static const wrappedCover = 150.0;
+  static const wrappedSpineLength = 200.0;
+  static const wrappedHeightChart = 250.0;
 }
