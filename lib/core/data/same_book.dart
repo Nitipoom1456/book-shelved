@@ -2,10 +2,14 @@ import 'package:book_shelved/core/data/book.dart';
 
 abstract final class SameBook {
   static final _noise = RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true);
+  static final _splitSaraAm = RegExp('\u0E4D([\u0E48-\u0E4B]?)\u0E32');
+  static const _saraAm = '\u0E33';
 
   static String normalize(String text) {
     final lower = text.trim().toLowerCase();
-    final bare = lower.replaceAll(_noise, '');
+    final bare = lower
+        .replaceAll(_noise, '')
+        .replaceAllMapped(_splitSaraAm, (match) => '${match[1]}$_saraAm');
     return bare.isEmpty ? lower : bare;
   }
 
