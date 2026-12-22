@@ -418,6 +418,27 @@ Wrapped (YEY-24) plays one slide at a time, like a story. Each slide starts with
 
 In code: `WrappedPlayer`, `WrappedEntrance`, `WrappedSlideBody` and `AppMotion.wrapped*`.
 
+### 21. Shaking the phone: a light shake wobbles, a hard shake smashes
+
+Shake the phone and the pile answers (YEY-30): a light shake wobbles it, a hard shake smashes it as the Smash button does (moment 8).
+
+| Property | Value |
+| -- | -- |
+| Sensor | the user accelerometer (gravity already removed), read at the game rate through `sensors_plus`. The detector works on the magnitude of the three axes. |
+| Pulse | one rise of the magnitude above `shakeLightAcceleration` = 8 m/s² until it falls back below, keeping its peak. Only the pulses of the last `shakeWindow` = 800 ms count. |
+| Light shake | `shakeLightPulses` = 2 pulses in the window. Strength = `clamp(peak / shakeHardAcceleration, 0, 1)`, so 8 m/s² gives 0.4. Light shakes fire at most every `shakeLightGap` = 300 ms while the shaking goes on. |
+| Wobble | a `springWobble` impulse of `strength × shakeWobbleImpulse` (14 /s) on the pile sway from the bottom row, toward the side the bottom book leans, like a hard landing on the floor (moment 17) without the squash or a haptic: the phone in your hand is the feedback. |
+| Hard shake | `shakeHardPulses` = 4 pulses that each peak above `shakeHardAcceleration` = 20 m/s² in the window. With Shake to smash on it smashes the current pile; with it off, or when the pile can't be smashed, it wobbles at strength 1. |
+| Cooldown | after a hard shake nothing fires for `shakeCooldown` = 2 s, so one shake never smashes twice. |
+| Not a shake | walking (under 5 m/s²), a car's bumps and potholes (one or two pulses) and a jog's heel strikes (pulses about 360 ms apart, so 4 never fit in the window) at most wobble the pile. |
+| Reduce motion | nothing: the sensor is not read. |
+| Setting | Settings › Motion › Shake to smash, on by default. It switches only the smash; the wobble stays. Off and locked under reduce motion. |
+| Sensor | read only while it can show: reduce motion is off, the app is in the foreground, no other page covers the pile, and a normal pile is on screen (not smashed, not being re-arranged). Landscape counts: unlike the tilt, a shake has no axis. |
+
+The thresholds are first guesses from synthetic traces and still need tuning on a real iPhone and a real Android phone, and a walk with the phone in hand.
+
+In code: `ShakeDetector`, `PileShake` and `PileShakeScope` (`lib/features/pile/pile_shake.dart`), `Shake` and `SensorShake` (`lib/core/motion/`), `AppMotion.shake*`.
+
 ## Checking motion in code
 
 - Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.

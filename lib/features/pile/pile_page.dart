@@ -23,6 +23,7 @@ import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/core/motion/shake.dart';
 import 'package:book_shelved/core/motion/tilt.dart';
 import 'package:book_shelved/features/desk/desk_cubit.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
@@ -30,6 +31,7 @@ import 'package:book_shelved/features/pile/drag/drag_layer.dart';
 import 'package:book_shelved/features/pile/flight/pile_flight.dart';
 import 'package:book_shelved/features/pile/flight/pile_flight_layer.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
+import 'package:book_shelved/features/pile/pile_shake.dart';
 import 'package:book_shelved/features/pile/pile_swipe.dart';
 import 'package:book_shelved/features/pile/pile_turn.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_view.dart';
@@ -86,15 +88,20 @@ class _PileScreenState extends State<_PileScreen>
   late final PileTurn _turn = PileTurn(
     vsync: this,
     onViewers: () => WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _syncTilt();
+      if (mounted) _syncSensors();
     }),
   );
   late final Tilt _tilt = context.read<Tilt>();
   final _tiltFilter = TiltFilter();
   StreamSubscription<TiltSample>? _tiltSamples;
   StreamSubscription<bool>? _tiltSetting;
+  late final Shake _shake = context.read<Shake>();
+  final _shakeDetector = ShakeDetector();
+  final _pileShake = PileShake();
+  StreamSubscription<ShakeSample>? _shakeSamples;
   AppLifecycleListener? _lifecycle;
   bool _tiltAllowed = false;
+  bool _shakeAllowed = false;
   late final AnimationController _unzoom = AnimationController(
     vsync: this,
     duration: AppMotion.standard,
@@ -114,7 +121,7 @@ class _PileScreenState extends State<_PileScreen>
   void initState() {
     super.initState();
     _drag.hidden.addListener(_toggleLayer);
-    _lifecycle = AppLifecycleListener(onStateChange: (_) => _syncTilt());
+    _lifecycle = AppLifecycleListener(onStateChange: (_) => _syncSensors());
     _tiltSetting = _tilt.watchTiltOn().listen((_) => _syncTilt());
     final splash = SplashScope.maybeOf(context);
     if (splash != null && splash.state != SplashStage.done) {
@@ -126,17 +133,48 @@ class _PileScreenState extends State<_PileScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _tiltAllowed =
+    _shakeAllowed =
         !AppMotion.reduceMotion(context) &&
-        MediaQuery.orientationOf(context) == Orientation.portrait &&
         (ModalRoute.of(context)?.isCurrent ?? true);
-    _syncTilt();
+    _tiltAllowed =
+        _shakeAllowed &&
+        MediaQuery.orientationOf(context) == Orientation.portrait;
+    _syncSensors();
   }
 
   bool get _resumed => switch (WidgetsBinding.instance.lifecycleState) {
     null || AppLifecycleState.resumed => true,
     _ => false,
   };
+
+  void _syncSensors() {
+    _syncTilt();
+    _syncShake();
+  }
+
+  void _syncShake() {
+    final on = _shakeAllowed && _resumed && _turn.watched;
+    final samples = _shakeSamples;
+    if (on && samples == null) {
+      _shakeDetector.reset();
+      _shakeSamples = _shake.samples().listen(_shook, onError: (Object _) {});
+    } else if (!on && samples != null) {
+      samples.cancel().ignore();
+      _shakeSamples = null;
+    }
+  }
+
+  void _shook(ShakeSample sample) {
+    final shake = _shakeDetector.add(sample);
+    if (shake == null) return;
+    if (shake.hard && _shake.smashOn && _smashCurrent()) return;
+    _pileShake.wobble(shake.strength);
+  }
+
+  bool _smashCurrent() {
+    final id = context.read<PilesCubit>().state.current?.id;
+    return _panes[id]?.currentState?.smash() ?? false;
+  }
 
   void _syncTilt() {
     final on = _tiltAllowed && _tilt.tiltOn && _resumed && _turn.watched;
@@ -284,6 +322,8 @@ class _PileScreenState extends State<_PileScreen>
     _lifecycle?.dispose();
     _tiltSamples?.cancel().ignore();
     _tiltSetting?.cancel().ignore();
+    _shakeSamples?.cancel().ignore();
+    _pileShake.dispose();
     _turn.dispose();
     _zoom.dispose();
     _reveal?.dispose();
@@ -465,28 +505,31 @@ class _PileScreenState extends State<_PileScreen>
           swipe: _swipe,
           child: PileTurnScope(
             turn: _turn,
-            child: PileZoomScope(
-              zoom: _zoom,
-              child: ThemeClock(
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: ThemeBackdrop(
-                        safeTop: MediaQuery.paddingOf(context).top,
-                        floorInset: PileAddButton.floorInset(context),
-                      ),
-                    ),
-                    if (reveal == null)
-                      scaffold(Colors.transparent)
-                    else
-                      ListenableBuilder(
-                        listenable: reveal,
-                        builder: (context, _) => scaffold(
-                          AppColors.of(context).brandCi
-                              .withValues(alpha: 1 - reveal.background),
+            child: PileShakeScope(
+              shake: _pileShake,
+              child: PileZoomScope(
+                zoom: _zoom,
+                child: ThemeClock(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: ThemeBackdrop(
+                          safeTop: MediaQuery.paddingOf(context).top,
+                          floorInset: PileAddButton.floorInset(context),
                         ),
                       ),
-                  ],
+                      if (reveal == null)
+                        scaffold(Colors.transparent)
+                      else
+                        ListenableBuilder(
+                          listenable: reveal,
+                          builder: (context, _) => scaffold(
+                            AppColors.of(context).brandCi
+                                .withValues(alpha: 1 - reveal.background),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -571,6 +614,12 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
     if (_reportedLoaded || state.status == PileStatus.loading) return;
     _reportedLoaded = true;
     widget.onLoaded(widget.pile.id);
+  }
+
+  bool smash() {
+    if (!_cubit.state.canSmash) return false;
+    _cubit.smash();
+    return true;
   }
 
   List<SplashTarget>? splashTargets(RenderBox overlay) {

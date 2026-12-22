@@ -23,6 +23,7 @@ import 'package:book_shelved/features/pile/landing.dart';
 import 'package:book_shelved/features/pile/overflow_layout.dart';
 import 'package:book_shelved/features/pile/pile_floor_physics.dart';
 import 'package:book_shelved/features/pile/pile_layout.dart';
+import 'package:book_shelved/features/pile/pile_shake.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
 import 'package:book_shelved/features/pile/pile_swipe.dart';
 import 'package:book_shelved/features/pile/pile_turn.dart';
@@ -134,6 +135,7 @@ class _PileViewState extends State<PileView>
   ({double scale, PileLayout layout})? _laid;
   PileSwipe? _swipe;
   PileTurn? _turn;
+  PileShake? _shake;
   bool _swaying = false;
 
   @override
@@ -141,6 +143,7 @@ class _PileViewState extends State<PileView>
     super.initState();
     _swipe = PileSwipeScope.maybeOf(context)?..follow(this);
     _turn = PileTurnScope.maybeOf(context);
+    _shake = PileShakeScope.maybeOf(context)?..addListener(_shaken);
     _keepSwipes();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(_prepareLanding);
@@ -758,6 +761,7 @@ class _PileViewState extends State<PileView>
       ?..unfollow(this)
       ..resume(this);
     _turn?.unwatch(this);
+    _shake?.removeListener(_shaken);
     for (final gap in _gaps.values) {
       gap.controller.dispose();
     }
@@ -895,6 +899,23 @@ class _PileViewState extends State<PileView>
   static double _offsetOf(ScrollController scroll, PileLayout layout) =>
       scroll.hasClients ? scroll.offset : layout.restingOffset;
 
+  bool _nudgeBottom(double impulse) {
+    final rows = _rows;
+    if (AppMotion.reduceMotion(context) || widget.rearranging || rows.isEmpty) {
+      return false;
+    }
+    final bottom = rows.length - 1;
+    final side = SpineRestPose.of(rows[bottom].book.id).rotation < 0 ? -1 : 1;
+    _sway.nudge(row: bottom, impulse: side * impulse);
+    return true;
+  }
+
+  void _shaken() {
+    final shake = _shake;
+    if (!mounted || shake == null) return;
+    _nudgeBottom(shake.strength * AppMotion.shakeWobbleImpulse);
+  }
+
   void _hitFloor(double velocity) {
     if (!mounted || velocity < AppMotion.floorShakeMinVelocity) return;
     final strength = (velocity / AppMotion.floorShakeFullVelocity).clamp(
@@ -907,16 +928,7 @@ class _PileViewState extends State<PileView>
       2 => haptics.medium(),
       _ => haptics.heavy(),
     }).ignore();
-    final rows = _rows;
-    if (AppMotion.reduceMotion(context) || widget.rearranging || rows.isEmpty) {
-      return;
-    }
-    final bottom = rows.length - 1;
-    final side = SpineRestPose.of(rows[bottom].book.id).rotation < 0 ? -1 : 1;
-    _sway.nudge(
-      row: bottom,
-      impulse: side * strength * AppMotion.floorShakeImpulse,
-    );
+    if (!_nudgeBottom(strength * AppMotion.floorShakeImpulse)) return;
     _squash.animateWith(
       SpringSimulation(
         AppMotion.springBouncy,

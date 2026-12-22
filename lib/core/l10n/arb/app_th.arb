@@ -104,6 +104,8 @@
   "settingsTiltTurn": "เอียงเครื่องเพื่อหมุนกอง",
   "settingsTiltTurnHint": "กองหนังสือจะหมุนตามเล็กน้อยเมื่อคุณเอียงโทรศัพท์",
   "settingsTiltTurnReduced": "ปิดอยู่ขณะเปิดลดการเคลื่อนไหว",
+  "settingsShakeSmash": "เขย่าเพื่อถล่มกอง",
+  "settingsShakeSmashHint": "เขย่าแรงๆ กองจะถล่ม เขย่าเบาๆ กองแค่โยกไปมา",
   "settingsGongSound": "ตีฆ้องเมื่ออ่านจบ",
   "settingsGongSoundHint": "ดังเมื่อแตะ “อ่านจบแล้ว” และมีเสียงหนังสือล้มเมื่อ “ถล่มกอง” โหมดเงียบของโทรศัพท์จะปิดทั้งสองเสียง",
   "settingsHearGong": "ฟังเสียงฆ้อง",

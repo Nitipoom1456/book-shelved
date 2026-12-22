@@ -111,8 +111,47 @@ void main() {
     final tile = tester.widget<SwitchListTile>(row);
     expect(tile.value, isFalse);
     expect(tile.onChanged, isNull);
-    expect(find.text('Off while Reduce motion is on.'), findsOneWidget);
+    expect(find.text('Off while Reduce motion is on.'), findsNWidgets(2));
     expect(deps.tilt.tiltOn, isTrue);
+  });
+
+  testWidgets('Shake to smash is on by default and can be turned off', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+    final row = find.widgetWithText(SwitchListTile, 'Shake to smash');
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(row).value, isTrue);
+    expect(
+      find.text(
+        'A hard shake smashes the pile. A light shake only wobbles it.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(deps.shake.smashOn, isFalse);
+    expect(tester.widget<SwitchListTile>(row).value, isFalse);
+  });
+
+  testWidgets('Shake to smash is off and locked under Reduce motion', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpSettings(tester);
+    final row = find.widgetWithText(SwitchListTile, 'Shake to smash');
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+
+    final tile = tester.widget<SwitchListTile>(row);
+    expect(tile.value, isFalse);
+    expect(tile.onChanged, isNull);
+    expect(deps.shake.smashOn, isTrue);
   });
 
   testWidgets('the store region picks which stores come first', (tester) async {

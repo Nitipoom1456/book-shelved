@@ -12,6 +12,7 @@ import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/data/watch_value.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
+import 'package:book_shelved/core/motion/shake.dart';
 import 'package:book_shelved/core/motion/tilt.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
@@ -99,6 +100,32 @@ final class FakeTilt extends Tilt {
 
   @override
   Stream<TiltSample> samples() => _samples.stream;
+}
+
+final class FakeShake extends Shake {
+  @override
+  bool smashOn = true;
+
+  int listeners = 0;
+  final _changes = StreamController<bool>.broadcast();
+  late final _samples = StreamController<ShakeSample>.broadcast(
+    onListen: () => listeners++,
+    onCancel: () => listeners--,
+  );
+
+  void send(ShakeSample sample) => _samples.add(sample);
+
+  @override
+  Stream<bool> watchSmashOn() => watchValue(() => smashOn, _changes.stream);
+
+  @override
+  Future<void> setSmashOn({required bool on}) async {
+    smashOn = on;
+    _changes.add(on);
+  }
+
+  @override
+  Stream<ShakeSample> samples() => _samples.stream;
 }
 
 final class FakeBookstores extends Bookstores {
@@ -295,6 +322,7 @@ class AppDependencies {
   final notifications = FakeNotifications();
   final themes = FakeThemeStore();
   final tilt = FakeTilt();
+  final shake = FakeShake();
   final stores = FakeBookstores();
   final share = FakeImageShare();
   WrappedSeason season = WrappedSeason(now: () => DateTime(2026, 11, 20));
@@ -311,6 +339,7 @@ class AppDependencies {
     RepositoryProvider<Notifications>.value(value: notifications),
     RepositoryProvider<ThemeStore>.value(value: themes),
     RepositoryProvider<Tilt>.value(value: tilt),
+    RepositoryProvider<Shake>.value(value: shake),
     RepositoryProvider<Bookstores>.value(value: stores),
     RepositoryProvider<ImageShare>.value(value: share),
     RepositoryProvider<WrappedSeason>.value(value: season),

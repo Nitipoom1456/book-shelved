@@ -129,6 +129,14 @@ abstract final class AppMotion {
   static const pileTiltGain = 1.0;
   static const pileTiltReturn = Duration(seconds: 1);
   static const pileTiltMaxGap = Duration(milliseconds: 100);
+  static const shakeLightAcceleration = 8.0;
+  static const shakeHardAcceleration = 20.0;
+  static const shakeWindow = Duration(milliseconds: 800);
+  static const shakeLightPulses = 2;
+  static const shakeHardPulses = 4;
+  static const shakeLightGap = Duration(milliseconds: 300);
+  static const shakeCooldown = Duration(seconds: 2);
+  static const shakeWobbleImpulse = 14.0;
 
   static const smashMinZoom = 0.4;
   static const smashMaxZoom = 2.0;
