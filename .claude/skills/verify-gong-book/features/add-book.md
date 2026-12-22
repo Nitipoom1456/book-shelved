@@ -8,6 +8,8 @@ The `Pile it on` button opens the Add a book sheet. From there the user searches
 - `add-search`: typing in `Title, author or ISBN` searches Google Books; a result opens the confirm step.
 - `add-scan`: `Scan ISBN` opens the camera barcode scanner.
 - `add-duplicate`: a book that is already in the library opens a sheet instead of being added: `Read it again?` (finished), `You already have this one` (pile or desk), `Bought it already?` (wish), `Give it another try?` (DNF). `Add another copy` adds a second row.
+- `add-size`: the confirm and manual steps show `Size · guessed from N pages` with the chips `Pocket`, `A5`, `B5`, `Large`; a book Google Books has measured shows `… cm tall · … cm thick · From Google Books` instead. Book detail has the same chips in its `SIZE AND SPINE` card.
+- `add-spine`: `Photograph the spine` opens the camera with a tall frame; the result offers `Use this photo`, `Retake` and `Set corners`.
 - `add-title-required`: saving with an empty title shows `Give the book a title.`
 
 ## How to get to it (user POV)
@@ -33,5 +35,5 @@ Preconditions:
 - Gboard's "Try out your stylus" prompt shows up on every fresh launch. While it is up, it blocks taps, which is why the recipe runs `hide-keyboard` before each button. `type` taps the prompt's Cancel and retypes if the text did not land.
 - `adb` cannot type Thai. Use ASCII titles.
 - Search uses the real Google Books API with the key in `config/dev.json`. Without a key or network, it shows `Couldn't reach Google Books.` That is the network, not the change.
-- The emulator has no real camera, so `Scan ISBN` can't be driven. Report it as unreachable.
+- The emulator has no real camera, so `Scan ISBN` can't be driven. Report it as unreachable. The spine camera does open on the emulator's virtual scene: the shutter and the corner editor can be driven, but a real spine's crop can't be judged there.
 - Only the manual path was driven when this map was written: cold, from a fresh launch, with drive.sh only.
