@@ -284,7 +284,7 @@ Who owns a one-finger drag, by where it starts:
 | Where the finger lands | What a drag does |
 | -- | -- |
 | Anywhere, moving sideways first | turns the page (this moment) |
-| Anywhere, moving up or down first | scrolls the pile. The arena picks whichever axis passes the touch slop first |
+| Anywhere, moving up or down first | scrolls the pile. The arena picks whichever axis passes the touch slop first. Pulling down past the top syncs while account sync is on (YEY-41): the platform refresh spinner under the desk, `Haptics.light` as it starts, and a message only when it fails |
 | A spine, held 450 ms first | lifts it to drag to the desk (moment 4), on any pile |
 | A long row on the shelf | keeps its drag: it scrolls the row sideways (moment 22). Swipe above or between the rows to turn the page |
 | A smashed pile | keeps its drags: it pans when zoomed in and nudges the books on release (moment 8). Swipe on the desk or the tab row to turn the page |

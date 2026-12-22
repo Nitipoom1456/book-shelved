@@ -9,7 +9,17 @@ import 'package:drift/drift.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Piles, Books, PileScatter, ExploreSwipes, ExploreStash])
+@DriftDatabase(
+  tables: [
+    Piles,
+    Books,
+    PileScatter,
+    ExploreSwipes,
+    ExploreStash,
+    StatusEvents,
+    SyncState,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   new(super.e);
 
@@ -17,11 +27,12 @@ class AppDatabase extends _$AppDatabase {
   static final String wishPileName = PileKind.wish.defaultPileName;
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   Set<TableInfo<Table, Object?>> get localOnlyTables => {
     pileScatter,
     exploreStash,
+    syncState,
   };
 
   @override
@@ -67,6 +78,26 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.books, schema.books.thicknessMm);
         await m.addColumn(schema.books, schema.books.sizeClass);
         await m.addColumn(schema.books, schema.books.spinePhoto);
+      },
+      from5To6: (m, schema) async {
+        await m.addColumn(schema.piles, schema.piles.updatedAt);
+        await m.addColumn(schema.piles, schema.piles.deletedAt);
+        await m.addColumn(schema.piles, schema.piles.unsent);
+        await m.alterTable(
+          TableMigration(
+            schema.books,
+            newColumns: [
+              schema.books.updatedAt,
+              schema.books.deletedAt,
+              schema.books.unsent,
+              schema.books.spinePhotoKey,
+            ],
+          ),
+        );
+        await m.addColumn(schema.exploreSwipes, schema.exploreSwipes.deletedAt);
+        await m.addColumn(schema.exploreSwipes, schema.exploreSwipes.unsent);
+        await m.createTable(schema.statusEvents);
+        await m.createTable(schema.syncState);
       },
     ),
     beforeOpen: (details) async {

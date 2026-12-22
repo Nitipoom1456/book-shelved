@@ -561,6 +561,25 @@ void main() {
     );
 
     blocTest<PileCubit, PileState>(
+      'a book that a sync takes away in mid-fall is left out of the save',
+      build: build,
+      act: (cubit) async {
+        await ready(cubit, [_book('a'), _book('b')]);
+        cubit
+          ..smash()
+          ..smashFrom(start);
+        pile.add([_book('a')]);
+        await pumpEventQueue();
+        await cubit.scattered([
+          position,
+          const ScatterPosition(bookId: 'b', x: 0, y: 0, angle: 0),
+        ]);
+      },
+      verify: (_) =>
+          verify(() => piles.saveScatter(Pile.defaultId, [position])).called(1),
+    );
+
+    blocTest<PileCubit, PileState>(
       'the saved scatter replaces the fall once it arrives',
       build: build,
       act: (cubit) async {

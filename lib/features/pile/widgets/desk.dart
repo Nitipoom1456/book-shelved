@@ -33,10 +33,9 @@ class Desk extends StatelessWidget {
     final typography = AppTypography.of(context);
     final drag = DeskDragScope.of(context);
     final reduceMotion = AppMotion.reduceMotion(context);
-    final books = context
-        .select<DeskCubit, List<Book>>((cubit) => cubit.state.books)
-        .take(deskCapacity)
-        .toList();
+    final books = context.select<DeskCubit, List<Book>>(
+      (cubit) => cubit.state.books,
+    );
     return ListenableBuilder(
       listenable: Listenable.merge([drag.hover, drag.shake]),
       builder: (context, child) {
@@ -122,6 +121,23 @@ class Desk extends StatelessWidget {
                   ),
               ],
             ),
+            for (
+              var first = deskCapacity;
+              first < books.length;
+              first += deskCapacity
+            )
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: spacing.md,
+                children: [
+                  for (var slot = 0; slot < deskCapacity; slot++)
+                    Expanded(
+                      child: first + slot < books.length
+                          ? _DeskBook(book: books[first + slot])
+                          : const SizedBox.shrink(),
+                    ),
+                ],
+              ),
             if (books.isEmpty)
               Text(
                 l10n.pileDeskEmpty,

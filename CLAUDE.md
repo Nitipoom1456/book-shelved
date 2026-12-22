@@ -49,7 +49,7 @@ Prefer the ticket, then this file, then the repo docs, then the Design System an
 - **Allowed transitions:** wish→dong ("Bought it", `markBought`), dong→reading, reading→finished, reading→dnf, reading→dong, dnf→dong (back to its pile) dnf→reading ("Keep reading", under the desk limit) and finished→dong ("Read again", `readAgain` only: the same book goes back to the default dong pile and the finished read is kept in `Book.pastReads`). Everything else throws. A `wish` book never goes to the desk. A wish can also be deleted (`deleteWish`), and a book that was only just added and never started can be taken back (`undoAdd`, Explore's undo).
 - **Desk:** at most 3 books with status `reading`.
 - **Piles:** kind `dong` or `wish`, same UI and gestures for both. A dong pile stacks `dong` books, a wish pile stacks `wish` books. A book belongs to exactly one pile; each kind has a default pile that can't be deleted ("Main", "Wishlist").
-- **Pile order:** `default` mode = **dong age**: since `purchasedAt`, or `addedAt` when there is none; a re-read counts from the day it came back (`Book.dongSince`). The longest-dong book is at the bottom; on the same date the later-added book is higher, and a new book falls into its own slot. `custom` mode (after Shuffle / Re-arrange) = per-book `sortOrder`, and a new book lands on top. After Smash the pile is **scattered**; the positions are saved on the device (never synced, `AppDatabase.localOnlyTables`, which also holds Explore's saved cards; `explore_swipes` will sync in M5) until Default / Shuffle / Re-arrange. Camera starts at the top.
+- **Pile order:** `default` mode = **dong age**: since `purchasedAt`, or `addedAt` when there is none; a re-read counts from the day it came back (`Book.dongSince`). The longest-dong book is at the bottom; on the same date the later-added book is higher, and a new book falls into its own slot. `custom` mode (after Shuffle / Re-arrange) = per-book `sortOrder`, and a new book lands on top. After Smash the pile is **scattered**; the positions are saved on the device (never synced, `AppDatabase.localOnlyTables`, which also holds Explore's saved cards and the sync cursors) until Default / Shuffle / Re-arrange. Camera starts at the top.
 - **Aging:** pile spines look older the longer they wait (dust, faded cover, yellowed pages; numbers in `docs/design-tokens.md` › Spine). Desk books and the detail page show a clean cover.
 - **Press timeline on a spine:** tap = open detail; hold ~150 ms = jiggle; hold ~450 ms = lift to drag.
 - **Free vs paid:** never hardcode limits. Ask `EntitlementService` (YEY-32). Free = local only, 1 dong + 1 wish pile, 50 / 30 books per pile, preset themes, seasonal themes in season. Paid = one-time **lifetime** purchase. Never block adding a book: over the cap it rolls onto the floor.
@@ -61,6 +61,7 @@ Prefer the ticket, then this file, then the repo docs, then the Design System an
 - **Finished shelf:** the last page of the pile swipe. One wooden row per year finished, newest on top; DNF books lie at the end of their year's row. No free-tier limit.
 - **Notifications are local** (YEY-68): scheduled on the device, asked for at first launch, with per-type settings, caps and quiet hours. Server push is paid and comes later (YEY-74).
 - **Accounts** (YEY-40): Sign in with Apple and Google, no passwords. Only paid features need one, so the paywall is the only place that offers sign-in, and Settings shows Account only while signed in. Deleting the account erases it on the server and never touches the local library. Only a 401 from `/v1/auth/refresh` signs a person out: a rate limit, a server error or no connection keeps the session. The refresh token is in secure storage, the access token only in memory. Without `API_BASE_URL` the app has no accounts at all (README › Accounts).
+- **Sync** (YEY-41): Lifetime and signed in only (`EntitlementService.canSync`). The device's database stays the app's only source; `ApiSyncService` runs beside it. Per row, the later `updatedAt` wins. Every write to `books` or `piles` goes through `LocalEdits.edit` (or `derive` for values the app works out itself, such as the spine color, which must never beat a real edit); a write that skips them is never sent. Deleting is `deletedAt`, never a `DELETE`, and every read filters it (`PileQueries`). A book whose pile is missing or deleted lies in the default pile of its kind. A cover photo or spine photo is a file name on one device: it never syncs (photos are YEY-43). Two phones can put more than 3 books on the desk; the desk then grows a row and takes no more. Sync runs at start, on resume, 3 s after an edit, on pulling the pile down and from Settings › Account, the only place that shows its status. A row the server refuses is kept, skipped and reported as a failure.
 - **Language:** TH/EN, EN default. Thai titles must render correctly everywhere.
  
 ## Architecture
@@ -70,6 +71,7 @@ lib/
   core/
     api/             # ApiProblem, ApiClient + models generated from the server's contract
     auth/            # AuthRepository: accounts, sessions, tokens
+    sync/            # SyncService: pushes and pulls the Drift tables, row by row
     data/            # repository interfaces + Drift implementation + Google Books client
     design_system/   # tokens (ThemeExtension), AppMotion, GlassSurface, platform/ helpers
     routing/         # go_router config
@@ -112,7 +114,7 @@ Which gesture wins where (YEY-83). The motion behind each one is in `docs/motion
 - **Tilting the phone:** turns the pile a little (YEY-82), off under reduce motion or in Settings › Motion. The sensor runs only while a normal pile is on screen, in portrait, with the app in front.
 - **Shaking the phone:** a light shake wobbles the pile, a hard shake smashes it (YEY-30, motion-spec moment 21). Settings › Motion › Shake to smash turns off only the smash. Nothing under reduce motion. The sensor runs only while a normal pile is on screen with the app in front, in either orientation.
 - **Long-press (450 ms) before moving:** lift a book to the desk. Moving first makes it a swipe.
-- **Vertical drag:** scroll the pile. Whichever axis passes the touch slop first wins.
+- **Vertical drag:** scroll the pile. Whichever axis passes the touch slop first wins. Pulling down past the top syncs (`PullToSync`, a `RefreshIndicator`), only while sync is on.
 - **Explore cards** (their own page, motion-spec moment 24): one finger drags the card in any direction; right, left and up mean something, down does not.
 - **Exceptions:** a smashed pile keeps one-finger drags inside the scatter for nudging and panning. A shelf row wider than the screen keeps its sideways drag to scroll the row. While a pile is being re-arranged the swipe is paused across the whole screen. The left and right system gesture insets belong to the system back gesture.
 
@@ -134,5 +136,5 @@ One recognizer, at the screen level, drives the swipe (`PileSwipe`). Anything th
  
 ## Out of scope
  
-Until their milestone starts: backend/sync and accounts (M5), real purchases and store release (M6), trends from social media (parked, YEY-52). Reading session timer and import/export are out entirely. Don't add them early.
+Until their milestone starts: real purchases and store release (M6), trends from social media (parked, YEY-52). Reading session timer and import/export are out entirely. Don't add them early.
  

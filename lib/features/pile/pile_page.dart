@@ -42,6 +42,7 @@ import 'package:book_shelved/features/pile/widgets/pile_action_bar.dart';
 import 'package:book_shelved/features/pile/widgets/pile_add_button.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
+import 'package:book_shelved/features/pile/widgets/pull_to_sync.dart';
 import 'package:book_shelved/features/pile/widgets/season_theme_card.dart';
 import 'package:book_shelved/features/pile/zoom/pile_zoom.dart';
 import 'package:book_shelved/features/piles/pile_label.dart';
@@ -871,7 +872,7 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
                   timeline: _snow,
                   child: KeyedSubtree(
                     key: _bodyKey,
-                    child: _PileBody(pile: widget.pile),
+                    child: PullToSync(child: _PileBody(pile: widget.pile)),
                   ),
                 ),
               ),
@@ -1133,7 +1134,7 @@ class _Message extends StatelessWidget {
     final colors = AppColors.of(context);
     final typography = AppTypography.of(context);
     final spacing = AppSpacing.of(context);
-    return SplashChrome(
+    final message = SplashChrome(
       child: Center(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: spacing.xxl),
@@ -1160,6 +1161,11 @@ class _Message extends StatelessWidget {
           ),
         ),
       ),
+    );
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      clipBehavior: Clip.none,
+      slivers: [SliverFillRemaining(hasScrollBody: false, child: message)],
     );
   }
 }

@@ -2,6 +2,7 @@
 
 class PushResult {
   const PushResult({
+    /// The highest version of this person's rows. Never use it as a cursor, because it would skip rows from other devices.
     required this.serverVersion,
     this.additionalProperties = const {},
   });
@@ -14,6 +15,7 @@ class PushResult {
     },
   );
 
+  /// The highest version of this person's rows. Never use it as a cursor, because it would skip rows from other devices.
   final int serverVersion;
 
   static const _knownKeys = <String>{"serverVersion"};

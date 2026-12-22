@@ -38,6 +38,8 @@ import 'package:book_shelved/core/sound/audio_gong.dart';
 import 'package:book_shelved/core/sound/gong.dart';
 import 'package:book_shelved/core/stores/bookstores.dart';
 import 'package:book_shelved/core/stores/launcher_bookstores.dart';
+import 'package:book_shelved/core/sync/api_sync_service.dart';
+import 'package:book_shelved/core/sync/sync_service.dart';
 import 'package:book_shelved/core/themes/prefs_theme_store.dart';
 import 'package:book_shelved/core/themes/theme_store.dart';
 import 'package:book_shelved/features/monthly_summary/monthly_reminders.dart';
@@ -104,6 +106,13 @@ Future<void> bootstrap({
   );
   await coverPhotos.clearUnused(await books.coverPhotos());
   final auth = await ApiAuthRepository.load(AuthConfig.fromEnvironment());
+  final entitlements = LocalEntitlementService.fromEnvironment();
+  final sync = ApiSyncService(
+    database: db,
+    api: auth.api,
+    auth: auth,
+    entitlements: entitlements,
+  )..start();
   runApp(
     App(
       splash: splash,
@@ -123,10 +132,9 @@ Future<void> bootstrap({
           value: GoogleBooksCatalog(web, apiKey: _googleBooksApiKey),
         ),
         RepositoryProvider<CoverPhotoStore>.value(value: coverPhotos),
-        RepositoryProvider<EntitlementService>.value(
-          value: LocalEntitlementService.fromEnvironment(),
-        ),
+        RepositoryProvider<EntitlementService>.value(value: entitlements),
         RepositoryProvider<AuthRepository>.value(value: auth),
+        RepositoryProvider<SyncService>.value(value: sync),
         RepositoryProvider<Gong>.value(value: gong),
         RepositoryProvider<ThemeStore>.value(value: themes),
         RepositoryProvider<Tilt>.value(value: tilt),

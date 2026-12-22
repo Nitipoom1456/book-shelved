@@ -2,16 +2,15 @@ import 'dart:convert';
 
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
+import 'package:book_shelved/core/data/drift/local_edits.dart';
 import 'package:book_shelved/core/data/explore/explore_genre.dart';
 import 'package:book_shelved/core/data/explore/explore_repository.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:drift/drift.dart';
-import 'package:uuid/uuid.dart';
 
 class DriftExploreRepository implements ExploreRepository {
   new(this._database, {DateTime Function()? now}) : _now = now ?? DateTime.now;
 
-  static const _uuid = Uuid();
   static const _genres = 'genres';
   static const _cards = 'cards';
 
@@ -24,6 +23,7 @@ class DriftExploreRepository implements ExploreRepository {
   @override
   Future<List<ExploreSwipe>> swipes() async {
     final query = _database.select(_swipes)
+      ..where((s) => s.deletedAt.isNull())
       ..orderBy([(s) => OrderingTerm.asc(s.at), (s) => OrderingTerm.asc(s.id)]);
     return [for (final row in await query.get()) _toSwipe(row)];
   }
@@ -38,7 +38,7 @@ class DriftExploreRepository implements ExploreRepository {
         .into(_swipes)
         .insertReturning(
           ExploreSwipesCompanion.insert(
-            id: _uuid.v4(),
+            id: newId(),
             bookKey: ExploreSwipe.keyOf(book),
             title: book.title,
             authors: book.authors,
@@ -51,7 +51,14 @@ class DriftExploreRepository implements ExploreRepository {
 
   @override
   Future<void> takeBack(String swipeId) =>
-      (_database.delete(_swipes)..where((s) => s.id.equals(swipeId))).go();
+      (_database.update(
+        _swipes,
+      )..where((s) => s.id.equals(swipeId) & s.deletedAt.isNull())).write(
+        ExploreSwipesCompanion(
+          deletedAt: Value(_now().millisecondsSinceEpoch),
+          unsent: const Value(true),
+        ),
+      );
 
   @override
   Future<Set<ExploreGenre>> genres() async {

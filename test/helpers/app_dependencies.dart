@@ -24,6 +24,7 @@ import 'package:book_shelved/core/share/image_share.dart';
 import 'package:book_shelved/core/sound/gong.dart';
 import 'package:book_shelved/core/stores/book_store.dart';
 import 'package:book_shelved/core/stores/bookstores.dart';
+import 'package:book_shelved/core/sync/sync_service.dart';
 import 'package:book_shelved/core/themes/theme_store.dart';
 import 'package:book_shelved/features/wrapped/wrapped_season.dart';
 import 'package:flutter/painting.dart';
@@ -347,6 +348,32 @@ final class FakeAuth implements AuthRepository {
   }
 }
 
+final class FakeSync implements SyncService {
+  @override
+  SyncStatus status = SyncStatus.off;
+
+  SyncStatus after = SyncStatus.synced;
+  int asked = 0;
+  Future<void>? working;
+  final _changes = StreamController<SyncStatus>.broadcast();
+
+  void show(SyncStatus next) {
+    status = next;
+    _changes.add(next);
+  }
+
+  @override
+  Stream<SyncStatus> watchStatus() => watchValue(() => status, _changes.stream);
+
+  @override
+  Future<void> syncNow() async {
+    asked++;
+    show(SyncStatus.syncing);
+    await working;
+    show(after);
+  }
+}
+
 class AppDependencies {
   new() {
     registerFallbackValue(const NewBook(title: 'fallback'));
@@ -395,6 +422,7 @@ class AppDependencies {
   final spinePhotos = FakeSpinePhotoStore();
   final entitlements = LocalEntitlementService();
   final auth = FakeAuth();
+  final sync = FakeSync();
   final gong = FakeGong();
   final notifications = FakeNotifications();
   final themes = FakeThemeStore();
@@ -415,6 +443,7 @@ class AppDependencies {
     RepositoryProvider<SpinePhotoStore>.value(value: spinePhotos),
     RepositoryProvider<EntitlementService>.value(value: entitlements),
     RepositoryProvider<AuthRepository>.value(value: auth),
+    RepositoryProvider<SyncService>.value(value: sync),
     RepositoryProvider<Gong>.value(value: gong),
     RepositoryProvider<Notifications>.value(value: notifications),
     RepositoryProvider<ThemeStore>.value(value: themes),

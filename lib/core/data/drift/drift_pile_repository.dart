@@ -2,66 +2,73 @@ import 'dart:math';
 
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
+import 'package:book_shelved/core/data/drift/local_edits.dart';
 import 'package:book_shelved/core/data/drift/pile_queries.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:drift/drift.dart';
-import 'package:uuid/uuid.dart';
 
 class DriftPileRepository implements PileRepository {
-  new(this._database, {Random? random}) : _random = random ?? Random();
-
-  static const _uuid = Uuid();
+  new(this._database, {Random? random, this._now = DateTime.now})
+    : _random = random ?? Random();
 
   final AppDatabase _database;
   final Random _random;
+  final DateTime Function() _now;
+
+  $PilesTable get _piles => _database.piles;
+  $BooksTable get _books => _database.books;
 
   @override
   Stream<List<Pile>> watchPiles() {
-    final query = _database.select(_database.piles)
+    final query = _database.select(_piles)
+      ..where((_) => _database.isLivePile)
       ..orderBy([(p) => OrderingTerm.asc(p.sortOrder)]);
     return query.watch().map((rows) => rows.map(_toPile).toList());
   }
 
   @override
   Future<Pile> getDefaultPile([PileKind kind = PileKind.dong]) async {
-    final query = _database.select(_database.piles)
+    final query = _database.select(_piles)
       ..where((p) => p.id.equals(kind.defaultPileId));
     return _toPile(await query.getSingle());
   }
 
   @override
   Stream<Map<String, int>> watchStackCounts() {
-    final books = _database.books;
-    final count = books.id.count();
-    final query = _database.selectOnly(books)
-      ..addColumns([books.pileId, count])
-      ..where(books.status.isInValues(stackedStatuses))
-      ..groupBy([books.pileId]);
+    final pile = _database.pileOfBook;
+    final count = _books.id.count();
+    final query = _database.selectOnly(_books)
+      ..addColumns([pile, count])
+      ..where(_database.isStacked)
+      ..groupBy([pile]);
     return query.watch().map(
-      (rows) => {
-        for (final row in rows) row.read(books.pileId)!: row.read(count)!,
-      },
+      (rows) => {for (final row in rows) row.read(pile)!: row.read(count)!},
     );
   }
 
   @override
   Future<Pile> createPile(String name, PileKind kind) {
     final trimmed = _requireName(name);
-    final id = _uuid.v4();
+    final id = newId();
+    final now = _now();
     return _database.transaction(() async {
-      final highest = _database.piles.sortOrder.max();
-      final last = await (_database.selectOnly(
-        _database.piles,
-      )..addColumns([highest])).map((row) => row.read(highest)).getSingle();
+      final highest = _piles.sortOrder.max();
+      final last =
+          await (_database.selectOnly(_piles)
+                ..addColumns([highest])
+                ..where(_database.isLivePile))
+              .map((row) => row.read(highest))
+              .getSingle();
       await _database
-          .into(_database.piles)
+          .into(_piles)
           .insert(
             PilesCompanion.insert(
               id: id,
               name: trimmed,
               sortOrder: (last ?? -1) + 1,
-              createdAt: DateTime.now().toUtc(),
+              createdAt: now.toUtc(),
+              updatedAt: Value(now.millisecondsSinceEpoch),
               kind: Value(kind),
             ),
           );
@@ -74,9 +81,7 @@ class DriftPileRepository implements PileRepository {
     final trimmed = _requireName(name);
     return _database.transaction(() async {
       await _requirePile(pileId);
-      await (_database.update(_database.piles)
-            ..where((p) => p.id.equals(pileId)))
-          .write(PilesCompanion(name: Value(trimmed)));
+      await _editPile(pileId, PilesCompanion(name: Value(trimmed)));
     });
   }
 
@@ -89,15 +94,15 @@ class DriftPileRepository implements PileRepository {
       if (pile.isDefault) throw DefaultPileUndeletable(pileId);
       final target = (await _database.findPile(pile.kind.defaultPileId))!;
       await _database.deleteScatterOfPile(pileId);
-      final moving =
-          await (_database.select(_database.books)
-                ..where((b) => b.pileId.equals(pileId))
-                ..orderBy([(b) => OrderingTerm.asc(b.sortOrder)]))
-              .get();
+      final moving = await _database
+          .liveBooks(
+            where: _database.pileOfBook.equals(pileId),
+            orderBy: [OrderingTerm.asc(_books.sortOrder)],
+          )
+          .get();
       for (final book in moving) {
-        await (_database.update(
-          _database.books,
-        )..where((b) => b.id.equals(book.id))).write(
+        await _editBooks(
+          _books.id.equals(book.id),
           BooksCompanion(
             pileId: Value(target.id),
             sortOrder: Value(
@@ -108,16 +113,19 @@ class DriftPileRepository implements PileRepository {
           ),
         );
       }
-      await (_database.delete(
-        _database.piles,
-      )..where((p) => p.id.equals(pileId))).go();
+      await _editPile(
+        pileId,
+        PilesCompanion(deletedAt: Value(_now().millisecondsSinceEpoch)),
+      );
     });
   }
 
   @override
   Future<void> reorderPiles(List<String> pileIds) {
     return _database.transaction(() async {
-      final all = await _database.select(_database.piles).get();
+      final all = await (_database.select(
+        _piles,
+      )..where((_) => _database.isLivePile)).get();
       if (!_isExactly(pileIds, {for (final pile in all) pile.id})) {
         throw ArgumentError.value(
           pileIds,
@@ -126,8 +134,7 @@ class DriftPileRepository implements PileRepository {
         );
       }
       for (final (index, id) in pileIds.indexed) {
-        await (_database.update(_database.piles)..where((p) => p.id.equals(id)))
-            .write(PilesCompanion(sortOrder: Value(index)));
+        await _editPile(id, PilesCompanion(sortOrder: Value(index)));
       }
     });
   }
@@ -149,9 +156,10 @@ class DriftPileRepository implements PileRepository {
     return _database.transaction(() async {
       await _requirePile(pileId);
       await _setOrderMode(pileId, PileOrderMode.defaultOrder);
-      await (_database.update(_database.books)
-            ..where((b) => b.pileId.equals(pileId)))
-          .write(const BooksCompanion(sortOrder: Value(null)));
+      await _editBooks(
+        _database.pileOfBook.equals(pileId) & _database.isLiveBook,
+        const BooksCompanion(sortOrder: Value(null)),
+      );
       await _database.deleteScatterOfPile(pileId);
     });
   }
@@ -241,16 +249,22 @@ class DriftPileRepository implements PileRepository {
   Future<void> _writeOrder(String pileId, List<String> bookIdsTopFirst) async {
     final top = bookIdsTopFirst.length - 1;
     for (final (index, bookId) in bookIdsTopFirst.indexed) {
-      await (_database.update(_database.books)
-            ..where((b) => b.id.equals(bookId)))
-          .write(BooksCompanion(sortOrder: Value(top - index)));
+      await _editBooks(
+        _books.id.equals(bookId),
+        BooksCompanion(sortOrder: Value(top - index)),
+      );
     }
     await _setOrderMode(pileId, PileOrderMode.custom);
   }
 
   Future<void> _setOrderMode(String pileId, PileOrderMode mode) =>
-      (_database.update(_database.piles)..where((p) => p.id.equals(pileId)))
-          .write(PilesCompanion(orderMode: Value(mode)));
+      _editPile(pileId, PilesCompanion(orderMode: Value(mode)));
+
+  Future<void> _editPile(String pileId, PilesCompanion change) =>
+      _database.edit(_piles, _piles.id.equals(pileId), change, at: _now());
+
+  Future<void> _editBooks(Expression<bool> which, BooksCompanion change) =>
+      _database.edit(_books, which, change, at: _now());
 
   Pile _toPile(PileRow row) => Pile(
     id: row.id,

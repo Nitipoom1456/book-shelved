@@ -8,6 +8,42 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $PilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _unsentMeta = const VerificationMeta('unsent');
+  @override
+  late final GeneratedColumn<bool> unsent = GeneratedColumn<bool>(
+    'unsent',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("unsent" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -70,6 +106,9 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
       ).withConverter<PileOrderMode>($PilesTable.$converterorderMode);
   @override
   List<GeneratedColumn> get $columns => [
+    updatedAt,
+    deletedAt,
+    unsent,
     id,
     name,
     sortOrder,
@@ -89,6 +128,24 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('unsent')) {
+      context.handle(
+        _unsentMeta,
+        unsent.isAcceptableOrUnknown(data['unsent']!, _unsentMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -127,6 +184,18 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
   PileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return PileRow(
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      unsent: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}unsent'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -170,6 +239,9 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
 }
 
 class PileRow extends DataClass implements Insertable<PileRow> {
+  final int updatedAt;
+  final int? deletedAt;
+  final bool unsent;
   final String id;
   final String name;
   final int sortOrder;
@@ -177,6 +249,9 @@ class PileRow extends DataClass implements Insertable<PileRow> {
   final PileKind kind;
   final PileOrderMode orderMode;
   const PileRow({
+    required this.updatedAt,
+    this.deletedAt,
+    required this.unsent,
     required this.id,
     required this.name,
     required this.sortOrder,
@@ -187,6 +262,11 @@ class PileRow extends DataClass implements Insertable<PileRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['unsent'] = Variable<bool>(unsent);
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['sort_order'] = Variable<int>(sortOrder);
@@ -204,6 +284,11 @@ class PileRow extends DataClass implements Insertable<PileRow> {
 
   PilesCompanion toCompanion(bool nullToAbsent) {
     return PilesCompanion(
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      unsent: Value(unsent),
       id: Value(id),
       name: Value(name),
       sortOrder: Value(sortOrder),
@@ -219,6 +304,9 @@ class PileRow extends DataClass implements Insertable<PileRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return PileRow(
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      unsent: serializer.fromJson<bool>(json['unsent']),
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
@@ -235,6 +323,9 @@ class PileRow extends DataClass implements Insertable<PileRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'unsent': serializer.toJson<bool>(unsent),
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'sortOrder': serializer.toJson<int>(sortOrder),
@@ -249,6 +340,9 @@ class PileRow extends DataClass implements Insertable<PileRow> {
   }
 
   PileRow copyWith({
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    bool? unsent,
     String? id,
     String? name,
     int? sortOrder,
@@ -256,6 +350,9 @@ class PileRow extends DataClass implements Insertable<PileRow> {
     PileKind? kind,
     PileOrderMode? orderMode,
   }) => PileRow(
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    unsent: unsent ?? this.unsent,
     id: id ?? this.id,
     name: name ?? this.name,
     sortOrder: sortOrder ?? this.sortOrder,
@@ -265,6 +362,9 @@ class PileRow extends DataClass implements Insertable<PileRow> {
   );
   PileRow copyWithCompanion(PilesCompanion data) {
     return PileRow(
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      unsent: data.unsent.present ? data.unsent.value : this.unsent,
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
@@ -277,6 +377,9 @@ class PileRow extends DataClass implements Insertable<PileRow> {
   @override
   String toString() {
     return (StringBuffer('PileRow(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('unsent: $unsent, ')
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('sortOrder: $sortOrder, ')
@@ -288,12 +391,24 @@ class PileRow extends DataClass implements Insertable<PileRow> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, sortOrder, createdAt, kind, orderMode);
+  int get hashCode => Object.hash(
+    updatedAt,
+    deletedAt,
+    unsent,
+    id,
+    name,
+    sortOrder,
+    createdAt,
+    kind,
+    orderMode,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PileRow &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.unsent == this.unsent &&
           other.id == this.id &&
           other.name == this.name &&
           other.sortOrder == this.sortOrder &&
@@ -303,6 +418,9 @@ class PileRow extends DataClass implements Insertable<PileRow> {
 }
 
 class PilesCompanion extends UpdateCompanion<PileRow> {
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<bool> unsent;
   final Value<String> id;
   final Value<String> name;
   final Value<int> sortOrder;
@@ -311,6 +429,9 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
   final Value<PileOrderMode> orderMode;
   final Value<int> rowid;
   const PilesCompanion({
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.unsent = const Value.absent(),
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.sortOrder = const Value.absent(),
@@ -320,6 +441,9 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     this.rowid = const Value.absent(),
   });
   PilesCompanion.insert({
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.unsent = const Value.absent(),
     required String id,
     required String name,
     required int sortOrder,
@@ -332,6 +456,9 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
        sortOrder = Value(sortOrder),
        createdAt = Value(createdAt);
   static Insertable<PileRow> custom({
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<bool>? unsent,
     Expression<String>? id,
     Expression<String>? name,
     Expression<int>? sortOrder,
@@ -341,6 +468,9 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (unsent != null) 'unsent': unsent,
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (sortOrder != null) 'sort_order': sortOrder,
@@ -352,6 +482,9 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
   }
 
   PilesCompanion copyWith({
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<bool>? unsent,
     Value<String>? id,
     Value<String>? name,
     Value<int>? sortOrder,
@@ -361,6 +494,9 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     Value<int>? rowid,
   }) {
     return PilesCompanion(
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      unsent: unsent ?? this.unsent,
       id: id ?? this.id,
       name: name ?? this.name,
       sortOrder: sortOrder ?? this.sortOrder,
@@ -374,6 +510,15 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (unsent.present) {
+      map['unsent'] = Variable<bool>(unsent.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -405,6 +550,9 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
   @override
   String toString() {
     return (StringBuffer('PilesCompanion(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('unsent: $unsent, ')
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('sortOrder: $sortOrder, ')
@@ -422,6 +570,42 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $BooksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _unsentMeta = const VerificationMeta('unsent');
+  @override
+  late final GeneratedColumn<bool> unsent = GeneratedColumn<bool>(
+    'unsent',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("unsent" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -519,9 +703,6 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES piles (id)',
-    ),
   );
   static const VerificationMeta _pricePaidMeta = const VerificationMeta(
     'pricePaid',
@@ -691,8 +872,22 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _spinePhotoKeyMeta = const VerificationMeta(
+    'spinePhotoKey',
+  );
+  @override
+  late final GeneratedColumn<String> spinePhotoKey = GeneratedColumn<String>(
+    'spine_photo_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
+    updatedAt,
+    deletedAt,
+    unsent,
     id,
     title,
     authors,
@@ -719,6 +914,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     thicknessMm,
     sizeClass,
     spinePhoto,
+    spinePhotoKey,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -732,6 +928,24 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('unsent')) {
+      context.handle(
+        _unsentMeta,
+        unsent.isAcceptableOrUnknown(data['unsent']!, _unsentMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -872,6 +1086,15 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
         spinePhoto.isAcceptableOrUnknown(data['spine_photo']!, _spinePhotoMeta),
       );
     }
+    if (data.containsKey('spine_photo_key')) {
+      context.handle(
+        _spinePhotoKeyMeta,
+        spinePhotoKey.isAcceptableOrUnknown(
+          data['spine_photo_key']!,
+          _spinePhotoKeyMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -881,6 +1104,18 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
   BookRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return BookRow(
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      unsent: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}unsent'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -995,6 +1230,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
         DriftSqlType.string,
         data['${effectivePrefix}spine_photo'],
       ),
+      spinePhotoKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}spine_photo_key'],
+      ),
     );
   }
 
@@ -1018,6 +1257,9 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
 }
 
 class BookRow extends DataClass implements Insertable<BookRow> {
+  final int updatedAt;
+  final int? deletedAt;
+  final bool unsent;
   final String id;
   final String title;
   final List<String> authors;
@@ -1044,7 +1286,11 @@ class BookRow extends DataClass implements Insertable<BookRow> {
   final double? thicknessMm;
   final SizeClass? sizeClass;
   final String? spinePhoto;
+  final String? spinePhotoKey;
   const BookRow({
+    required this.updatedAt,
+    this.deletedAt,
+    required this.unsent,
     required this.id,
     required this.title,
     required this.authors,
@@ -1071,10 +1317,16 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     this.thicknessMm,
     this.sizeClass,
     this.spinePhoto,
+    this.spinePhotoKey,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['unsent'] = Variable<bool>(unsent);
     map['id'] = Variable<String>(id);
     map['title'] = Variable<String>(title);
     {
@@ -1155,11 +1407,19 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     if (!nullToAbsent || spinePhoto != null) {
       map['spine_photo'] = Variable<String>(spinePhoto);
     }
+    if (!nullToAbsent || spinePhotoKey != null) {
+      map['spine_photo_key'] = Variable<String>(spinePhotoKey);
+    }
     return map;
   }
 
   BooksCompanion toCompanion(bool nullToAbsent) {
     return BooksCompanion(
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      unsent: Value(unsent),
       id: Value(id),
       title: Value(title),
       authors: Value(authors),
@@ -1220,6 +1480,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       spinePhoto: spinePhoto == null && nullToAbsent
           ? const Value.absent()
           : Value(spinePhoto),
+      spinePhotoKey: spinePhotoKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(spinePhotoKey),
     );
   }
 
@@ -1229,6 +1492,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return BookRow(
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      unsent: serializer.fromJson<bool>(json['unsent']),
       id: serializer.fromJson<String>(json['id']),
       title: serializer.fromJson<String>(json['title']),
       authors: serializer.fromJson<List<String>>(json['authors']),
@@ -1259,12 +1525,16 @@ class BookRow extends DataClass implements Insertable<BookRow> {
         serializer.fromJson<String?>(json['sizeClass']),
       ),
       spinePhoto: serializer.fromJson<String?>(json['spinePhoto']),
+      spinePhotoKey: serializer.fromJson<String?>(json['spinePhotoKey']),
     );
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'unsent': serializer.toJson<bool>(unsent),
       'id': serializer.toJson<String>(id),
       'title': serializer.toJson<String>(title),
       'authors': serializer.toJson<List<String>>(authors),
@@ -1295,10 +1565,14 @@ class BookRow extends DataClass implements Insertable<BookRow> {
         $BooksTable.$convertersizeClassn.toJson(sizeClass),
       ),
       'spinePhoto': serializer.toJson<String?>(spinePhoto),
+      'spinePhotoKey': serializer.toJson<String?>(spinePhotoKey),
     };
   }
 
   BookRow copyWith({
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    bool? unsent,
     String? id,
     String? title,
     List<String>? authors,
@@ -1325,7 +1599,11 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     Value<double?> thicknessMm = const Value.absent(),
     Value<SizeClass?> sizeClass = const Value.absent(),
     Value<String?> spinePhoto = const Value.absent(),
+    Value<String?> spinePhotoKey = const Value.absent(),
   }) => BookRow(
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    unsent: unsent ?? this.unsent,
     id: id ?? this.id,
     title: title ?? this.title,
     authors: authors ?? this.authors,
@@ -1354,9 +1632,15 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     thicknessMm: thicknessMm.present ? thicknessMm.value : this.thicknessMm,
     sizeClass: sizeClass.present ? sizeClass.value : this.sizeClass,
     spinePhoto: spinePhoto.present ? spinePhoto.value : this.spinePhoto,
+    spinePhotoKey: spinePhotoKey.present
+        ? spinePhotoKey.value
+        : this.spinePhotoKey,
   );
   BookRow copyWithCompanion(BooksCompanion data) {
     return BookRow(
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      unsent: data.unsent.present ? data.unsent.value : this.unsent,
       id: data.id.present ? data.id.value : this.id,
       title: data.title.present ? data.title.value : this.title,
       authors: data.authors.present ? data.authors.value : this.authors,
@@ -1397,12 +1681,18 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       spinePhoto: data.spinePhoto.present
           ? data.spinePhoto.value
           : this.spinePhoto,
+      spinePhotoKey: data.spinePhotoKey.present
+          ? data.spinePhotoKey.value
+          : this.spinePhotoKey,
     );
   }
 
   @override
   String toString() {
     return (StringBuffer('BookRow(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('unsent: $unsent, ')
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('authors: $authors, ')
@@ -1428,13 +1718,17 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ..write('widthMm: $widthMm, ')
           ..write('thicknessMm: $thicknessMm, ')
           ..write('sizeClass: $sizeClass, ')
-          ..write('spinePhoto: $spinePhoto')
+          ..write('spinePhoto: $spinePhoto, ')
+          ..write('spinePhotoKey: $spinePhotoKey')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode => Object.hashAll([
+    updatedAt,
+    deletedAt,
+    unsent,
     id,
     title,
     authors,
@@ -1461,11 +1755,15 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     thicknessMm,
     sizeClass,
     spinePhoto,
+    spinePhotoKey,
   ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is BookRow &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.unsent == this.unsent &&
           other.id == this.id &&
           other.title == this.title &&
           other.authors == this.authors &&
@@ -1491,10 +1789,14 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           other.widthMm == this.widthMm &&
           other.thicknessMm == this.thicknessMm &&
           other.sizeClass == this.sizeClass &&
-          other.spinePhoto == this.spinePhoto);
+          other.spinePhoto == this.spinePhoto &&
+          other.spinePhotoKey == this.spinePhotoKey);
 }
 
 class BooksCompanion extends UpdateCompanion<BookRow> {
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<bool> unsent;
   final Value<String> id;
   final Value<String> title;
   final Value<List<String>> authors;
@@ -1521,8 +1823,12 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
   final Value<double?> thicknessMm;
   final Value<SizeClass?> sizeClass;
   final Value<String?> spinePhoto;
+  final Value<String?> spinePhotoKey;
   final Value<int> rowid;
   const BooksCompanion({
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.unsent = const Value.absent(),
     this.id = const Value.absent(),
     this.title = const Value.absent(),
     this.authors = const Value.absent(),
@@ -1549,9 +1855,13 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.thicknessMm = const Value.absent(),
     this.sizeClass = const Value.absent(),
     this.spinePhoto = const Value.absent(),
+    this.spinePhotoKey = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BooksCompanion.insert({
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.unsent = const Value.absent(),
     required String id,
     required String title,
     required List<String> authors,
@@ -1578,6 +1888,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.thicknessMm = const Value.absent(),
     this.sizeClass = const Value.absent(),
     this.spinePhoto = const Value.absent(),
+    this.spinePhotoKey = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -1586,6 +1897,9 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
        pileId = Value(pileId),
        addedAt = Value(addedAt);
   static Insertable<BookRow> custom({
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<bool>? unsent,
     Expression<String>? id,
     Expression<String>? title,
     Expression<String>? authors,
@@ -1612,9 +1926,13 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Expression<double>? thicknessMm,
     Expression<String>? sizeClass,
     Expression<String>? spinePhoto,
+    Expression<String>? spinePhotoKey,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (unsent != null) 'unsent': unsent,
       if (id != null) 'id': id,
       if (title != null) 'title': title,
       if (authors != null) 'authors': authors,
@@ -1641,11 +1959,15 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       if (thicknessMm != null) 'thickness_mm': thicknessMm,
       if (sizeClass != null) 'size_class': sizeClass,
       if (spinePhoto != null) 'spine_photo': spinePhoto,
+      if (spinePhotoKey != null) 'spine_photo_key': spinePhotoKey,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   BooksCompanion copyWith({
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<bool>? unsent,
     Value<String>? id,
     Value<String>? title,
     Value<List<String>>? authors,
@@ -1672,9 +1994,13 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Value<double?>? thicknessMm,
     Value<SizeClass?>? sizeClass,
     Value<String?>? spinePhoto,
+    Value<String?>? spinePhotoKey,
     Value<int>? rowid,
   }) {
     return BooksCompanion(
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      unsent: unsent ?? this.unsent,
       id: id ?? this.id,
       title: title ?? this.title,
       authors: authors ?? this.authors,
@@ -1701,6 +2027,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       thicknessMm: thicknessMm ?? this.thicknessMm,
       sizeClass: sizeClass ?? this.sizeClass,
       spinePhoto: spinePhoto ?? this.spinePhoto,
+      spinePhotoKey: spinePhotoKey ?? this.spinePhotoKey,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1708,6 +2035,15 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (unsent.present) {
+      map['unsent'] = Variable<bool>(unsent.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -1796,6 +2132,9 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     if (spinePhoto.present) {
       map['spine_photo'] = Variable<String>(spinePhoto.value);
     }
+    if (spinePhotoKey.present) {
+      map['spine_photo_key'] = Variable<String>(spinePhotoKey.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1805,6 +2144,9 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
   @override
   String toString() {
     return (StringBuffer('BooksCompanion(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('unsent: $unsent, ')
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('authors: $authors, ')
@@ -1831,6 +2173,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
           ..write('thicknessMm: $thicknessMm, ')
           ..write('sizeClass: $sizeClass, ')
           ..write('spinePhoto: $spinePhoto, ')
+          ..write('spinePhotoKey: $spinePhotoKey, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2259,6 +2602,30 @@ class $ExploreSwipesTable extends ExploreSwipes
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _unsentMeta = const VerificationMeta('unsent');
+  @override
+  late final GeneratedColumn<bool> unsent = GeneratedColumn<bool>(
+    'unsent',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("unsent" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2268,6 +2635,8 @@ class $ExploreSwipesTable extends ExploreSwipes
     direction,
     at,
     reason,
+    deletedAt,
+    unsent,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2313,6 +2682,18 @@ class $ExploreSwipesTable extends ExploreSwipes
         reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
       );
     }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('unsent')) {
+      context.handle(
+        _unsentMeta,
+        unsent.isAcceptableOrUnknown(data['unsent']!, _unsentMeta),
+      );
+    }
     return context;
   }
 
@@ -2354,6 +2735,14 @@ class $ExploreSwipesTable extends ExploreSwipes
         DriftSqlType.string,
         data['${effectivePrefix}reason'],
       ),
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      unsent: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}unsent'],
+      )!,
     );
   }
 
@@ -2378,6 +2767,8 @@ class SwipeRow extends DataClass implements Insertable<SwipeRow> {
   final SwipeDirection direction;
   final DateTime at;
   final String? reason;
+  final int? deletedAt;
+  final bool unsent;
   const SwipeRow({
     required this.id,
     required this.bookKey,
@@ -2386,6 +2777,8 @@ class SwipeRow extends DataClass implements Insertable<SwipeRow> {
     required this.direction,
     required this.at,
     this.reason,
+    this.deletedAt,
+    required this.unsent,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2407,6 +2800,10 @@ class SwipeRow extends DataClass implements Insertable<SwipeRow> {
     if (!nullToAbsent || reason != null) {
       map['reason'] = Variable<String>(reason);
     }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['unsent'] = Variable<bool>(unsent);
     return map;
   }
 
@@ -2421,6 +2818,10 @@ class SwipeRow extends DataClass implements Insertable<SwipeRow> {
       reason: reason == null && nullToAbsent
           ? const Value.absent()
           : Value(reason),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      unsent: Value(unsent),
     );
   }
 
@@ -2439,6 +2840,8 @@ class SwipeRow extends DataClass implements Insertable<SwipeRow> {
       ),
       at: serializer.fromJson<DateTime>(json['at']),
       reason: serializer.fromJson<String?>(json['reason']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      unsent: serializer.fromJson<bool>(json['unsent']),
     );
   }
   @override
@@ -2454,6 +2857,8 @@ class SwipeRow extends DataClass implements Insertable<SwipeRow> {
       ),
       'at': serializer.toJson<DateTime>(at),
       'reason': serializer.toJson<String?>(reason),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'unsent': serializer.toJson<bool>(unsent),
     };
   }
 
@@ -2465,6 +2870,8 @@ class SwipeRow extends DataClass implements Insertable<SwipeRow> {
     SwipeDirection? direction,
     DateTime? at,
     Value<String?> reason = const Value.absent(),
+    Value<int?> deletedAt = const Value.absent(),
+    bool? unsent,
   }) => SwipeRow(
     id: id ?? this.id,
     bookKey: bookKey ?? this.bookKey,
@@ -2473,6 +2880,8 @@ class SwipeRow extends DataClass implements Insertable<SwipeRow> {
     direction: direction ?? this.direction,
     at: at ?? this.at,
     reason: reason.present ? reason.value : this.reason,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    unsent: unsent ?? this.unsent,
   );
   SwipeRow copyWithCompanion(ExploreSwipesCompanion data) {
     return SwipeRow(
@@ -2483,6 +2892,8 @@ class SwipeRow extends DataClass implements Insertable<SwipeRow> {
       direction: data.direction.present ? data.direction.value : this.direction,
       at: data.at.present ? data.at.value : this.at,
       reason: data.reason.present ? data.reason.value : this.reason,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      unsent: data.unsent.present ? data.unsent.value : this.unsent,
     );
   }
 
@@ -2495,14 +2906,25 @@ class SwipeRow extends DataClass implements Insertable<SwipeRow> {
           ..write('authors: $authors, ')
           ..write('direction: $direction, ')
           ..write('at: $at, ')
-          ..write('reason: $reason')
+          ..write('reason: $reason, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('unsent: $unsent')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, bookKey, title, authors, direction, at, reason);
+  int get hashCode => Object.hash(
+    id,
+    bookKey,
+    title,
+    authors,
+    direction,
+    at,
+    reason,
+    deletedAt,
+    unsent,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2513,7 +2935,9 @@ class SwipeRow extends DataClass implements Insertable<SwipeRow> {
           other.authors == this.authors &&
           other.direction == this.direction &&
           other.at == this.at &&
-          other.reason == this.reason);
+          other.reason == this.reason &&
+          other.deletedAt == this.deletedAt &&
+          other.unsent == this.unsent);
 }
 
 class ExploreSwipesCompanion extends UpdateCompanion<SwipeRow> {
@@ -2524,6 +2948,8 @@ class ExploreSwipesCompanion extends UpdateCompanion<SwipeRow> {
   final Value<SwipeDirection> direction;
   final Value<DateTime> at;
   final Value<String?> reason;
+  final Value<int?> deletedAt;
+  final Value<bool> unsent;
   final Value<int> rowid;
   const ExploreSwipesCompanion({
     this.id = const Value.absent(),
@@ -2533,6 +2959,8 @@ class ExploreSwipesCompanion extends UpdateCompanion<SwipeRow> {
     this.direction = const Value.absent(),
     this.at = const Value.absent(),
     this.reason = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.unsent = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ExploreSwipesCompanion.insert({
@@ -2543,6 +2971,8 @@ class ExploreSwipesCompanion extends UpdateCompanion<SwipeRow> {
     required SwipeDirection direction,
     required DateTime at,
     this.reason = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.unsent = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        bookKey = Value(bookKey),
@@ -2558,6 +2988,8 @@ class ExploreSwipesCompanion extends UpdateCompanion<SwipeRow> {
     Expression<String>? direction,
     Expression<DateTime>? at,
     Expression<String>? reason,
+    Expression<int>? deletedAt,
+    Expression<bool>? unsent,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2568,6 +3000,8 @@ class ExploreSwipesCompanion extends UpdateCompanion<SwipeRow> {
       if (direction != null) 'direction': direction,
       if (at != null) 'at': at,
       if (reason != null) 'reason': reason,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (unsent != null) 'unsent': unsent,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2580,6 +3014,8 @@ class ExploreSwipesCompanion extends UpdateCompanion<SwipeRow> {
     Value<SwipeDirection>? direction,
     Value<DateTime>? at,
     Value<String?>? reason,
+    Value<int?>? deletedAt,
+    Value<bool>? unsent,
     Value<int>? rowid,
   }) {
     return ExploreSwipesCompanion(
@@ -2590,6 +3026,8 @@ class ExploreSwipesCompanion extends UpdateCompanion<SwipeRow> {
       direction: direction ?? this.direction,
       at: at ?? this.at,
       reason: reason ?? this.reason,
+      deletedAt: deletedAt ?? this.deletedAt,
+      unsent: unsent ?? this.unsent,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2622,6 +3060,12 @@ class ExploreSwipesCompanion extends UpdateCompanion<SwipeRow> {
     if (reason.present) {
       map['reason'] = Variable<String>(reason.value);
     }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (unsent.present) {
+      map['unsent'] = Variable<bool>(unsent.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2638,6 +3082,8 @@ class ExploreSwipesCompanion extends UpdateCompanion<SwipeRow> {
           ..write('direction: $direction, ')
           ..write('at: $at, ')
           ..write('reason: $reason, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('unsent: $unsent, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2852,6 +3298,629 @@ class ExploreStashCompanion extends UpdateCompanion<StashRow> {
   }
 }
 
+class $StatusEventsTable extends StatusEvents
+    with TableInfo<$StatusEventsTable, StatusEventRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StatusEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<BookStatus?, String> fromStatus =
+      GeneratedColumn<String>(
+        'from_status',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<BookStatus?>($StatusEventsTable.$converterfromStatusn);
+  @override
+  late final GeneratedColumnWithTypeConverter<BookStatus, String> toStatus =
+      GeneratedColumn<String>(
+        'to_status',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<BookStatus>($StatusEventsTable.$convertertoStatus);
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unsentMeta = const VerificationMeta('unsent');
+  @override
+  late final GeneratedColumn<bool> unsent = GeneratedColumn<bool>(
+    'unsent',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("unsent" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    bookId,
+    fromStatus,
+    toStatus,
+    at,
+    unsent,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'status_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StatusEventRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('unsent')) {
+      context.handle(
+        _unsentMeta,
+        unsent.isAcceptableOrUnknown(data['unsent']!, _unsentMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StatusEventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StatusEventRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      fromStatus: $StatusEventsTable.$converterfromStatusn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}from_status'],
+        ),
+      ),
+      toStatus: $StatusEventsTable.$convertertoStatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}to_status'],
+        )!,
+      ),
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}at'],
+      )!,
+      unsent: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}unsent'],
+      )!,
+    );
+  }
+
+  @override
+  $StatusEventsTable createAlias(String alias) {
+    return $StatusEventsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<BookStatus, String, String> $converterfromStatus =
+      const EnumNameConverter<BookStatus>(BookStatus.values);
+  static JsonTypeConverter2<BookStatus?, String?, String?>
+  $converterfromStatusn = JsonTypeConverter2.asNullable($converterfromStatus);
+  static JsonTypeConverter2<BookStatus, String, String> $convertertoStatus =
+      const EnumNameConverter<BookStatus>(BookStatus.values);
+}
+
+class StatusEventRow extends DataClass implements Insertable<StatusEventRow> {
+  final String id;
+  final String bookId;
+  final BookStatus? fromStatus;
+  final BookStatus toStatus;
+  final DateTime at;
+  final bool unsent;
+  const StatusEventRow({
+    required this.id,
+    required this.bookId,
+    this.fromStatus,
+    required this.toStatus,
+    required this.at,
+    required this.unsent,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['book_id'] = Variable<String>(bookId);
+    if (!nullToAbsent || fromStatus != null) {
+      map['from_status'] = Variable<String>(
+        $StatusEventsTable.$converterfromStatusn.toSql(fromStatus),
+      );
+    }
+    {
+      map['to_status'] = Variable<String>(
+        $StatusEventsTable.$convertertoStatus.toSql(toStatus),
+      );
+    }
+    map['at'] = Variable<DateTime>(at);
+    map['unsent'] = Variable<bool>(unsent);
+    return map;
+  }
+
+  StatusEventsCompanion toCompanion(bool nullToAbsent) {
+    return StatusEventsCompanion(
+      id: Value(id),
+      bookId: Value(bookId),
+      fromStatus: fromStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fromStatus),
+      toStatus: Value(toStatus),
+      at: Value(at),
+      unsent: Value(unsent),
+    );
+  }
+
+  factory StatusEventRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StatusEventRow(
+      id: serializer.fromJson<String>(json['id']),
+      bookId: serializer.fromJson<String>(json['bookId']),
+      fromStatus: $StatusEventsTable.$converterfromStatusn.fromJson(
+        serializer.fromJson<String?>(json['fromStatus']),
+      ),
+      toStatus: $StatusEventsTable.$convertertoStatus.fromJson(
+        serializer.fromJson<String>(json['toStatus']),
+      ),
+      at: serializer.fromJson<DateTime>(json['at']),
+      unsent: serializer.fromJson<bool>(json['unsent']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'bookId': serializer.toJson<String>(bookId),
+      'fromStatus': serializer.toJson<String?>(
+        $StatusEventsTable.$converterfromStatusn.toJson(fromStatus),
+      ),
+      'toStatus': serializer.toJson<String>(
+        $StatusEventsTable.$convertertoStatus.toJson(toStatus),
+      ),
+      'at': serializer.toJson<DateTime>(at),
+      'unsent': serializer.toJson<bool>(unsent),
+    };
+  }
+
+  StatusEventRow copyWith({
+    String? id,
+    String? bookId,
+    Value<BookStatus?> fromStatus = const Value.absent(),
+    BookStatus? toStatus,
+    DateTime? at,
+    bool? unsent,
+  }) => StatusEventRow(
+    id: id ?? this.id,
+    bookId: bookId ?? this.bookId,
+    fromStatus: fromStatus.present ? fromStatus.value : this.fromStatus,
+    toStatus: toStatus ?? this.toStatus,
+    at: at ?? this.at,
+    unsent: unsent ?? this.unsent,
+  );
+  StatusEventRow copyWithCompanion(StatusEventsCompanion data) {
+    return StatusEventRow(
+      id: data.id.present ? data.id.value : this.id,
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      fromStatus: data.fromStatus.present
+          ? data.fromStatus.value
+          : this.fromStatus,
+      toStatus: data.toStatus.present ? data.toStatus.value : this.toStatus,
+      at: data.at.present ? data.at.value : this.at,
+      unsent: data.unsent.present ? data.unsent.value : this.unsent,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StatusEventRow(')
+          ..write('id: $id, ')
+          ..write('bookId: $bookId, ')
+          ..write('fromStatus: $fromStatus, ')
+          ..write('toStatus: $toStatus, ')
+          ..write('at: $at, ')
+          ..write('unsent: $unsent')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, bookId, fromStatus, toStatus, at, unsent);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StatusEventRow &&
+          other.id == this.id &&
+          other.bookId == this.bookId &&
+          other.fromStatus == this.fromStatus &&
+          other.toStatus == this.toStatus &&
+          other.at == this.at &&
+          other.unsent == this.unsent);
+}
+
+class StatusEventsCompanion extends UpdateCompanion<StatusEventRow> {
+  final Value<String> id;
+  final Value<String> bookId;
+  final Value<BookStatus?> fromStatus;
+  final Value<BookStatus> toStatus;
+  final Value<DateTime> at;
+  final Value<bool> unsent;
+  final Value<int> rowid;
+  const StatusEventsCompanion({
+    this.id = const Value.absent(),
+    this.bookId = const Value.absent(),
+    this.fromStatus = const Value.absent(),
+    this.toStatus = const Value.absent(),
+    this.at = const Value.absent(),
+    this.unsent = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StatusEventsCompanion.insert({
+    required String id,
+    required String bookId,
+    this.fromStatus = const Value.absent(),
+    required BookStatus toStatus,
+    required DateTime at,
+    this.unsent = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       bookId = Value(bookId),
+       toStatus = Value(toStatus),
+       at = Value(at);
+  static Insertable<StatusEventRow> custom({
+    Expression<String>? id,
+    Expression<String>? bookId,
+    Expression<String>? fromStatus,
+    Expression<String>? toStatus,
+    Expression<DateTime>? at,
+    Expression<bool>? unsent,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (bookId != null) 'book_id': bookId,
+      if (fromStatus != null) 'from_status': fromStatus,
+      if (toStatus != null) 'to_status': toStatus,
+      if (at != null) 'at': at,
+      if (unsent != null) 'unsent': unsent,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StatusEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? bookId,
+    Value<BookStatus?>? fromStatus,
+    Value<BookStatus>? toStatus,
+    Value<DateTime>? at,
+    Value<bool>? unsent,
+    Value<int>? rowid,
+  }) {
+    return StatusEventsCompanion(
+      id: id ?? this.id,
+      bookId: bookId ?? this.bookId,
+      fromStatus: fromStatus ?? this.fromStatus,
+      toStatus: toStatus ?? this.toStatus,
+      at: at ?? this.at,
+      unsent: unsent ?? this.unsent,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (fromStatus.present) {
+      map['from_status'] = Variable<String>(
+        $StatusEventsTable.$converterfromStatusn.toSql(fromStatus.value),
+      );
+    }
+    if (toStatus.present) {
+      map['to_status'] = Variable<String>(
+        $StatusEventsTable.$convertertoStatus.toSql(toStatus.value),
+      );
+    }
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (unsent.present) {
+      map['unsent'] = Variable<bool>(unsent.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StatusEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('bookId: $bookId, ')
+          ..write('fromStatus: $fromStatus, ')
+          ..write('toStatus: $toStatus, ')
+          ..write('at: $at, ')
+          ..write('unsent: $unsent, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncStateTable extends SyncState
+    with TableInfo<$SyncStateTable, SyncStateRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncStateTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [name, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_state';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncStateRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {name};
+  @override
+  SyncStateRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncStateRow(
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncStateTable createAlias(String alias) {
+    return $SyncStateTable(attachedDatabase, alias);
+  }
+}
+
+class SyncStateRow extends DataClass implements Insertable<SyncStateRow> {
+  final String name;
+  final String value;
+  const SyncStateRow({required this.name, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['name'] = Variable<String>(name);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  SyncStateCompanion toCompanion(bool nullToAbsent) {
+    return SyncStateCompanion(name: Value(name), value: Value(value));
+  }
+
+  factory SyncStateRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncStateRow(
+      name: serializer.fromJson<String>(json['name']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'name': serializer.toJson<String>(name),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  SyncStateRow copyWith({String? name, String? value}) =>
+      SyncStateRow(name: name ?? this.name, value: value ?? this.value);
+  SyncStateRow copyWithCompanion(SyncStateCompanion data) {
+    return SyncStateRow(
+      name: data.name.present ? data.name.value : this.name,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncStateRow(')
+          ..write('name: $name, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(name, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncStateRow &&
+          other.name == this.name &&
+          other.value == this.value);
+}
+
+class SyncStateCompanion extends UpdateCompanion<SyncStateRow> {
+  final Value<String> name;
+  final Value<String> value;
+  final Value<int> rowid;
+  const SyncStateCompanion({
+    this.name = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncStateCompanion.insert({
+    required String name,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : name = Value(name),
+       value = Value(value);
+  static Insertable<SyncStateRow> custom({
+    Expression<String>? name,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (name != null) 'name': name,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncStateCompanion copyWith({
+    Value<String>? name,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return SyncStateCompanion(
+      name: name ?? this.name,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncStateCompanion(')
+          ..write('name: $name, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2860,6 +3929,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PileScatterTable pileScatter = $PileScatterTable(this);
   late final $ExploreSwipesTable exploreSwipes = $ExploreSwipesTable(this);
   late final $ExploreStashTable exploreStash = $ExploreStashTable(this);
+  late final $StatusEventsTable statusEvents = $StatusEventsTable(this);
+  late final $SyncStateTable syncState = $SyncStateTable(this);
   late final Index booksPileStatusAddedAt = Index(
     'books_pile_status_added_at',
     'CREATE INDEX books_pile_status_added_at ON books (pile_id, status, added_at)',
@@ -2878,6 +3949,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     pileScatter,
     exploreSwipes,
     exploreStash,
+    statusEvents,
+    syncState,
     booksPileStatusAddedAt,
     booksIsbn,
   ];
@@ -2904,6 +3977,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 }
 
 typedef $$PilesTableCreateCompanionBuilder = PilesCompanion Function({
+  Value<int> updatedAt,
+  Value<int?> deletedAt,
+  Value<bool> unsent,
   required String id,
   required String name,
   required int sortOrder,
@@ -2913,6 +3989,9 @@ typedef $$PilesTableCreateCompanionBuilder = PilesCompanion Function({
   Value<int> rowid,
 });
 typedef $$PilesTableUpdateCompanionBuilder = PilesCompanion Function({
+  Value<int> updatedAt,
+  Value<int?> deletedAt,
+  Value<bool> unsent,
   Value<String> id,
   Value<String> name,
   Value<int> sortOrder,
@@ -2925,25 +4004,6 @@ typedef $$PilesTableUpdateCompanionBuilder = PilesCompanion Function({
 final class $$PilesTableReferences
     extends BaseReferences<_$AppDatabase, $PilesTable, PileRow> {
   $$PilesTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static MultiTypedResultKey<$BooksTable, List<BookRow>> _booksRefsTable(
-    _$AppDatabase db,
-  ) => MultiTypedResultKey.fromTable(
-    db.books,
-    aliasName: 'piles__id__books__pile_id',
-  );
-
-  $$BooksTableProcessedTableManager get booksRefs {
-    final manager = $$BooksTableTableManager(
-      $_db,
-      $_db.books,
-    ).filter((f) => f.pileId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_booksRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
 
   static MultiTypedResultKey<$PileScatterTable, List<ScatterRow>>
   _pileScatterRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -2972,6 +4032,21 @@ class $$PilesTableFilterComposer extends Composer<_$AppDatabase, $PilesTable> {
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get unsent => $composableBuilder(
+    column: $table.unsent,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -3003,31 +4078,6 @@ class $$PilesTableFilterComposer extends Composer<_$AppDatabase, $PilesTable> {
     column: $table.orderMode,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
-
-  Expression<bool> booksRefs(
-    Expression<bool> Function($$BooksTableFilterComposer f) f,
-  ) {
-    final $$BooksTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.books,
-      getReferencedColumn: (t) => t.pileId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$BooksTableFilterComposer(
-            $db: $db,
-            $table: $db.books,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 
   Expression<bool> pileScatterRefs(
     Expression<bool> Function($$PileScatterTableFilterComposer f) f,
@@ -3064,6 +4114,21 @@ class $$PilesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get unsent => $composableBuilder(
+    column: $table.unsent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -3104,6 +4169,15 @@ class $$PilesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get unsent =>
+      $composableBuilder(column: $table.unsent, builder: (column) => column);
+
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -3121,31 +4195,6 @@ class $$PilesTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<PileOrderMode, String> get orderMode =>
       $composableBuilder(column: $table.orderMode, builder: (column) => column);
-
-  Expression<T> booksRefs<T extends Object>(
-    Expression<T> Function($$BooksTableAnnotationComposer a) f,
-  ) {
-    final $$BooksTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.books,
-      getReferencedColumn: (t) => t.pileId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$BooksTableAnnotationComposer(
-            $db: $db,
-            $table: $db.books,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 
   Expression<T> pileScatterRefs<T extends Object>(
     Expression<T> Function($$PileScatterTableAnnotationComposer a) f,
@@ -3186,7 +4235,7 @@ class $$PilesTableTableManager
           $$PilesTableUpdateCompanionBuilder,
           (PileRow, $$PilesTableReferences),
           PileRow,
-          PrefetchHooks Function({bool booksRefs, bool pileScatterRefs})
+          PrefetchHooks Function({bool pileScatterRefs})
         > {
   $$PilesTableTableManager(_$AppDatabase db, $PilesTable table)
     : super(
@@ -3201,6 +4250,9 @@ class $$PilesTableTableManager
               $$PilesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<bool> unsent = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
@@ -3209,6 +4261,9 @@ class $$PilesTableTableManager
                 Value<PileOrderMode> orderMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PilesCompanion(
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                unsent: unsent,
                 id: id,
                 name: name,
                 sortOrder: sortOrder,
@@ -3219,6 +4274,9 @@ class $$PilesTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<bool> unsent = const Value.absent(),
                 required String id,
                 required String name,
                 required int sortOrder,
@@ -3227,6 +4285,9 @@ class $$PilesTableTableManager
                 Value<PileOrderMode> orderMode = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PilesCompanion.insert(
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                unsent: unsent,
                 id: id,
                 name: name,
                 sortOrder: sortOrder,
@@ -3243,57 +4304,33 @@ class $$PilesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback:
-              ({booksRefs = false, pileScatterRefs = false}) {
-                return PrefetchHooks(
-                  db: db,
-                  explicitlyWatchedTables: [
-                    if (booksRefs) db.books,
-                    if (pileScatterRefs) db.pileScatter,
-                  ],
-                  addJoins: null,
-                  getPrefetchedDataCallback: (items) async {
-                    return [
-                      if (booksRefs)
-                        await $_getPrefetchedDataByColumns<
-                          PileRow,
-                          $PilesTable,
-                          BookRow,
-                          $BooksTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$PilesTableReferences
-                              ._booksRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$PilesTableReferences(db, table, p0).booksRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'pile_id',
-                          typedResults: items,
-                        ),
-                      if (pileScatterRefs)
-                        await $_getPrefetchedDataByColumns<
-                          PileRow,
-                          $PilesTable,
-                          ScatterRow,
-                          $PileScatterTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$PilesTableReferences
-                              ._pileScatterRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$PilesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).pileScatterRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'pile_id',
-                          typedResults: items,
-                        ),
-                    ];
-                  },
-                );
+          prefetchHooksCallback: ({pileScatterRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (pileScatterRefs) db.pileScatter],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (pileScatterRefs)
+                    await $_getPrefetchedDataByColumns<
+                      PileRow,
+                      $PilesTable,
+                      ScatterRow,
+                      $PileScatterTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$PilesTableReferences
+                          ._pileScatterRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$PilesTableReferences(db, table, p0).pileScatterRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'pile_id',
+                      typedResults: items,
+                    ),
+                ];
               },
+            );
+          },
         ),
       );
 }
@@ -3310,9 +4347,12 @@ typedef $$PilesTableProcessedTableManager =
       $$PilesTableUpdateCompanionBuilder,
       (PileRow, $$PilesTableReferences),
       PileRow,
-      PrefetchHooks Function({bool booksRefs, bool pileScatterRefs})
+      PrefetchHooks Function({bool pileScatterRefs})
     >;
 typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
+  Value<int> updatedAt,
+  Value<int?> deletedAt,
+  Value<bool> unsent,
   required String id,
   required String title,
   required List<String> authors,
@@ -3339,9 +4379,13 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<double?> thicknessMm,
   Value<SizeClass?> sizeClass,
   Value<String?> spinePhoto,
+  Value<String?> spinePhotoKey,
   Value<int> rowid,
 });
 typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
+  Value<int> updatedAt,
+  Value<int?> deletedAt,
+  Value<bool> unsent,
   Value<String> id,
   Value<String> title,
   Value<List<String>> authors,
@@ -3368,29 +4412,13 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<double?> thicknessMm,
   Value<SizeClass?> sizeClass,
   Value<String?> spinePhoto,
+  Value<String?> spinePhotoKey,
   Value<int> rowid,
 });
 
 final class $$BooksTableReferences
     extends BaseReferences<_$AppDatabase, $BooksTable, BookRow> {
   $$BooksTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $PilesTable _pileIdTable(_$AppDatabase db) =>
-      db.piles.createAlias('books__pile_id__piles__id');
-
-  $$PilesTableProcessedTableManager get pileId {
-    final $_column = $_itemColumn<String>('pile_id')!;
-
-    final manager = $$PilesTableTableManager(
-      $_db,
-      $_db.piles,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_pileIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
 
   static MultiTypedResultKey<$PileScatterTable, List<ScatterRow>>
   _pileScatterRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -3419,6 +4447,21 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get unsent => $composableBuilder(
+    column: $table.unsent,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -3465,6 +4508,11 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
         column: $table.status,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<String> get pileId => $composableBuilder(
+    column: $table.pileId,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<double> get pricePaid => $composableBuilder(
     column: $table.pricePaid,
@@ -3549,28 +4597,10 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  $$PilesTableFilterComposer get pileId {
-    final $$PilesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.pileId,
-      referencedTable: $db.piles,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PilesTableFilterComposer(
-            $db: $db,
-            $table: $db.piles,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
+  ColumnFilters<String> get spinePhotoKey => $composableBuilder(
+    column: $table.spinePhotoKey,
+    builder: (column) => ColumnFilters(column),
+  );
 
   Expression<bool> pileScatterRefs(
     Expression<bool> Function($$PileScatterTableFilterComposer f) f,
@@ -3607,6 +4637,21 @@ class $$BooksTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get unsent => $composableBuilder(
+    column: $table.unsent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -3649,6 +4694,11 @@ class $$BooksTableOrderingComposer
 
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pileId => $composableBuilder(
+    column: $table.pileId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3732,28 +4782,10 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  $$PilesTableOrderingComposer get pileId {
-    final $$PilesTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.pileId,
-      referencedTable: $db.piles,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PilesTableOrderingComposer(
-            $db: $db,
-            $table: $db.piles,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
+  ColumnOrderings<String> get spinePhotoKey => $composableBuilder(
+    column: $table.spinePhotoKey,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BooksTableAnnotationComposer
@@ -3765,6 +4797,15 @@ class $$BooksTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get unsent =>
+      $composableBuilder(column: $table.unsent, builder: (column) => column);
+
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -3793,6 +4834,9 @@ class $$BooksTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<BookStatus, String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get pileId =>
+      $composableBuilder(column: $table.pileId, builder: (column) => column);
 
   GeneratedColumn<double> get pricePaid =>
       $composableBuilder(column: $table.pricePaid, builder: (column) => column);
@@ -3855,28 +4899,10 @@ class $$BooksTableAnnotationComposer
     builder: (column) => column,
   );
 
-  $$PilesTableAnnotationComposer get pileId {
-    final $$PilesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.pileId,
-      referencedTable: $db.piles,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PilesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.piles,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
+  GeneratedColumn<String> get spinePhotoKey => $composableBuilder(
+    column: $table.spinePhotoKey,
+    builder: (column) => column,
+  );
 
   Expression<T> pileScatterRefs<T extends Object>(
     Expression<T> Function($$PileScatterTableAnnotationComposer a) f,
@@ -3917,7 +4943,7 @@ class $$BooksTableTableManager
           $$BooksTableUpdateCompanionBuilder,
           (BookRow, $$BooksTableReferences),
           BookRow,
-          PrefetchHooks Function({bool pileId, bool pileScatterRefs})
+          PrefetchHooks Function({bool pileScatterRefs})
         > {
   $$BooksTableTableManager(_$AppDatabase db, $BooksTable table)
     : super(
@@ -3932,6 +4958,9 @@ class $$BooksTableTableManager
               $$BooksTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<bool> unsent = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<List<String>> authors = const Value.absent(),
@@ -3958,8 +4987,12 @@ class $$BooksTableTableManager
                 Value<double?> thicknessMm = const Value.absent(),
                 Value<SizeClass?> sizeClass = const Value.absent(),
                 Value<String?> spinePhoto = const Value.absent(),
+                Value<String?> spinePhotoKey = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion(
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                unsent: unsent,
                 id: id,
                 title: title,
                 authors: authors,
@@ -3986,10 +5019,14 @@ class $$BooksTableTableManager
                 thicknessMm: thicknessMm,
                 sizeClass: sizeClass,
                 spinePhoto: spinePhoto,
+                spinePhotoKey: spinePhotoKey,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<bool> unsent = const Value.absent(),
                 required String id,
                 required String title,
                 required List<String> authors,
@@ -4016,8 +5053,12 @@ class $$BooksTableTableManager
                 Value<double?> thicknessMm = const Value.absent(),
                 Value<SizeClass?> sizeClass = const Value.absent(),
                 Value<String?> spinePhoto = const Value.absent(),
+                Value<String?> spinePhotoKey = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion.insert(
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                unsent: unsent,
                 id: id,
                 title: title,
                 authors: authors,
@@ -4044,6 +5085,7 @@ class $$BooksTableTableManager
                 thicknessMm: thicknessMm,
                 sizeClass: sizeClass,
                 spinePhoto: spinePhoto,
+                spinePhotoKey: spinePhotoKey,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4054,41 +5096,11 @@ class $$BooksTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({pileId = false, pileScatterRefs = false}) {
+          prefetchHooksCallback: ({pileScatterRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [if (pileScatterRefs) db.pileScatter],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (pileId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.pileId,
-                        referencedTable: $$BooksTableReferences._pileIdTable(
-                          db,
-                        ),
-                        referencedColumn: $$BooksTableReferences
-                            ._pileIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-
-                    return state;
-                  },
+              addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (pileScatterRefs)
@@ -4127,7 +5139,7 @@ typedef $$BooksTableProcessedTableManager =
       $$BooksTableUpdateCompanionBuilder,
       (BookRow, $$BooksTableReferences),
       BookRow,
-      PrefetchHooks Function({bool pileId, bool pileScatterRefs})
+      PrefetchHooks Function({bool pileScatterRefs})
     >;
 typedef $$PileScatterTableCreateCompanionBuilder =
     PileScatterCompanion Function({
@@ -4537,6 +5549,8 @@ typedef $$ExploreSwipesTableCreateCompanionBuilder =
       required SwipeDirection direction,
       required DateTime at,
       Value<String?> reason,
+      Value<int?> deletedAt,
+      Value<bool> unsent,
       Value<int> rowid,
     });
 typedef $$ExploreSwipesTableUpdateCompanionBuilder =
@@ -4548,6 +5562,8 @@ typedef $$ExploreSwipesTableUpdateCompanionBuilder =
       Value<SwipeDirection> direction,
       Value<DateTime> at,
       Value<String?> reason,
+      Value<int?> deletedAt,
+      Value<bool> unsent,
       Value<int> rowid,
     });
 
@@ -4596,6 +5612,16 @@ class $$ExploreSwipesTableFilterComposer
     column: $table.reason,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get unsent => $composableBuilder(
+    column: $table.unsent,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$ExploreSwipesTableOrderingComposer
@@ -4641,6 +5667,16 @@ class $$ExploreSwipesTableOrderingComposer
     column: $table.reason,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get unsent => $composableBuilder(
+    column: $table.unsent,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ExploreSwipesTableAnnotationComposer
@@ -4672,6 +5708,12 @@ class $$ExploreSwipesTableAnnotationComposer
 
   GeneratedColumn<String> get reason =>
       $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get unsent =>
+      $composableBuilder(column: $table.unsent, builder: (column) => column);
 }
 
 class $$ExploreSwipesTableTableManager
@@ -4712,6 +5754,8 @@ class $$ExploreSwipesTableTableManager
                 Value<SwipeDirection> direction = const Value.absent(),
                 Value<DateTime> at = const Value.absent(),
                 Value<String?> reason = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<bool> unsent = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ExploreSwipesCompanion(
                 id: id,
@@ -4721,6 +5765,8 @@ class $$ExploreSwipesTableTableManager
                 direction: direction,
                 at: at,
                 reason: reason,
+                deletedAt: deletedAt,
+                unsent: unsent,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4732,6 +5778,8 @@ class $$ExploreSwipesTableTableManager
                 required SwipeDirection direction,
                 required DateTime at,
                 Value<String?> reason = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<bool> unsent = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ExploreSwipesCompanion.insert(
                 id: id,
@@ -4741,6 +5789,8 @@ class $$ExploreSwipesTableTableManager
                 direction: direction,
                 at: at,
                 reason: reason,
+                deletedAt: deletedAt,
+                unsent: unsent,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4918,6 +5968,384 @@ typedef $$ExploreStashTableProcessedTableManager =
       StashRow,
       PrefetchHooks Function()
     >;
+typedef $$StatusEventsTableCreateCompanionBuilder =
+    StatusEventsCompanion Function({
+      required String id,
+      required String bookId,
+      Value<BookStatus?> fromStatus,
+      required BookStatus toStatus,
+      required DateTime at,
+      Value<bool> unsent,
+      Value<int> rowid,
+    });
+typedef $$StatusEventsTableUpdateCompanionBuilder =
+    StatusEventsCompanion Function({
+      Value<String> id,
+      Value<String> bookId,
+      Value<BookStatus?> fromStatus,
+      Value<BookStatus> toStatus,
+      Value<DateTime> at,
+      Value<bool> unsent,
+      Value<int> rowid,
+    });
+
+class $$StatusEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $StatusEventsTable> {
+  $$StatusEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<BookStatus?, BookStatus, String>
+  get fromStatus => $composableBuilder(
+    column: $table.fromStatus,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<BookStatus, BookStatus, String> get toStatus =>
+      $composableBuilder(
+        column: $table.toStatus,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get unsent => $composableBuilder(
+    column: $table.unsent,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$StatusEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $StatusEventsTable> {
+  $$StatusEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fromStatus => $composableBuilder(
+    column: $table.fromStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toStatus => $composableBuilder(
+    column: $table.toStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get unsent => $composableBuilder(
+    column: $table.unsent,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StatusEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StatusEventsTable> {
+  $$StatusEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get bookId =>
+      $composableBuilder(column: $table.bookId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<BookStatus?, String> get fromStatus =>
+      $composableBuilder(
+        column: $table.fromStatus,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<BookStatus, String> get toStatus =>
+      $composableBuilder(column: $table.toStatus, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<bool> get unsent =>
+      $composableBuilder(column: $table.unsent, builder: (column) => column);
+}
+
+class $$StatusEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StatusEventsTable,
+          StatusEventRow,
+          $$StatusEventsTableFilterComposer,
+          $$StatusEventsTableOrderingComposer,
+          $$StatusEventsTableAnnotationComposer,
+          $$StatusEventsTableCreateCompanionBuilder,
+          $$StatusEventsTableUpdateCompanionBuilder,
+          (
+            StatusEventRow,
+            BaseReferences<_$AppDatabase, $StatusEventsTable, StatusEventRow>,
+          ),
+          StatusEventRow,
+          PrefetchHooks Function()
+        > {
+  $$StatusEventsTableTableManager(_$AppDatabase db, $StatusEventsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StatusEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StatusEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StatusEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> bookId = const Value.absent(),
+                Value<BookStatus?> fromStatus = const Value.absent(),
+                Value<BookStatus> toStatus = const Value.absent(),
+                Value<DateTime> at = const Value.absent(),
+                Value<bool> unsent = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StatusEventsCompanion(
+                id: id,
+                bookId: bookId,
+                fromStatus: fromStatus,
+                toStatus: toStatus,
+                at: at,
+                unsent: unsent,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String bookId,
+                Value<BookStatus?> fromStatus = const Value.absent(),
+                required BookStatus toStatus,
+                required DateTime at,
+                Value<bool> unsent = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StatusEventsCompanion.insert(
+                id: id,
+                bookId: bookId,
+                fromStatus: fromStatus,
+                toStatus: toStatus,
+                at: at,
+                unsent: unsent,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$StatusEventsTable, StatusEventRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $StatusEventsTable,
+                    StatusEventRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$StatusEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StatusEventsTable,
+      StatusEventRow,
+      $$StatusEventsTableFilterComposer,
+      $$StatusEventsTableOrderingComposer,
+      $$StatusEventsTableAnnotationComposer,
+      $$StatusEventsTableCreateCompanionBuilder,
+      $$StatusEventsTableUpdateCompanionBuilder,
+      (
+        StatusEventRow,
+        BaseReferences<_$AppDatabase, $StatusEventsTable, StatusEventRow>,
+      ),
+      StatusEventRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncStateTableCreateCompanionBuilder = SyncStateCompanion Function({
+  required String name,
+  required String value,
+  Value<int> rowid,
+});
+typedef $$SyncStateTableUpdateCompanionBuilder = SyncStateCompanion Function({
+  Value<String> name,
+  Value<String> value,
+  Value<int> rowid,
+});
+
+class $$SyncStateTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncStateTable> {
+  $$SyncStateTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncStateTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncStateTable> {
+  $$SyncStateTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncStateTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncStateTable> {
+  $$SyncStateTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$SyncStateTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncStateTable,
+          SyncStateRow,
+          $$SyncStateTableFilterComposer,
+          $$SyncStateTableOrderingComposer,
+          $$SyncStateTableAnnotationComposer,
+          $$SyncStateTableCreateCompanionBuilder,
+          $$SyncStateTableUpdateCompanionBuilder,
+          (
+            SyncStateRow,
+            BaseReferences<_$AppDatabase, $SyncStateTable, SyncStateRow>,
+          ),
+          SyncStateRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncStateTableTableManager(_$AppDatabase db, $SyncStateTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncStateTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncStateTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncStateTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> name = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => SyncStateCompanion(name: name, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String name,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncStateCompanion.insert(
+                name: name,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncStateTable, SyncStateRow>(table),
+                  BaseReferences<_$AppDatabase, $SyncStateTable, SyncStateRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncStateTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncStateTable,
+      SyncStateRow,
+      $$SyncStateTableFilterComposer,
+      $$SyncStateTableOrderingComposer,
+      $$SyncStateTableAnnotationComposer,
+      $$SyncStateTableCreateCompanionBuilder,
+      $$SyncStateTableUpdateCompanionBuilder,
+      (
+        SyncStateRow,
+        BaseReferences<_$AppDatabase, $SyncStateTable, SyncStateRow>,
+      ),
+      SyncStateRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4932,4 +6360,8 @@ class $AppDatabaseManager {
       $$ExploreSwipesTableTableManager(_db, _db.exploreSwipes);
   $$ExploreStashTableTableManager get exploreStash =>
       $$ExploreStashTableTableManager(_db, _db.exploreStash);
+  $$StatusEventsTableTableManager get statusEvents =>
+      $$StatusEventsTableTableManager(_db, _db.statusEvents);
+  $$SyncStateTableTableManager get syncState =>
+      $$SyncStateTableTableManager(_db, _db.syncState);
 }
