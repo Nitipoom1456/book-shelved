@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:book_shelved/app.dart';
 import 'package:book_shelved/bootstrap.dart';
+import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/google_books_catalog.dart';
@@ -88,6 +89,7 @@ void main() {
   Future<BookRepository> bootstrapAndReadBooks(
     WidgetTester tester, {
     required bool seedDemoData,
+    Directory? documents,
   }) async {
     await tester.runAsync(
       () => bootstrap(
@@ -96,7 +98,8 @@ void main() {
         client: MockClient((_) async => http.Response('', 404)),
         coverFolder: Directory.systemTemp.createTempSync('covers'),
         spineFolder: Directory.systemTemp.createTempSync('spines'),
-        documents: Directory.systemTemp.createTempSync('documents'),
+        documents:
+            documents ?? Directory.systemTemp.createTempSync('documents'),
       ),
     );
     await tester.pumpAndSettle();
@@ -134,6 +137,25 @@ void main() {
       expect(context.read<Notifications>(), isA<NotificationScheduler>());
     },
   );
+
+  bootstrapTest('bootstrap reads cover photos from the app documents', (
+    tester,
+  ) async {
+    final documents = Directory.systemTemp.createTempSync('documents');
+    final books = await bootstrapAndReadBooks(
+      tester,
+      seedDemoData: false,
+      documents: documents,
+    );
+
+    final book = await tester.runAsync(
+      () => books.addBook(
+        const NewBook(title: 'Zine', coverPath: '/old/covers/a.jpg'),
+      ),
+    );
+
+    expect(book!.coverPath, '${documents.path}/covers/a.jpg');
+  });
 
   bootstrapTest('bootstrap seeds demo data when asked', (tester) async {
     final books = await bootstrapAndReadBooks(tester, seedDemoData: true);
