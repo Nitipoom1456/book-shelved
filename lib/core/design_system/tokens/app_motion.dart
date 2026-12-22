@@ -121,6 +121,8 @@ abstract final class AppMotion {
   static const pileZoomCounterGrow = 1.4;
   static const Duration pileZoomChromeFade = quick;
   static const pileZoomSnap = 0.05;
+  static const pileSwipeTurn = 0.35;
+  static const pileSwipeFling = 800.0;
 
   static const smashMinZoom = 0.4;
   static const smashMaxZoom = 2.0;

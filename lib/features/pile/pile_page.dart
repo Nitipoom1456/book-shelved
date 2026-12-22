@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show lerpDouble;
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/covers/cover_cache.dart';
@@ -28,6 +29,7 @@ import 'package:book_shelved/features/pile/drag/drag_layer.dart';
 import 'package:book_shelved/features/pile/flight/pile_flight.dart';
 import 'package:book_shelved/features/pile/flight/pile_flight_layer.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
+import 'package:book_shelved/features/pile/pile_swipe.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_view.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/overflow_card.dart';
@@ -78,6 +80,12 @@ class _PileScreenState extends State<_PileScreen>
     with TickerProviderStateMixin {
   late final _drag = DeskDrag(vsync: this, desk: context.read());
   final _pages = PageController();
+  late final PileSwipe _swipe = PileSwipe(pages: _pages);
+  late final AnimationController _unzoom = AnimationController(
+    vsync: this,
+    duration: AppMotion.standard,
+  )..addListener(_unzooming);
+  double _unzoomFrom = 1;
   final _panes = <String, GlobalKey<_PilePaneState>>{};
   final _deskBlock = ValueNotifier<double>(0);
   final _zoom = PileZoom();
@@ -158,7 +166,6 @@ class _PileScreenState extends State<_PileScreen>
   }
 
   void _onPageChanged(int index) {
-    _zoom.reset();
     if (_turning) return;
     final piles = context.read<PilesCubit>();
     if (index < piles.state.piles.length) {
@@ -170,6 +177,7 @@ class _PileScreenState extends State<_PileScreen>
     if (!_pages.hasClients || state.piles.isEmpty) return;
     final target = state.currentIndex;
     if (_pages.page?.round() == target) return;
+    _unzoom.stop();
     _zoom.reset();
     final far = ((_pages.page ?? 0) - target).abs() > 1;
     _turning = true;
@@ -183,6 +191,23 @@ class _PileScreenState extends State<_PileScreen>
       );
     }
     _turning = false;
+  }
+
+  void _swipeEnded(DragEndDetails details) {
+    final calm = AppMotion.reduceMotion(context);
+    if (!_swipe.end(details, calm: calm) || !_zoom.zoomed) return;
+    if (calm) return _zoom.reset();
+    _unzoomFrom = _zoom.scale;
+    _unzoom.forward(from: 0).ignore();
+  }
+
+  void _unzooming() {
+    final t = AppMotion.standardCurve.transform(_unzoom.value);
+    _zoom.scale = lerpDouble(_unzoomFrom, 1, t)!;
+  }
+
+  void _swipeCancelled() {
+    _swipe.cancel(calm: AppMotion.reduceMotion(context));
   }
 
   void _toggleLayer() {
@@ -208,6 +233,7 @@ class _PileScreenState extends State<_PileScreen>
     _drag.dispose();
     _pages.dispose();
     _deskBlock.dispose();
+    _unzoom.dispose();
     _zoom.dispose();
     _reveal?.dispose();
     super.dispose();
@@ -218,113 +244,139 @@ class _PileScreenState extends State<_PileScreen>
     final spacing = AppSpacing.of(context);
     final margin = EdgeInsets.symmetric(horizontal: spacing.screenMargin);
     final piles = context.watch<PilesCubit>().state.piles;
-    final body = SafeArea(
-      bottom: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: margin.copyWith(top: spacing.lg, bottom: spacing.md),
-            child: SplashChrome(child: PileTopBar(pages: _pages)),
-          ),
-          Expanded(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: KeyedSubtree(
-                    key: _drag.pileKey,
-                    child: PageView.builder(
-                      controller: _pages,
-                      physics: const NeverScrollableScrollPhysics(),
-                      onPageChanged: _onPageChanged,
-                      itemCount: piles.length,
-                      findChildIndexCallback: (key) {
-                        final index = piles.indexWhere(
-                          (pile) => _panes[pile.id] == key,
-                        );
-                        return index < 0 ? null : index;
-                      },
-                      itemBuilder: (context, index) => _PilePane(
-                        key: _paneKey(piles[index].id),
-                        pile: piles[index],
-                        deskBlock: _deskBlock,
-                        onLoaded: _paneLoaded,
+    final edges = MediaQuery.systemGestureInsetsOf(context);
+    final width = MediaQuery.sizeOf(context).width;
+    bool swipesAt(Offset position) =>
+        position.dx >= edges.left &&
+        position.dx <= width - edges.right &&
+        _swipe.allowsAt(position);
+    final body = RawGestureDetector(
+      behavior: HitTestBehavior.translucent,
+      gestures: {
+        PileSwipeRecognizer:
+            GestureRecognizerFactoryWithHandlers<PileSwipeRecognizer>(
+              () => PileSwipeRecognizer(debugOwner: this),
+              (swipe) => swipe
+                ..allowedAt = swipesAt
+                ..onStart = _swipe.start
+                ..onUpdate = _swipe.update
+                ..onRelease = _swipeEnded
+                ..onCancel = _swipeCancelled,
+            ),
+      },
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: margin.copyWith(top: spacing.lg, bottom: spacing.md),
+              child: const SplashChrome(child: PileTopBar()),
+            ),
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: KeyedSubtree(
+                      key: _drag.pileKey,
+                      child: PageView.builder(
+                        controller: _pages,
+                        physics: const NeverScrollableScrollPhysics(
+                          parent: ClampingScrollPhysics(),
+                        ),
+                        scrollBehavior: ScrollConfiguration.of(context)
+                            .copyWith(overscroll: false),
+                        onPageChanged: _onPageChanged,
+                        itemCount: piles.length,
+                        findChildIndexCallback: (key) {
+                          final index = piles.indexWhere(
+                            (pile) => _panes[pile.id] == key,
+                          );
+                          return index < 0 ? null : index;
+                        },
+                        itemBuilder: (context, index) => _PilePane(
+                          key: _paneKey(piles[index].id),
+                          pile: piles[index],
+                          deskBlock: _deskBlock,
+                          onLoaded: _paneLoaded,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      IgnorePointer(
-                        child: Padding(
-                          padding: margin.copyWith(bottom: spacing.lg),
-                          child: const PileCounter.placeholder(),
-                        ),
-                      ),
-                      _SizeReporter(
-                        onHeight: (height) {
-                          _deskBlock.value = height;
-                          _zoom.room = height;
-                        },
-                        child: _ZoomChrome(
-                          zoom: _zoom,
-                          lifted: _drag.hidden,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Padding(
-                                padding: margin,
-                                child: const SplashChrome(
-                                  child: SeasonThemeCard(),
-                                ),
-                              ),
-                              Padding(
-                                padding: margin,
-                                child: const SplashChrome(child: Desk()),
-                              ),
-                            ],
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        IgnorePointer(
+                          child: Padding(
+                            padding: margin.copyWith(bottom: spacing.lg),
+                            child: const PileCounter.placeholder(),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (ChristmasDecor.on(context))
-                  Positioned.fill(
-                    child: Align(
-                      alignment: Alignment.topLeft,
-                      child: CompositedTransformFollower(
-                        link: _drag.deskLink,
-                        showWhenUnlinked: false,
-                        targetAnchor: Alignment.topRight,
-                        offset: Offset(
-                          -ChristmasSanta.fromRight *
-                              (MediaQuery.sizeOf(context).width -
-                                  margin.horizontal),
-                          -ChristmasSanta.edge,
+                        _SizeReporter(
+                          onHeight: (height) {
+                            _deskBlock.value = height;
+                            _zoom.room = height;
+                          },
+                          child: _ZoomChrome(
+                            zoom: _zoom,
+                            lifted: _drag.hidden,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Padding(
+                                  padding: margin,
+                                  child: const SplashChrome(
+                                    child: SeasonThemeCard(),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: margin,
+                                  child: const SplashChrome(child: Desk()),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        child: _ZoomChrome(
-                          zoom: _zoom,
-                          lifted: _drag.hidden,
-                          child: SplashChrome(
-                            child: ChristmasSanta(
-                              label: context.l10n.christmasSanta,
-                              onTap: () => Haptics.of(context).light().ignore(),
+                      ],
+                    ),
+                  ),
+                  if (ChristmasDecor.on(context))
+                    Positioned.fill(
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: CompositedTransformFollower(
+                          link: _drag.deskLink,
+                          showWhenUnlinked: false,
+                          targetAnchor: Alignment.topRight,
+                          offset: Offset(
+                            -ChristmasSanta.fromRight *
+                                (MediaQuery.sizeOf(context).width -
+                                    margin.horizontal),
+                            -ChristmasSanta.edge,
+                          ),
+                          child: _ZoomChrome(
+                            zoom: _zoom,
+                            lifted: _drag.hidden,
+                            child: SplashChrome(
+                              child: ChristmasSanta(
+                                label: context.l10n.christmasSanta,
+                                onTap: () =>
+                                    Haptics.of(context).light().ignore(),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     Widget scaffold(Color background) => Scaffold(
@@ -358,28 +410,31 @@ class _PileScreenState extends State<_PileScreen>
       ],
       child: DeskDragScope(
         drag: _drag,
-        child: PileZoomScope(
-          zoom: _zoom,
-          child: ThemeClock(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: ThemeBackdrop(
-                    safeTop: MediaQuery.paddingOf(context).top,
-                    floorInset: PileAddButton.floorInset(context),
-                  ),
-                ),
-                if (reveal == null)
-                  scaffold(Colors.transparent)
-                else
-                  ListenableBuilder(
-                    listenable: reveal,
-                    builder: (context, _) => scaffold(
-                      AppColors.of(context).brandCi
-                          .withValues(alpha: 1 - reveal.background),
+        child: PileSwipeScope(
+          swipe: _swipe,
+          child: PileZoomScope(
+            zoom: _zoom,
+            child: ThemeClock(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: ThemeBackdrop(
+                      safeTop: MediaQuery.paddingOf(context).top,
+                      floorInset: PileAddButton.floorInset(context),
                     ),
                   ),
-              ],
+                  if (reveal == null)
+                    scaffold(Colors.transparent)
+                  else
+                    ListenableBuilder(
+                      listenable: reveal,
+                      builder: (context, _) => scaffold(
+                        AppColors.of(context).brandCi
+                            .withValues(alpha: 1 - reveal.background),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

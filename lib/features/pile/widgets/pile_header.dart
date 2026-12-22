@@ -14,22 +14,20 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PileTopBar extends StatelessWidget {
-  const new({required this.pages, super.key});
-
-  final PageController pages;
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       spacing: AppSpacing.of(context).sm,
-      children: [
+      children: const [
         Expanded(
           child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: PileTabs(pages: pages),
+            child: PileTabs(),
           ),
         ),
-        const _SettingsButton(),
+        _SettingsButton(),
       ],
     );
   }

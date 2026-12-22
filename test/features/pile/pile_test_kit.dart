@@ -152,6 +152,7 @@ Future<PileLibrary> pumpPilePage(
   Size size = phone,
   ThemeData? theme,
   GlassQuality glass = GlassQuality.blur,
+  EdgeInsets systemGestureInsets = EdgeInsets.zero,
 }) async {
   final shelf = library ?? PileLibrary(deps, pile: pile, scatter: scatter);
   if (library == null) addTearDown(shelf.close);
@@ -190,7 +191,11 @@ Future<PileLibrary> pumpPilePage(
     MultiRepositoryProvider(
       providers: deps.providers,
       child: MediaQuery(
-        data: MediaQueryData(size: size, disableAnimations: disableAnimations),
+        data: MediaQueryData(
+          size: size,
+          disableAnimations: disableAnimations,
+          systemGestureInsets: systemGestureInsets,
+        ),
         child: GlassQualityScope(
           quality: glass,
           child: MaterialApp.router(

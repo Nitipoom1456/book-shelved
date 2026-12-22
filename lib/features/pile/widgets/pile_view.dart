@@ -24,6 +24,7 @@ import 'package:book_shelved/features/pile/overflow_layout.dart';
 import 'package:book_shelved/features/pile/pile_floor_physics.dart';
 import 'package:book_shelved/features/pile/pile_layout.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
+import 'package:book_shelved/features/pile/pile_swipe.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_layout.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_pose.dart';
 import 'package:book_shelved/features/pile/widgets/focus_label.dart';
@@ -100,7 +101,9 @@ class _Gap {
   final AnimationController controller;
 }
 
-class _PileViewState extends State<PileView> with TickerProviderStateMixin {
+class _PileViewState extends State<PileView>
+    with TickerProviderStateMixin
+    implements PileSwipeFollower {
   late final _sway = PileSway(vsync: this);
   late final _squash = AnimationController.unbounded(vsync: this);
   late final _physics = PileFloorPhysics(
@@ -128,10 +131,14 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
   double _hidden = 0;
   double _pinchFrom = 1;
   ({double scale, PileLayout layout})? _laid;
+  PileSwipe? _swipe;
+  bool _swaying = false;
 
   @override
   void initState() {
     super.initState();
+    _swipe = PileSwipeScope.maybeOf(context)?..follow(this);
+    _keepSwipes();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(_prepareLanding);
     });
@@ -180,6 +187,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(PileView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _keepSwipes();
     _wiggleWhileRearranging();
     if (widget.smashing && !oldWidget.smashing) _smashAfterFrame();
     if (identical(oldWidget.books, widget.books)) return;
@@ -702,26 +710,44 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
     return (center: center + Offset(pose.offsetX, 0), angle: pose.rotation);
   }
 
-  void _grab(DragStartDetails details) {
-    final scroll = _scroll!;
-    final layout = _layoutFor(scroll.position.viewportDimension);
-    _sway.grab(
-      row: layout.rowAt(layout.pileY(details.localPosition.dy, scroll.offset)),
-    );
+  void _keepSwipes() {
+    if (widget.rearranging) {
+      _swipe?.pause(this);
+    } else {
+      _swipe?.resume(this);
+    }
   }
 
-  void _drag(DragUpdateDetails details) => _sway.drag(details.primaryDelta!);
+  @override
+  void grab(Offset position) {
+    final scroll = _scroll;
+    final box = context.findRenderObject();
+    if (!_swaying || scroll == null || !scroll.hasClients) return;
+    if (box is! RenderBox) return;
+    final local = box.globalToLocal(position) / _scale;
+    final layout = _layoutFor(scroll.position.viewportDimension);
+    _sway.grab(row: layout.rowAt(layout.pileY(local.dy, scroll.offset)));
+  }
 
-  void _release(DragEndDetails details) =>
-      _sway.release(details.velocity.pixelsPerSecond.dx);
+  @override
+  void drag(double delta) {
+    if (_swaying) _sway.drag(delta / _scale);
+  }
 
-  void _cancel() => _sway.release(0);
+  @override
+  void release(double velocity) {
+    if (_swaying) _sway.release(velocity / _scale);
+  }
 
   @override
   void dispose() {
+    _swipe
+      ?..unfollow(this)
+      ..resume(this);
     for (final gap in _gaps.values) {
       gap.controller.dispose();
     }
+    _gaps.clear();
     _flight?.detach(_poses);
     _reveal?.removeListener(_revealed);
     _wiggle.dispose();
@@ -752,6 +778,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
         _landsAt = layout.landsAt;
         final calm = AppMotion.reduceMotion(context) || widget.rearranging;
         final sway = calm ? null : _sway;
+        _swaying = sway != null;
         final pile = AnimatedBuilder(
           animation: _squash,
           builder: (context, child) => Transform(
@@ -782,14 +809,7 @@ class _PileViewState extends State<PileView> with TickerProviderStateMixin {
                   children: [
                     if (widget.floor.isNotEmpty || widget.spilled.isNotEmpty)
                       Positioned.fill(child: _floorLayer(layout, scroll, area)),
-                    GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onHorizontalDragStart: sway == null ? null : _grab,
-                      onHorizontalDragUpdate: sway == null ? null : _drag,
-                      onHorizontalDragEnd: sway == null ? null : _release,
-                      onHorizontalDragCancel: sway == null ? null : _cancel,
-                      child: pile,
-                    ),
+                    pile,
                   ],
                 ),
               ),

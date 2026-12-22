@@ -95,6 +95,19 @@ lib/
 ## Motion
  
 Signature moments, in order of importance: spine → detail hero, drag to desk, focus line, pile wobble, new book drops onto the pile. Springs, durations, and curves come from `AppMotion`, which follows `docs/motion-spec.md`. Use fake physics (`SpringSimulation`) everywhere except **Smash** (YEY-7), which uses forge2d for the scattered books (YEY-80: 30 fully simulated, the rest floor-only). Keep forge2d on 0.14: it is pure Dart, while 0.15 and later bind native Box2D and need a C toolchain. Animated theme backgrounds (YEY-34) pause with reduce motion, in the background, when `GlassQuality` is downgraded, and while another page covers the pile; `ThemeBackdrop` owns those rules. Read the date through an injected `now` wherever a season matters (Christmas is free in December), so tests pass in every month. Any change that rearranges the pile (Default, Shuffle, gathering from the floor) flies the books through `PileFlight`, which matches them by book id; route new arrangements through it too.
+
+### Gestures on the pile screen
+
+Which gesture wins where (YEY-83). The motion behind each one is in `docs/motion-spec.md`, moments 1, 4, 13 and 18.
+
+- **One-finger horizontal drag, anywhere on the screen:** switch pile. The page and the pile's lean follow the finger. A release past 35 % of the width, or a fling, turns the page; anything less springs back.
+- **Two-finger horizontal drag:** rotate the pile (YEY-82).
+- **Pinch:** zoom (YEY-81). A second finger that lands before a one-finger gesture has started beats it.
+- **Long-press (450 ms) before moving:** lift a book to the desk. Moving first makes it a swipe.
+- **Vertical drag:** scroll the pile. Whichever axis passes the touch slop first wins.
+- **Exceptions:** a smashed pile keeps one-finger drags inside the scatter for nudging and panning. While a pile is being re-arranged the swipe is paused across the whole screen. The left and right system gesture insets belong to the system back gesture.
+
+One recognizer, at the screen level, drives the swipe (`PileSwipe`). Anything that needs the sideways drag follows it (`PileSwipeFollower`), keeps its own area (`PileSwipe.keep`) or pauses it (`PileSwipe.pause`); never add a second horizontal drag recognizer to the pile screen, because the deeper one would win the arena.
  
 ## Testing
  
