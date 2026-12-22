@@ -1,3 +1,4 @@
 "CFBundleDisplayName" = "กองบุ๊ค";
 "NSCameraUsageDescription" = "กองบุ๊คใช้กล้องเพื่อสแกนบาร์โค้ดบนหนังสือและถ่ายรูปปก";
 "NSPhotoLibraryUsageDescription" = "กองบุ๊คให้คุณเลือกรูปปกจากคลังรูปภาพ";
+"NSMotionUsageDescription" = "กองบุ๊คเอียงกองหนังสือตามมุมที่คุณเอียงโทรศัพท์";

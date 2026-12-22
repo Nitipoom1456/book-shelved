@@ -25,12 +25,13 @@ import 'package:book_shelved/features/pile/pile_floor_physics.dart';
 import 'package:book_shelved/features/pile/pile_layout.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
 import 'package:book_shelved/features/pile/pile_swipe.dart';
+import 'package:book_shelved/features/pile/pile_turn.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_layout.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_pose.dart';
 import 'package:book_shelved/features/pile/widgets/focus_label.dart';
 import 'package:book_shelved/features/pile/widgets/pile_spine.dart';
 import 'package:book_shelved/features/pile/zoom/pile_zoom.dart';
-import 'package:book_shelved/features/pile/zoom/pinch_recognizer.dart';
+import 'package:book_shelved/features/pile/zoom/two_finger_recognizer.dart';
 import 'package:book_shelved/features/pile/zoom/zoom_box.dart';
 import 'package:book_shelved/features/splash/splash_reveal.dart';
 import 'package:flutter/foundation.dart';
@@ -132,12 +133,14 @@ class _PileViewState extends State<PileView>
   double _pinchFrom = 1;
   ({double scale, PileLayout layout})? _laid;
   PileSwipe? _swipe;
+  PileTurn? _turn;
   bool _swaying = false;
 
   @override
   void initState() {
     super.initState();
     _swipe = PileSwipeScope.maybeOf(context)?..follow(this);
+    _turn = PileTurnScope.maybeOf(context);
     _keepSwipes();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(_prepareLanding);
@@ -363,7 +366,15 @@ class _PileViewState extends State<PileView>
   void _unzoom() {
     _zoomMotion.stop();
     _zoom?.reset();
+    _turn?.reset();
   }
+
+  void _turnStarted() => _turn?.grab();
+
+  void _turned(double delta) => _turn?.drag(delta / _scale);
+
+  void _turnEnded() =>
+      _turn?.release(AppMotion.spring(context, AppMotion.springWobble));
 
   void _refocus() {
     final scroll = _scroll;
@@ -713,8 +724,10 @@ class _PileViewState extends State<PileView>
   void _keepSwipes() {
     if (widget.rearranging) {
       _swipe?.pause(this);
+      _turn?.unwatch(this);
     } else {
       _swipe?.resume(this);
+      _turn?.watch(this);
     }
   }
 
@@ -744,6 +757,7 @@ class _PileViewState extends State<PileView>
     _swipe
       ?..unfollow(this)
       ..resume(this);
+    _turn?.unwatch(this);
     for (final gap in _gaps.values) {
       gap.controller.dispose();
     }
@@ -839,13 +853,18 @@ class _PileViewState extends State<PileView>
         return RawGestureDetector(
           gestures: {
             if (zoom != null)
-              PinchGestureRecognizer:
-                  GestureRecognizerFactoryWithHandlers<PinchGestureRecognizer>(
-                    PinchGestureRecognizer.new,
-                    (pinch) => pinch
+              TwoFingerGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<
+                    TwoFingerGestureRecognizer
+                  >(
+                    TwoFingerGestureRecognizer.new,
+                    (fingers) => fingers
                       ..onStart = _pinchStarted
                       ..onUpdate = _pinched
-                      ..onEnd = _pinchEnded,
+                      ..onEnd = _pinchEnded
+                      ..onTurnStart = _turnStarted
+                      ..onTurn = _turned
+                      ..onTurnEnd = _turnEnded,
                   ),
           },
           child: view,
@@ -1045,6 +1064,7 @@ class _PileViewState extends State<PileView>
                     age: widget.ageOf(book),
                     sway: sway,
                     row: index,
+                    turn: _turn,
                     count: rows.length,
                     focus: focus,
                     detailed: _scale >= AppMotion.pileZoomDetailFrom,

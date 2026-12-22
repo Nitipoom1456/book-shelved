@@ -367,7 +367,7 @@ The normal pile (not scattered) zooms out until the whole pile fits on the scree
 | Property | Value |
 | -- | -- |
 | Range | from the whole pile (`fit`) to `pileMaxZoom` = 2×. `fit = min(1, (pile area with the desk's room − bottom inset − top gap) / pile height)`. With no lower limit, a pile that already fits has `fit` = 1. |
-| Pinch | two fingers anywhere on the pile. The pinch takes the gesture as soon as a second finger touches, so two fingers always beat scroll, sway, tap and lift. A pinch that starts after a scroll or lift has already taken the first finger is ignored. Rule for later two-finger gestures (YEY-82 rotate): they live in the same recognizer, where a change in finger distance means zoom. |
+| Pinch | two fingers anywhere on the pile. The pinch takes the gesture as soon as a second finger touches, so two fingers always beat scroll, sway, tap and lift. A pinch that starts after a scroll or lift has already taken the first finger is ignored. Two fingers are one recognizer for zoom and turn (moment 19): once they have moved past the slop, a change in finger distance of more than `kScaleSlop` makes it a zoom, and a sideways shift of their midpoint of more than `kPanSlop` makes it a turn. The choice holds until the fingers lift. |
 | Past the ends | `pileZoomRubber` = 0.3 of the extra pinch, then on release a `springSoft` back to the end. Under reduce motion the pinch stops at the ends. A release within `pileZoomSnap` = 0.05 of 1× snaps to 1×. |
 | Double-tap | on empty space beside the pile, so a tap on a spine opens it without waiting. From 1×: to `fit`, or to 2× when the pile already fits. From any other zoom: back to 1×. `springSoft`, `springCalm` under reduce motion, so it never overshoots. |
 | Anchor | the focused book stays on the focus line. While zooming out, the line moves from the middle of the screen up to the top of the pile area, so at `fit` the pile rests on the floor and scrolling moves the focus line from the top book down to the bottom one (moment 2, moment 17). |
@@ -376,9 +376,30 @@ The normal pile (not scattered) zooms out until the whole pile fits on the scree
 | Focus label | stays full size and follows the focused book's line on screen |
 | Floor books | books left on the floor and books over the cap keep their distance from the pile and the floor, so they zoom with the pile |
 | Cheap spines | below `pileZoomDetailFrom` = 0.5× the spines drop their dust specks and shadow. The aged cover and pages stay. |
-| Back to 1× | before Default, Shuffle, Re-arrange, Smash, a new book landing, a change of pile or of the free cap, the pile jumps back to 1× |
+| Back to 1× | before Default, Shuffle, Re-arrange, Smash, a new book landing, a change of pile or of the free cap, the pile jumps back to 1×. The turn (moment 19) lies flat at the same moments. |
 
-In code: `PileZoom` and `PileZoomScope` (the zoom shared by the pile page), `ZoomBox` (lays out at `1 / scale` and paints scaled), `PinchGestureRecognizer`, `PileLayout.focusLine`, and `BookSpine.detailed`.
+In code: `PileZoom` and `PileZoomScope` (the zoom shared by the pile page), `ZoomBox` (lays out at `1 / scale` and paints scaled), `TwoFingerGestureRecognizer`, `PileLayout.focusLine`, and `BookSpine.detailed`.
+
+### 19. Turning the pile: tilt the phone or drag with two fingers
+
+The normal pile turns around its upright axis, up to ±35°, so you see the end of each book as well as its spine (YEY-82). It turns with the phone as a gentle parallax, or under two fingers, and always comes back to face you.
+
+| Property | Value |
+| -- | -- |
+| Range | `pileTurnMaxDegrees` = 35° either way. Each spine turns about its own centre under a perspective of `pileTurnPerspective` = 0.001 (the `Matrix4` entry (3, 2)). At 0° (below 0.0001 rad) the transform is the identity, so a pile at rest is drawn exactly as before and the goldens do not change. |
+| End face | the end nearest you shows a slice of the book: the page block with the cover boards along it (design-tokens › Spine › End face). It hinges on that end and folds back by 90°. It shows only once it faces you: under the perspective an end half a spine away from the centre faces you past `sin θ > pileTurnPerspective × length / 2` (about 8° for a 280 px spine), and it grows from nothing from there. |
+| Two fingers | a sideways drag with two fingers turns the pile. Moving right brings the right end of the pile toward you. The turn follows the fingers, `tanh(distance / pileTurnDragDistance)` with `pileTurnDragDistance` = 200 px, so it slows as it nears 35° and never passes it. Zoomed in or out, the distance is divided by the zoom, so the turn feels the same. On release it springs back to the tilt's angle with `springWobble` (`springCalm` under reduce motion, so it never overshoots). Tilt samples that arrive meanwhile move the target, not the spring, so the release keeps its wobble. |
+| Tilt | the gyroscope's turn rate about the phone's long axis, read at the game rate through `sensors_plus`. Each sample adds `rate × pileTiltGain × dt` (`pileTiltGain` = 1) to an angle that drifts back to 0 with a time constant of `pileTiltReturn` = 1 s, clamped to ±35°. So a tilt turns the pile and holding the phone still lets it come back to face you; it never drifts off. A gap of more than `pileTiltMaxGap` = 100 ms between samples is skipped. The pile follows the filtered angle with `springSnappy` as one continuous spring, so samples that come faster than frames never restart it, and a pile at rest is not redrawn. Tilting the phone's right edge away from you brings the pile's right end toward you. |
+| Lag | upper books trail the lower ones by `wobbleLagPerRow` per row up to `wobbleMaxLag`, counted from the bottom book, the same lag as the wobble (moment 1). |
+| Lie flat | before Default, Shuffle, Re-arrange, Smash, a new book landing, a change of pile or of the free cap, the pile jumps back to 0° together with the zoom (moment 18). A lifted book is drawn flat, so it pops straight as it lifts, while the rest of the pile keeps its turn. |
+| Reduce motion | no tilt: the sensor is not read. The two-finger turn still works, without overshoot. |
+| Landscape | no tilt: the sensor's axis is the phone's long axis in portrait, so the sensor is not read in landscape. |
+| Setting | Settings › Motion › Tilt to turn the pile, on by default. Off, or under reduce motion, the sensor is not read and the pile faces you. |
+| Sensor | read only while it can show: the setting is on, reduce motion is off, the app is in the foreground, no other page covers the pile, and a normal pile is on screen (not smashed, not being re-arranged). Otherwise the stream is cancelled and the pile turns back to 0°. |
+
+Two fingers decide between zoom and turn once (moment 18), and two fingers never turn the page (moment 13): the second finger beats the one-finger swipe as it lands. A two-finger vertical drag does nothing.
+
+In code: `PileTurn` and `PileTurnScope` (the turn shared by the pile page, with the lag), `TiltFilter`, `LaggedSpring` (the spring and lag shared with `PileSway`), `Turned` (the turned spine and its end face), `Tilt` and `SensorTilt` (`lib/core/motion/`), `TwoFingerGestureRecognizer`, `AppMotion.pileTurn*` and `AppMotion.pileTilt*`.
 
 ## Checking motion in code
 

@@ -1,6 +1,7 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
+import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
@@ -11,6 +12,8 @@ import 'package:book_shelved/features/pile/drag/grip.dart';
 import 'package:book_shelved/features/pile/flight/pile_flight.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
+import 'package:book_shelved/features/pile/pile_turn.dart';
+import 'package:book_shelved/features/pile/widgets/turned.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
@@ -26,6 +29,7 @@ class PileSpine extends StatefulWidget {
     this.pose,
     this.age = 0,
     this.sway,
+    this.turn,
     this.row = 0,
     this.count = 1,
     this.focus,
@@ -40,6 +44,7 @@ class PileSpine extends StatefulWidget {
   final SpineRestPose? pose;
   final double age;
   final PileSway? sway;
+  final PileTurn? turn;
   final int row;
   final int count;
   final ValueListenable<Book?>? focus;
@@ -146,10 +151,12 @@ class _PileSpineState extends State<PileSpine> {
         ),
       ),
     );
+    final turn = widget.turn;
+    final turned = turn == null ? spine : _turned(turn, spine);
     final focus = widget.focus;
     final grown = focus == null
-        ? spine
-        : _FocusGrow(focus: focus, bookId: book.id, child: spine);
+        ? turned
+        : _FocusGrow(focus: focus, bookId: book.id, child: turned);
     final sway = widget.sway;
     return Center(
       child: sway == null
@@ -162,6 +169,28 @@ class _PileSpineState extends State<PileSpine> {
               ),
               child: grown,
             ),
+    );
+  }
+
+  Widget _turned(PileTurn turn, Widget spine) {
+    final book = widget.book;
+    final painter = BookSpine.painterFor(context, book, age: widget.age);
+    final ink = painter.bodyOpacity;
+    final end = SpineEnd(
+      size: SpineMetrics.size(book, baseLength: widget.baseLength),
+      cover: painter.fadedCover.withValues(alpha: painter.fadedCover.a * ink),
+      pages: painter.agedPageBlock.withValues(
+        alpha: painter.agedPageBlock.a * ink,
+      ),
+    );
+    return ListenableBuilder(
+      listenable: turn,
+      builder: (context, child) => Turned(
+        angle: turn.angleFor(row: widget.row, count: widget.count),
+        end: end,
+        child: child!,
+      ),
+      child: spine,
     );
   }
 }

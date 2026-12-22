@@ -1,5 +1,6 @@
 import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
+import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/entitlement/dev_entitlement_switch.dart';
@@ -18,7 +19,8 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => SettingsCubit(context.read(), context.read()),
+      create: (context) =>
+          SettingsCubit(context.read(), context.read(), context.read()),
       child: const _SettingsView(),
     );
   }
@@ -43,6 +45,10 @@ class _SettingsView extends StatelessWidget {
           _Heading(l10n.settingsSound),
           SizedBox(height: spacing.sm),
           const _Sound(),
+          SizedBox(height: spacing.xl),
+          _Heading(l10n.settingsMotion),
+          SizedBox(height: spacing.sm),
+          const _Motion(),
           SizedBox(height: spacing.xl),
           _Heading(l10n.settingsTheme),
           SizedBox(height: spacing.sm),
@@ -208,6 +214,31 @@ class _Sound extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Motion extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final cubit = context.read<SettingsCubit>();
+    final tiltOn = context.select<SettingsCubit, bool>((c) => c.state.tiltOn);
+    final reduced = AppMotion.reduceMotion(context);
+    return GlassSurface(
+      child: Material(
+        type: MaterialType.transparency,
+        child: SwitchListTile.adaptive(
+          value: tiltOn && !reduced,
+          onChanged: reduced ? null : (on) => cubit.setTiltOn(on: on),
+          title: Text(l10n.settingsTiltTurn),
+          subtitle: Text(
+            reduced ? l10n.settingsTiltTurnReduced : l10n.settingsTiltTurnHint,
+          ),
         ),
       ),
     );

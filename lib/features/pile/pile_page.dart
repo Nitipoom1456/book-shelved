@@ -23,6 +23,7 @@ import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/core/motion/tilt.dart';
 import 'package:book_shelved/features/desk/desk_cubit.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/drag/drag_layer.dart';
@@ -30,6 +31,7 @@ import 'package:book_shelved/features/pile/flight/pile_flight.dart';
 import 'package:book_shelved/features/pile/flight/pile_flight_layer.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/pile_swipe.dart';
+import 'package:book_shelved/features/pile/pile_turn.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_view.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/overflow_card.dart';
@@ -81,6 +83,18 @@ class _PileScreenState extends State<_PileScreen>
   late final _drag = DeskDrag(vsync: this, desk: context.read());
   final _pages = PageController();
   late final PileSwipe _swipe = PileSwipe(pages: _pages);
+  late final PileTurn _turn = PileTurn(
+    vsync: this,
+    onViewers: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncTilt();
+    }),
+  );
+  late final Tilt _tilt = context.read<Tilt>();
+  final _tiltFilter = TiltFilter();
+  StreamSubscription<TiltSample>? _tiltSamples;
+  StreamSubscription<bool>? _tiltSetting;
+  AppLifecycleListener? _lifecycle;
+  bool _tiltAllowed = false;
   late final AnimationController _unzoom = AnimationController(
     vsync: this,
     duration: AppMotion.standard,
@@ -100,10 +114,43 @@ class _PileScreenState extends State<_PileScreen>
   void initState() {
     super.initState();
     _drag.hidden.addListener(_toggleLayer);
+    _lifecycle = AppLifecycleListener(onStateChange: (_) => _syncTilt());
+    _tiltSetting = _tilt.watchTiltOn().listen((_) => _syncTilt());
     final splash = SplashScope.maybeOf(context);
     if (splash != null && splash.state != SplashStage.done) {
       _splash = splash;
       _reveal = SplashReveal(vsync: this);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _tiltAllowed =
+        !AppMotion.reduceMotion(context) &&
+        MediaQuery.orientationOf(context) == Orientation.portrait &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    _syncTilt();
+  }
+
+  bool get _resumed => switch (WidgetsBinding.instance.lifecycleState) {
+    null || AppLifecycleState.resumed => true,
+    _ => false,
+  };
+
+  void _syncTilt() {
+    final on = _tiltAllowed && _tilt.tiltOn && _resumed && _turn.watched;
+    final samples = _tiltSamples;
+    if (on && samples == null) {
+      _tiltFilter.reset();
+      _tiltSamples = _tilt.samples().listen(
+        (sample) => _turn.tilt(_tiltFilter.add(sample)),
+        onError: (Object _) {},
+      );
+    } else if (!on && samples != null) {
+      samples.cancel().ignore();
+      _tiltSamples = null;
+      _turn.tilt(0);
     }
   }
 
@@ -234,6 +281,10 @@ class _PileScreenState extends State<_PileScreen>
     _pages.dispose();
     _deskBlock.dispose();
     _unzoom.dispose();
+    _lifecycle?.dispose();
+    _tiltSamples?.cancel().ignore();
+    _tiltSetting?.cancel().ignore();
+    _turn.dispose();
     _zoom.dispose();
     _reveal?.dispose();
     super.dispose();
@@ -412,28 +463,31 @@ class _PileScreenState extends State<_PileScreen>
         drag: _drag,
         child: PileSwipeScope(
           swipe: _swipe,
-          child: PileZoomScope(
-            zoom: _zoom,
-            child: ThemeClock(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: ThemeBackdrop(
-                      safeTop: MediaQuery.paddingOf(context).top,
-                      floorInset: PileAddButton.floorInset(context),
-                    ),
-                  ),
-                  if (reveal == null)
-                    scaffold(Colors.transparent)
-                  else
-                    ListenableBuilder(
-                      listenable: reveal,
-                      builder: (context, _) => scaffold(
-                        AppColors.of(context).brandCi
-                            .withValues(alpha: 1 - reveal.background),
+          child: PileTurnScope(
+            turn: _turn,
+            child: PileZoomScope(
+              zoom: _zoom,
+              child: ThemeClock(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: ThemeBackdrop(
+                        safeTop: MediaQuery.paddingOf(context).top,
+                        floorInset: PileAddButton.floorInset(context),
                       ),
                     ),
-                ],
+                    if (reveal == null)
+                      scaffold(Colors.transparent)
+                    else
+                      ListenableBuilder(
+                        listenable: reveal,
+                        builder: (context, _) => scaffold(
+                          AppColors.of(context).brandCi
+                              .withValues(alpha: 1 - reveal.background),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -501,6 +555,7 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
   void _limitChanged() {
     if (!mounted || !_cubit.limitChanged) return;
     PileZoomScope.read(context)?.reset();
+    PileTurnScope.maybeOf(context)?.reset();
     if (AppMotion.reduceMotion(context)) return _cubit.entitlementChanged();
     _flight.run(_cubit.entitlementChanged);
   }
@@ -783,6 +838,7 @@ class _Arrangement extends StatelessWidget {
 
 void _arrange(BuildContext context, VoidCallback change) {
   PileZoomScope.read(context)?.reset();
+  PileTurnScope.maybeOf(context)?.reset();
   final flight = PileFlightScope.maybeOf(context);
   if (flight == null || AppMotion.reduceMotion(context)) return change();
   flight.run(change);
@@ -817,6 +873,7 @@ class _Actions extends StatelessWidget {
       onRearrange: canArrange
           ? () {
               PileZoomScope.read(context)?.reset();
+              PileTurnScope.maybeOf(context)?.reset();
               cubit.startRearranging();
             }
           : null,

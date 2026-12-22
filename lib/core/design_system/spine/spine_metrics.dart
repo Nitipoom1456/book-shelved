@@ -21,6 +21,8 @@ abstract final class SpineMetrics {
   static const bottomEdgeHeight = 2.0;
   static const bottomEdgeDarkening = 0.03;
   static const pageBlockWidth = 10.0;
+  static const depthFactor = 0.35;
+  static const coverBoard = 2.0;
 
   static double thickness(int? pageCount) {
     if (pageCount == null || pageCount <= 0) return unknownThickness;
