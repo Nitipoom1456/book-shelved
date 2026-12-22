@@ -12,7 +12,9 @@ import 'package:book_shelved/core/data/covers/image_picker_cover_photo_store.dar
 import 'package:book_shelved/core/data/demo/demo_seeder.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
+import 'package:book_shelved/core/data/drift/drift_explore_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
+import 'package:book_shelved/core/data/explore/explore_repository.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/design_system/glass/auto_glass_quality.dart';
@@ -89,6 +91,9 @@ Future<void> bootstrap({
       repositories: [
         RepositoryProvider<BookRepository>.value(value: books),
         RepositoryProvider<PileRepository>.value(value: piles),
+        RepositoryProvider<ExploreRepository>.value(
+          value: DriftExploreRepository(db),
+        ),
         RepositoryProvider<CoverCache>.value(value: covers),
         RepositoryProvider<SpineColorService>.value(
           value: SpineColorService(books, coverImage: coverImagesFrom(covers)),

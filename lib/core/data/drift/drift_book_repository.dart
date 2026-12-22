@@ -135,6 +135,7 @@ class DriftBookRepository implements BookRepository {
               pricePaid: Value(bought ? book.pricePaid : null),
               purchasedAt: Value(bought ? book.purchasedAt?.toUtc() : null),
               spineColor: Value(book.spineColor),
+              categories: Value(book.categories),
               sortOrder: Value(await _placementIn(pile)),
             ),
           );
@@ -307,6 +308,21 @@ class DriftBookRepository implements BookRepository {
     });
   }
 
+  @override
+  Future<void> undoAdd(String bookId) {
+    return _database.transaction(() async {
+      final row = await _findRow(bookId);
+      if (row == null) throw BookNotFound(bookId);
+      final untouched =
+          (row.status == BookStatus.wish || row.status == BookStatus.dong) &&
+          row.startedAt == null &&
+          row.pastReads.isEmpty;
+      if (!untouched) throw AddNotUndoable(bookId, row.status);
+      await _database.deleteScatterOfBook(bookId);
+      await (_database.delete(_books)..where((b) => b.id.equals(bookId))).go();
+    });
+  }
+
   Future<int> _write(String bookId, BooksCompanion change) => (_database.update(
     _books,
   )..where((b) => b.id.equals(bookId))).write(change);
@@ -400,5 +416,6 @@ class DriftBookRepository implements BookRepository {
     spineColor: row.spineColor,
     sortOrder: row.sortOrder,
     pastReads: row.pastReads,
+    categories: row.categories,
   );
 }

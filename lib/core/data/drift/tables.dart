@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:drift/drift.dart';
 
@@ -49,6 +50,8 @@ class Books extends Table {
   TextColumn get pastReads => text()
       .map(const BookReadsConverter())
       .withDefault(const Constant('[]'))();
+  TextColumn get categories =>
+      text().map(const StringListConverter()).withDefault(const Constant(''))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -66,6 +69,29 @@ class PileScatter extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {pileId, bookId};
+}
+
+@DataClassName('SwipeRow')
+class ExploreSwipes extends Table {
+  TextColumn get id => text()();
+  TextColumn get bookKey => text()();
+  TextColumn get title => text()();
+  TextColumn get authors => text().map(const StringListConverter())();
+  TextColumn get direction => textEnum<SwipeDirection>()();
+  DateTimeColumn get at => dateTime()();
+  TextColumn get reason => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('StashRow')
+class ExploreStash extends Table {
+  TextColumn get name => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {name};
 }
 
 class StringListConverter extends TypeConverter<List<String>, String> {

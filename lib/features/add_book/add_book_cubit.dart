@@ -177,6 +177,7 @@ class AddBookCubit extends Cubit<AddBookState> {
         coverUrl: book.coverUrl,
         isbn: book.isbn,
         googleBooksId: book.googleBooksId,
+        categories: book.categories,
       ),
       lookup: IsbnLookup.idle,
       notFoundIsbn: () => null,
@@ -223,16 +224,7 @@ class AddBookCubit extends Cubit<AddBookState> {
       return;
     }
     final book = found.first;
-    await chooseResult(
-      CatalogBook(
-        googleBooksId: book.googleBooksId,
-        title: book.title,
-        authors: book.authors,
-        pageCount: book.pageCount,
-        coverUrl: book.coverUrl,
-        isbn: book.isbn ?? isbn,
-      ),
-    );
+    await chooseResult(book.isbn == null ? book.copyWith(isbn: isbn) : book);
   }
 
   Future<void> retryLookup() async {
@@ -356,6 +348,7 @@ class AddBookCubit extends Cubit<AddBookState> {
           coverPath: draft.coverPath,
           isbn: draft.isbn,
           googleBooksId: draft.googleBooksId,
+          categories: draft.categories,
           pricePaid: state.bought ? state.pricePaid : null,
           purchasedAt: state.bought ? state.purchasedAt : null,
         ),

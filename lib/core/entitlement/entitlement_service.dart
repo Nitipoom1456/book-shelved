@@ -25,6 +25,8 @@ abstract base class EntitlementService {
           PileKind.wish => 30,
         };
 
+  int? get swipesPerDay => _lifetime ? null : 12;
+
   bool canUseTheme(ThemeKind theme, DateTime now) =>
       _lifetime ||
       switch (theme) {

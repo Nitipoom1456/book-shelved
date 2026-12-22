@@ -27,6 +27,7 @@ class BookDraft extends Equatable {
     this.coverPath,
     this.isbn,
     this.googleBooksId,
+    this.categories = const [],
   });
 
   final String title;
@@ -36,6 +37,7 @@ class BookDraft extends Equatable {
   final String? coverPath;
   final String? isbn;
   final String? googleBooksId;
+  final List<String> categories;
 
   bool get hasTitle => title.trim().isNotEmpty;
 
@@ -53,6 +55,7 @@ class BookDraft extends Equatable {
     coverPath: coverPath == null ? this.coverPath : coverPath(),
     isbn: isbn == null ? this.isbn : isbn(),
     googleBooksId: googleBooksId,
+    categories: categories,
   );
 
   @override
@@ -64,6 +67,7 @@ class BookDraft extends Equatable {
     coverPath,
     isbn,
     googleBooksId,
+    categories,
   ];
 }
 

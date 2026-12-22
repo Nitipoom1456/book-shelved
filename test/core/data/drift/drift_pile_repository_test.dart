@@ -72,8 +72,11 @@ void main() {
       );
     });
 
-    test('only scatter positions stay on the device', () {
-      expect(database.localOnlyTables, {database.pileScatter});
+    test('only scatter positions and the Explore stash stay on the device', () {
+      expect(database.localOnlyTables, {
+        database.pileScatter,
+        database.exploreStash,
+      });
     });
   });
 

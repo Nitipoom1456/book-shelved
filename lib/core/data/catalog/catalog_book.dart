@@ -2,28 +2,82 @@ import 'package:equatable/equatable.dart';
 
 class CatalogBook extends Equatable {
   const new({
-    required this.googleBooksId,
     required this.title,
+    this.googleBooksId,
     this.authors = const [],
     this.pageCount,
     this.coverUrl,
     this.isbn,
+    this.categories = const [],
+    this.description,
+    this.publishedYear,
+    this.language,
   });
 
-  final String googleBooksId;
+  factory fromJson(Map<String, Object?> json) => CatalogBook(
+    title: json['title']! as String,
+    googleBooksId: json['googleBooksId'] as String?,
+    authors: _strings(json['authors']),
+    pageCount: json['pageCount'] as int?,
+    coverUrl: json['coverUrl'] as String?,
+    isbn: json['isbn'] as String?,
+    categories: _strings(json['categories']),
+    description: json['description'] as String?,
+    publishedYear: json['publishedYear'] as int?,
+    language: json['language'] as String?,
+  );
+
   final String title;
+  final String? googleBooksId;
   final List<String> authors;
   final int? pageCount;
   final String? coverUrl;
   final String? isbn;
+  final List<String> categories;
+  final String? description;
+  final int? publishedYear;
+  final String? language;
+
+  static List<String> _strings(Object? json) =>
+      json is List<Object?> ? json.whereType<String>().toList() : const [];
+
+  Map<String, Object?> toJson() => {
+    'title': title,
+    'googleBooksId': ?googleBooksId,
+    if (authors.isNotEmpty) 'authors': authors,
+    'pageCount': ?pageCount,
+    'coverUrl': ?coverUrl,
+    'isbn': ?isbn,
+    if (categories.isNotEmpty) 'categories': categories,
+    'description': ?description,
+    'publishedYear': ?publishedYear,
+    'language': ?language,
+  };
+
+  CatalogBook copyWith({String? isbn, List<String>? categories}) => CatalogBook(
+    title: title,
+    googleBooksId: googleBooksId,
+    authors: authors,
+    pageCount: pageCount,
+    coverUrl: coverUrl,
+    isbn: isbn ?? this.isbn,
+    categories: categories ?? this.categories,
+    description: description,
+    publishedYear: publishedYear,
+    language: language,
+  );
 
   @override
   List<Object?> get props => [
-    googleBooksId,
     title,
+    googleBooksId,
     authors,
     pageCount,
     coverUrl,
     isbn,
+    categories,
+    description,
+    publishedYear,
+    language,
   ];
 }

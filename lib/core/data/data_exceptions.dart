@@ -48,6 +48,16 @@ class NotAWish implements Exception {
   String toString() => 'NotAWish: $id is ${status.name}';
 }
 
+class AddNotUndoable implements Exception {
+  const new(this.id, this.status);
+
+  final String id;
+  final BookStatus status;
+
+  @override
+  String toString() => 'AddNotUndoable: $id is ${status.name}';
+}
+
 class DefaultPileUndeletable implements Exception {
   const new(this.pileId);
 

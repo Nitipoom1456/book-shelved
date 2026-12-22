@@ -148,7 +148,7 @@ class _ResultTile extends StatelessWidget {
           spacing: spacing.md,
           children: [
             CoverThumbnail(
-              seed: book.googleBooksId,
+              seed: book.googleBooksId ?? book.title,
               coverUrl: book.coverUrl,
               width: AppSizes.coverSmall,
             ),
