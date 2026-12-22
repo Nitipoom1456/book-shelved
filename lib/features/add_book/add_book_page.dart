@@ -8,6 +8,7 @@ import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
+import 'package:book_shelved/core/stores/bookstores.dart';
 import 'package:book_shelved/features/add_book/add_book_cubit.dart';
 import 'package:book_shelved/features/add_book/duplicate_flow.dart';
 import 'package:book_shelved/features/add_book/scan/camera_isbn_scanner.dart';
@@ -32,10 +33,14 @@ class AddBookPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context);
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (context) => BookSearchBloc(context.read<BookCatalog>()),
+          create: (context) => BookSearchBloc(
+            context.read<BookCatalog>(),
+            thaiFirst: context.read<Bookstores>().readsThai(locale),
+          ),
         ),
         BlocProvider(
           create: (context) => AddBookCubit(

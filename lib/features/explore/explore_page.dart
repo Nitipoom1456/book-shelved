@@ -7,12 +7,10 @@ import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
-import 'package:book_shelved/core/stores/book_store.dart';
 import 'package:book_shelved/core/stores/bookstores.dart';
 import 'package:book_shelved/features/add_book/duplicate_flow.dart';
 import 'package:book_shelved/features/add_book/widgets/duplicate_sheet.dart';
 import 'package:book_shelved/features/explore/explore_cubit.dart';
-import 'package:book_shelved/features/explore/explore_recommender.dart';
 import 'package:book_shelved/features/explore/explore_visit.dart';
 import 'package:book_shelved/features/explore/widgets/explore_actions.dart';
 import 'package:book_shelved/features/explore/widgets/explore_details_sheet.dart';
@@ -33,8 +31,7 @@ class ExplorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final thai =
-        Localizations.localeOf(context).languageCode == ExploreRecommender.thai;
+    final locale = Localizations.localeOf(context);
     return BlocProvider(
       create: (context) => ExploreCubit(
         books: context.read(),
@@ -43,8 +40,7 @@ class ExplorePage extends StatelessWidget {
         catalog: context.read(),
         spineColors: context.read(),
         entitlements: context.read(),
-        preferThai:
-            thai || context.read<Bookstores>().region == StoreRegion.thailand,
+        preferThai: context.read<Bookstores>().readsThai(locale),
         pileId: visit?.pileId ?? Pile.defaultWishId,
         now: now,
       )..start().ignore(),

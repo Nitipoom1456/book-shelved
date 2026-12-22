@@ -83,6 +83,31 @@ void main() {
     ],
   );
 
+  const thaiOne = CatalogBook(title: 'หนึ่ง', language: 'th');
+  const thaiTwo = CatalogBook(title: 'สอง', language: 'th');
+  const english = CatalogBook(title: 'One', language: 'en');
+  const found = [_dune, thaiOne, english, thaiTwo];
+
+  for (final (thaiFirst, ordered) in [
+    (true, [thaiOne, thaiTwo, _dune, english]),
+    (false, found),
+  ]) {
+    blocTest<BookSearchBloc, BookSearchState>(
+      thaiFirst
+          ? 'puts Thai results first and keeps the order otherwise'
+          : 'keeps the order of Google Books',
+      setUp: () =>
+          when(() => catalog.search(any())).thenAnswer((_) async => found),
+      build: () => BookSearchBloc(catalog, thaiFirst: thaiFirst),
+      act: (bloc) => bloc.add(const QueryChanged('one')),
+      wait: _afterDebounce,
+      expect: () => [
+        const BookSearchLoading('one'),
+        BookSearchResults('one', ordered),
+      ],
+    );
+  }
+
   blocTest<BookSearchBloc, BookSearchState>(
     'reports when nothing matches',
     setUp: () => when(() => catalog.search(any())).thenAnswer((_) async => []),

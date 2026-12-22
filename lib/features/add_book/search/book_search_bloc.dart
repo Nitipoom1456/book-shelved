@@ -1,5 +1,6 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
+import 'package:book_shelved/core/data/catalog/catalog_book.dart';
 import 'package:book_shelved/features/add_book/search/book_search_event.dart';
 import 'package:book_shelved/features/add_book/search/book_search_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,8 +10,11 @@ export 'book_search_event.dart';
 export 'book_search_state.dart';
 
 class BookSearchBloc extends Bloc<BookSearchEvent, BookSearchState> {
-  new(this._catalog, {Duration debounce = defaultDebounce})
-    : super(const BookSearchIdle()) {
+  new(
+    this._catalog, {
+    this._thaiFirst = false,
+    Duration debounce = defaultDebounce,
+  }) : super(const BookSearchIdle()) {
     on<QueryChanged>(
       _onQueryChanged,
       transformer: _debounceRestartable(debounce),
@@ -21,11 +25,19 @@ class BookSearchBloc extends Bloc<BookSearchEvent, BookSearchState> {
   static final _isbn = RegExp(r'^(\d{13}|\d{9}[\dXx])$');
 
   final BookCatalog _catalog;
+  final bool _thaiFirst;
 
   static EventTransformer<E> _debounceRestartable<E>(Duration duration) {
     return (events, mapper) =>
         restartable<E>().call(events.debounce(duration), mapper);
   }
+
+  List<CatalogBook> _ordered(List<CatalogBook> books) => _thaiFirst
+      ? [
+          ...books.where((book) => book.isThai),
+          ...books.where((book) => !book.isThai),
+        ]
+      : books;
 
   Future<void> _onQueryChanged(
     QueryChanged event,
@@ -44,7 +56,7 @@ class BookSearchBloc extends Bloc<BookSearchEvent, BookSearchState> {
       emit(
         books.isEmpty
             ? BookSearchEmpty(query)
-            : BookSearchResults(query, books),
+            : BookSearchResults(query, _ordered(books)),
       );
     } on Exception {
       emit(BookSearchError(query));

@@ -56,6 +56,7 @@ void main() {
       database: database,
       seedDemoData: false,
       spineFolder: Directory.systemTemp.createTempSync('spines'),
+      documents: Directory.systemTemp.createTempSync('documents'),
     );
     await wait(3000);
     if (find.text('Not now').evaluate().isNotEmpty) {

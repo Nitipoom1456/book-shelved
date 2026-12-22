@@ -30,6 +30,26 @@ class ImagePickerCoverPhotoStore implements CoverPhotoStore {
         imageQuality: quality,
       );
 
+  Future<Directory> _covers() async =>
+      Directory('${(await _documents()).path}/$folder');
+
+  Future<void> clearUnused(Set<String> usedPaths) async {
+    final used = {
+      for (final path in usedPaths) File(path).uri.pathSegments.last,
+    };
+    try {
+      final covers = await _covers();
+      if (!covers.existsSync()) return;
+      await for (final entry in covers.list()) {
+        if (entry is File && !used.contains(entry.uri.pathSegments.last)) {
+          await entry.delete();
+        }
+      }
+    } on FileSystemException {
+      return;
+    }
+  }
+
   @override
   Future<String?> pick(CoverPhotoSource source) async {
     final XFile? photo;
@@ -43,7 +63,7 @@ class ImagePickerCoverPhotoStore implements CoverPhotoStore {
       rethrow;
     }
     if (photo == null) return null;
-    final covers = Directory('${(await _documents()).path}/$folder');
+    final covers = await _covers();
     await covers.create(recursive: true);
     final extension = photo.name.contains('.')
         ? photo.name.substring(photo.name.lastIndexOf('.')).toLowerCase()

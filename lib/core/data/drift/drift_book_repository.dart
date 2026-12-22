@@ -406,8 +406,12 @@ class DriftBookRepository implements BookRepository {
       _update(bookId, BooksCompanion(spinePhoto: Value(photo)));
 
   @override
-  Future<Set<String>> spinePhotos() async {
-    final photo = _books.spinePhoto;
+  Future<Set<String>> spinePhotos() => _photosIn(_books.spinePhoto);
+
+  @override
+  Future<Set<String>> coverPhotos() => _photosIn(_books.coverPath);
+
+  Future<Set<String>> _photosIn(GeneratedColumn<String> photo) async {
     final query = _database.selectOnly(_books)
       ..addColumns([photo])
       ..where(photo.isNotNull());

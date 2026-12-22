@@ -8,10 +8,12 @@ import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/core/stores/book_store.dart';
 import 'package:book_shelved/features/add_book/add_book_cubit.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/add_book/scan/camera_isbn_scanner.dart';
 import 'package:book_shelved/features/add_book/widgets/confirm_step.dart';
+import 'package:book_shelved/features/add_book/widgets/cover_picker.dart';
 import 'package:book_shelved/features/add_book/widgets/duplicate_sheet.dart';
 import 'package:book_shelved/features/add_book/widgets/kind_choice.dart';
 import 'package:book_shelved/features/add_book/widgets/manual_step.dart';
@@ -171,6 +173,88 @@ void main() {
     verify(() => deps.spineColors.ensureSpineColor(any())).called(1);
   });
 
+  testWidgets('a result without a cover can get a photo before saving', (
+    tester,
+  ) async {
+    when(() => deps.catalog.search('dune')).thenAnswer((_) async => [_dune]);
+    when(() => deps.covers.pick(CoverPhotoSource.gallery))
+        .thenAnswer((_) async => '/docs/covers/a.jpg');
+    await openSheet(tester);
+    await search(tester, 'dune');
+    await tester.tap(find.text('Dune'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Add cover photo'), findsOneWidget);
+
+    await tester.tap(find.byKey(CoverPicker.buttonKey));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove photo'), findsNothing);
+    await tester.tap(find.text('Choose from photos'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<CoverThumbnail>(find.byType(CoverThumbnail)).coverPath,
+      '/docs/covers/a.jpg',
+    );
+
+    await save(tester);
+    final book = deps.savedBook;
+    expect(book.coverPath, '/docs/covers/a.jpg');
+    expect(book.googleBooksId, 'gb-dune');
+  });
+
+  testWidgets('a result with a cover offers no photo', (tester) async {
+    when(() => deps.catalog.search('dune')).thenAnswer(
+      (_) async => const [
+        CatalogBook(title: 'Dune', coverUrl: 'https://books.example/dune.jpg'),
+      ],
+    );
+    await openSheet(tester);
+    await search(tester, 'dune');
+    await tester.tap(find.text('Dune'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CoverThumbnail), findsOneWidget);
+    expect(find.byType(CoverPicker), findsNothing);
+  });
+
+  testWidgets('the confirm sheet explains when photos are denied', (
+    tester,
+  ) async {
+    when(() => deps.catalog.search('dune')).thenAnswer((_) async => [_dune]);
+    when(() => deps.covers.pick(CoverPhotoSource.camera)).thenAnswer(
+      (_) async => throw const CoverPhotoAccessDenied(CoverPhotoSource.camera),
+    );
+    await openSheet(tester);
+    await search(tester, 'dune');
+    await tester.tap(find.text('Dune'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(CoverPicker.buttonKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take a photo'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Camera access is off'), findsOneWidget);
+  });
+
+  for (final (name, locale, region, thaiFirst) in [
+    ('the app is in Thai', 'th', StoreRegion.global, true),
+    ('the bookstores are Thai', 'en', StoreRegion.thailand, true),
+    ('neither is Thai', 'en', StoreRegion.global, false),
+  ]) {
+    testWidgets('Thai results come ${thaiFirst ? 'first' : 'in place'} when '
+        '$name', (tester) async {
+      deps.stores.region = region;
+      when(() => deps.catalog.search('dune')).thenAnswer(
+        (_) async => const [_dune, CatalogBook(title: 'ดูน', language: 'th')],
+      );
+      await openSheet(tester, locale: Locale(locale));
+      await search(tester, 'dune');
+
+      final english = tester.getTopLeft(find.text('Dune')).dy;
+      final thai = tester.getTopLeft(find.text('ดูน')).dy;
+      expect(thai < english, thaiFirst);
+    });
+  }
+
   testWidgets('a borrowed cover is labelled and can be removed', (
     tester,
   ) async {
@@ -201,7 +285,7 @@ void main() {
     await tester.tap(remove);
     await tester.pumpAndSettle();
     expect(find.text('Cover from another edition'), findsNothing);
-    expect(shownCover(), isNull);
+    expect(find.byType(CoverPicker), findsOneWidget);
 
     await save(tester);
     expect(deps.savedBook.coverUrl, isNull);
@@ -358,7 +442,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(ManualStep.titleKey), 'Zine');
 
-      await tester.tap(find.byKey(ManualStep.coverKey));
+      await tester.tap(find.byKey(CoverPicker.buttonKey));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Take a photo'));
       await tester.pumpAndSettle();
@@ -376,7 +460,7 @@ void main() {
       await tester.tap(find.text('Add manually'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(ManualStep.coverKey));
+      await tester.tap(find.byKey(CoverPicker.buttonKey));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Take a photo'));
       await tester.pumpAndSettle();
