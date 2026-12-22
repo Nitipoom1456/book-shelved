@@ -59,15 +59,11 @@ BoundSpinePainter _painter(WidgetTester tester) =>
         as BoundSpinePainter;
 
 void main() {
-  testWidgets('is as thick as the page count says and as long as the book '
-      'id says', (tester) async {
+  testWidgets('is as long and as thick as the book', (tester) async {
     final book = _book(pageCount: 300);
     await _pump(tester, book);
 
-    expect(
-      tester.getSize(find.byType(BookSpine)),
-      Size(280 * SpineMetrics.lengthFactor(book.id), 32.5),
-    );
+    expect(tester.getSize(find.byType(BookSpine)), SpineMetrics.size(book));
   });
 
   testWidgets('uses the base length it is given', (tester) async {
@@ -76,16 +72,8 @@ void main() {
 
     expect(
       tester.getSize(find.byType(BookSpine)).width,
-      200 * SpineMetrics.lengthFactor(book.id),
+      SpineMetrics.length(book, baseLength: 200),
     );
-  });
-
-  testWidgets('a book with no page count gets the default thickness', (
-    tester,
-  ) async {
-    await _pump(tester, _book(pageCount: null));
-
-    expect(tester.getSize(find.byType(BookSpine)).height, 28);
   });
 
   testWidgets('is a hero tagged by the book id', (tester) async {

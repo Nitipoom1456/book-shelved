@@ -257,7 +257,7 @@ class _PileViewState extends State<PileView>
   };
 
   double _extentOf(_Row row) {
-    final thickness = SpineMetrics.thickness(row.book.pageCount);
+    final thickness = _thicknessOf(row.book);
     if (row.gap case final gap?) {
       return thickness * (1 - gap.controller.value).clamp(0.0, 1.0);
     }
@@ -480,7 +480,7 @@ class _PileViewState extends State<PileView>
     final layout = _layoutFor(position.viewportDimension);
     final row = _rowOf(landing);
     if (row < 0) return;
-    final thickness = SpineMetrics.thickness(_rows[row].book.pageCount);
+    final thickness = _thicknessOf(_rows[row].book);
     landing
       ..top = layout.top
       ..extent = layout.extents[row]
@@ -503,7 +503,7 @@ class _PileViewState extends State<PileView>
     if (scroll == null || !scroll.hasClients || row < 0) return;
     final position = scroll.position;
     final layout = _layoutFor(position.viewportDimension);
-    final thickness = SpineMetrics.thickness(_rows[row].book.pageCount);
+    final thickness = _thicknessOf(_rows[row].book);
     final bottom = layout.rowTop(row) + layout.extents[row];
     final screenBottom = layout.screenY(bottom, position.pixels);
     if (screenBottom - thickness >= 0 && screenBottom <= layout.floor) {
@@ -698,9 +698,7 @@ class _PileViewState extends State<PileView>
       ],
       width: unzoomed.width,
       floor: floorTop,
-      pileHalfWidth:
-          baseLength * SpineMetrics.maxLengthFactor / 2 +
-          AppMotion.restMaxOffset,
+      pileHalfWidth: _halfWidth + AppMotion.restMaxOffset,
       gap: AppSpacing.of(context).xs,
     );
     if (shift == 0) return poses;
@@ -987,6 +985,17 @@ class _PileViewState extends State<PileView>
 
   double get _baseLength =>
       SpineMetrics.baseLengthFor(MediaQuery.sizeOf(context).width);
+
+  double _thicknessOf(Book book) =>
+      SpineMetrics.thickness(book, baseLength: _baseLength);
+
+  double get _halfWidth => widget.books.fold(
+    0,
+    (widest, book) => math.max(
+      widest,
+      SpineMetrics.length(book, baseLength: _baseLength) / 2,
+    ),
+  );
 
   Widget _floorLayer(PileLayout layout, ScrollController scroll, Size area) {
     final baseLength = _baseLength;

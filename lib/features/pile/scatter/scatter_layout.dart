@@ -32,7 +32,7 @@ abstract final class ScatterLayout {
 
   static double weight(Size size) =>
       ((size.height - SpineMetrics.minThickness) /
-              (SpineMetrics.maxThickness - SpineMetrics.minThickness))
+              (SpineMetrics.heavyThickness - SpineMetrics.minThickness))
           .clamp(0, 1);
 
   static double windup(double progress) {
@@ -144,7 +144,7 @@ abstract final class ScatterLayout {
       poses[item.id] = (
         center: Offset(x + width / 2, rowBottom - item.size.width / 2),
         angle:
-            -math.pi / 2 +
+            math.pi / 2 +
             _spread(item.id, _gridSalt) *
                 _radians(AppMotion.smashGridMaxRotationDegrees),
       );

@@ -5,6 +5,7 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/covers/book_cover.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
+import 'package:book_shelved/core/design_system/spine/spine_photos.dart';
 import 'package:book_shelved/core/design_system/spine/stable_seed.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
@@ -96,6 +97,7 @@ class SpineCoverShuttle extends StatelessWidget {
                               book.id,
                               salt: BookSpine.dustSalt,
                             ),
+                            photo: SpinePhotoScope.of(context, book),
                           ),
                         ),
                       ),

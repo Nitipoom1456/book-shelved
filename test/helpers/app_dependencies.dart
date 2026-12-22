@@ -10,6 +10,7 @@ import 'package:book_shelved/core/data/explore/explore_repository.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
+import 'package:book_shelved/core/data/spine/spine_photo_store.dart';
 import 'package:book_shelved/core/data/watch_value.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
@@ -38,6 +39,20 @@ class MockBookCatalog extends Mock implements BookCatalog;
 class MockCoverPhotoStore extends Mock implements CoverPhotoStore;
 
 class MockSpineColorService extends Mock implements SpineColorService;
+
+class FakeSpinePhotoStore implements SpinePhotoStore {
+  final saved = <String, Uint8List>{};
+
+  @override
+  Future<String> save(Uint8List png) async {
+    final name = 'spine-${saved.length}.png';
+    saved[name] = png;
+    return name;
+  }
+
+  @override
+  Future<Uint8List?> read(String name) async => saved[name];
+}
 
 class FakeCoverCache implements CoverCache {
   final kept = <String>{};
@@ -338,6 +353,7 @@ class AppDependencies {
   final explore = FakeExploreRepository();
   final spineColors = MockSpineColorService();
   final coverCache = FakeCoverCache();
+  final spinePhotos = FakeSpinePhotoStore();
   final entitlements = LocalEntitlementService();
   final gong = FakeGong();
   final notifications = FakeNotifications();
@@ -356,6 +372,7 @@ class AppDependencies {
     RepositoryProvider<CoverPhotoStore>.value(value: covers),
     RepositoryProvider<CoverCache>.value(value: coverCache),
     RepositoryProvider<SpineColorService>.value(value: spineColors),
+    RepositoryProvider<SpinePhotoStore>.value(value: spinePhotos),
     RepositoryProvider<EntitlementService>.value(value: entitlements),
     RepositoryProvider<Gong>.value(value: gong),
     RepositoryProvider<Notifications>.value(value: notifications),

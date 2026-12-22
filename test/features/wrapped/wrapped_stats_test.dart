@@ -1,5 +1,5 @@
 import 'package:book_shelved/core/data/book.dart';
-import 'package:book_shelved/features/pile/pile_height.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/features/wrapped/wrapped_stats.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -377,7 +377,7 @@ void main() {
             wrappedBook(added: DateTime(2026, 2)),
           ]),
         ).centimeters,
-        PileHeight.bookCentimeters(300) * 2,
+        (BookSize.thicknessOf(300) / 10) * 2,
       );
     });
 

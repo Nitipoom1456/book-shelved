@@ -781,7 +781,7 @@ void main() {
 
   group('a new book', () {
     const impact = 'HapticFeedbackType.heavyImpact';
-    final thickness = SpineMetrics.thickness(300);
+    final thickness = SpineMetrics.thickness(_book('b'));
     final halfFall = AppMotion.landingFall ~/ 2;
 
     int impacts() => haptics.where((haptic) => haptic == impact).length;

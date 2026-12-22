@@ -25,10 +25,7 @@ class PileFlightLayer extends StatelessWidget {
     return IgnorePointer(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          flight.measure(
-            constraints.biggest,
-            reach: baseLength * SpineMetrics.maxLengthFactor / 2,
-          );
+          flight.measure(constraints.biggest, reach: baseLength / 2);
           return ListenableBuilder(
             listenable: flight,
             builder: (context, _) => Stack(

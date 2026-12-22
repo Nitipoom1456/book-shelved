@@ -1,8 +1,8 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/monthly_summary/monthly_copy.dart';
 import 'package:book_shelved/features/monthly_summary/monthly_stats.dart';
-import 'package:book_shelved/features/pile/pile_height.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,7 +30,7 @@ Book book({
 
 void main() {
   final november = DateTime(2026, 11);
-  final thick = PileHeight.bookCentimeters(500);
+  final thick = BookSize.thicknessOf(500) / 10;
   DateTime later() => DateTime(2026, 12, 22);
 
   MonthlyStats stats(List<Book> books, {DateTime Function()? clock}) =>
@@ -107,7 +107,7 @@ void main() {
       expect(result.heightBefore, closeTo(thick * 3, 1e-9));
       expect(
         result.heightAfter,
-        closeTo(thick + PileHeight.bookCentimeters(100), 1e-9),
+        closeTo(thick + (BookSize.thicknessOf(100) / 10), 1e-9),
       );
       expect(result.shorterCentimeters, 6);
     });

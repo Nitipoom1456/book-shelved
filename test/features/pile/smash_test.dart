@@ -574,7 +574,7 @@ void main() {
       }
       for (final position in library.scatter) {
         expect(
-          (position.angle + math.pi / 2).abs() * 180 / math.pi,
+          (position.angle - math.pi / 2).abs() * 180 / math.pi,
           lessThanOrEqualTo(AppMotion.smashGridMaxRotationDegrees),
         );
       }

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:book_shelved/bootstrap.dart';
 import 'package:book_shelved/core/data/demo/demo_library.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
@@ -50,7 +52,11 @@ void main() {
     if (_theme.isNotEmpty) {
       await (await PrefsThemeStore.load()).setThemeId(_theme);
     }
-    await bootstrap(database: database, seedDemoData: false);
+    await bootstrap(
+      database: database,
+      seedDemoData: false,
+      spineFolder: Directory.systemTemp.createTempSync('spines'),
+    );
     await wait(3000);
     if (find.text('Not now').evaluate().isNotEmpty) {
       await tester.tap(find.text('Not now'));

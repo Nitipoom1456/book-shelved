@@ -278,7 +278,7 @@ class _ScatterViewState extends State<ScatterView>
   Map<String, ScatterPose> _grid(List<ScatterItem> items) {
     final area = _area!;
     final walls = ScatterLayout.walls(area);
-    final rowHeight = _baseLength * SpineMetrics.maxLengthFactor;
+    final rowHeight = _baseLength;
     Map<String, ScatterPose> within(double left, double right) =>
         ScatterLayout.grid(
           items,
