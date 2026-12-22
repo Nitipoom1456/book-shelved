@@ -13,6 +13,7 @@ import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:book_shelved/features/piles/widgets/new_pile_sheet.dart';
 import 'package:book_shelved/features/piles/widgets/pile_dialogs.dart';
 import 'package:book_shelved/features/piles/widgets/pile_kind_mark.dart';
+import 'package:book_shelved/features/shelf/shelf_flight.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -47,7 +48,7 @@ class _PileTabsState extends State<PileTabs> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<PilesCubit>().state;
-    final current = state.current;
+    final current = state.shelfShown ? null : state.current;
     _keepInView(current?.id);
     final radius = BorderRadius.circular(AppRadii.of(context).full);
     final spacing = AppSpacing.of(context);
@@ -76,6 +77,7 @@ class _PileTabsState extends State<PileTabs> {
                   ),
                 ),
               ),
+              _ShelfTab(selected: state.shelfShown),
               const _NewPileButton(),
             ],
           ),
@@ -139,6 +141,108 @@ class _Tab extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ShelfTab extends StatefulWidget {
+  const new({required this.selected});
+
+  final bool selected;
+
+  @override
+  State<_ShelfTab> createState() => _ShelfTabState();
+}
+
+class _ShelfTabState extends State<_ShelfTab>
+    with SingleTickerProviderStateMixin {
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: AppMotion.gongRing,
+  );
+  ShelfFlight? _flight;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final flight = ShelfFlightScope.maybeOf(context);
+    if (flight == _flight) return;
+    _flight?.pulse.removeListener(_pulsed);
+    _flight = flight?..pulse.addListener(_pulsed);
+  }
+
+  void _pulsed() {
+    if (AppMotion.reduceMotion(context)) return;
+    _pulse.forward(from: 0).ignore();
+  }
+
+  @override
+  void dispose() {
+    _flight?.pulse.removeListener(_pulsed);
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final selected = widget.selected;
+    final full = BorderRadius.circular(AppRadii.of(context).full);
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: context.l10n.shelfTab,
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: _flight?.tabKey,
+        behavior: HitTestBehavior.opaque,
+        onTap: () => context.read<PilesCubit>().showShelf(),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            AnimatedContainer(
+              duration: AppMotion.quick,
+              curve: AppMotion.standardCurve,
+              width: AppSizes.glassIconButton,
+              height: AppSizes.glassIconButton,
+              decoration: BoxDecoration(
+                color: selected ? colors.bgSurface : Colors.transparent,
+                borderRadius: full,
+                boxShadow: selected ? AppElevation.of(context).low : null,
+              ),
+              child: Icon(
+                Icons.shelves,
+                color: selected ? colors.textPrimary : colors.textSecondary,
+              ),
+            ),
+            IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _pulse,
+                builder: (context, _) => Opacity(
+                  opacity: _pulse.isAnimating
+                      ? AppMotion.gongRingOpacity * (1 - _pulse.value)
+                      : 0,
+                  child: Transform.scale(
+                    scale: 1 + (AppMotion.gongRingScale - 1) * _pulse.value,
+                    child: Container(
+                      width: AppSizes.glassIconButton,
+                      height: AppSizes.glassIconButton,
+                      decoration: BoxDecoration(
+                        borderRadius: full,
+                        border: Border.all(
+                          color: colors.accentPickle,
+                          width: AppSizes.gongRingStroke,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

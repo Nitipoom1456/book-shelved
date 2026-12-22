@@ -201,6 +201,28 @@ void main() {
     );
 
     blocTest<BookDetailCubit, BookDetailState>(
+      'keep reading puts a DNF book back on the desk',
+      setUp: () => answerStatus(BookStatus.reading),
+      build: () => build(initial: _book(status: BookStatus.dnf)),
+      act: (cubit) => cubit.keepReading(),
+      verify: (cubit) {
+        verify(() => books.changeStatus('dune', BookStatus.reading)).called(1);
+        expect(cubit.state.book!.status, BookStatus.reading);
+      },
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'back to the pile returns a DNF book to its pile',
+      setUp: () => answerStatus(BookStatus.dong),
+      build: () => build(initial: _book(status: BookStatus.dnf)),
+      act: (cubit) => cubit.backToPile(),
+      verify: (cubit) {
+        verify(() => books.changeStatus('dune', BookStatus.dong)).called(1);
+        expect(cubit.state.book!.status, BookStatus.dong);
+      },
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
       'reports a full desk',
       setUp: () =>
           when(() => books.changeStatus('dune', BookStatus.reading))
@@ -302,6 +324,50 @@ void main() {
       build: () => build(initial: _book(status: BookStatus.finished)),
       act: (cubit) => cubit.saveNotes('ชอบมาก'),
       verify: (cubit) => expect(cubit.state.book!.notes, 'ชอบมาก'),
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'the finish review saves the stars and the note',
+      setUp: () {
+        when(() => books.rate('dune', 4)).thenAnswer(
+          (_) async => _book(status: BookStatus.finished, rating: 4),
+        );
+        when(() => books.saveNotes('dune', 'Loved it')).thenAnswer(
+          (_) async =>
+              _book(status: BookStatus.finished, rating: 4, notes: 'Loved it'),
+        );
+      },
+      build: () => build(initial: _book(status: BookStatus.finished)),
+      act: (cubit) => cubit.review(rating: 4, notes: 'Loved it'),
+      verify: (cubit) {
+        expect(cubit.state.book!.rating, 4);
+        expect(cubit.state.book!.notes, 'Loved it');
+      },
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'the finish review keeps a rating it is given, even the current one',
+      setUp: () => when(
+        () => books.rate('dune', 4),
+      ).thenAnswer((_) async => _book(status: BookStatus.finished, rating: 4)),
+      build: () =>
+          build(initial: _book(status: BookStatus.finished, rating: 4)),
+      act: (cubit) => cubit.review(rating: 4),
+      verify: (_) {
+        verify(() => books.rate('dune', 4)).called(1);
+        verifyNever(() => books.saveNotes(any(), any()));
+      },
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'an empty finish review saves nothing',
+      build: () => build(initial: _book(status: BookStatus.finished)),
+      act: (cubit) => cubit.review(notes: '  '),
+      expect: () => <BookDetailState>[],
+      verify: (_) {
+        verifyNever(() => books.rate(any(), any()));
+        verifyNever(() => books.saveNotes(any(), any()));
+      },
     );
 
     blocTest<BookDetailCubit, BookDetailState>(

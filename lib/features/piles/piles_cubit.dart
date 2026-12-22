@@ -27,15 +27,18 @@ class PilesCubit extends Cubit<PilesState> {
 
   void select(String pileId) {
     if (state.piles.any((pile) => pile.id == pileId)) {
-      emit(state.copyWith(currentId: pileId));
+      emit(state.copyWith(currentId: pileId, shelfShown: false));
     }
   }
+
+  void showShelf() => emit(state.copyWith(shelfShown: true));
 
   void arrive(Book book, {bool bought = false}) => emit(
     state.copyWith(
       currentId: book.pileId,
       landing: () => book,
       landingBought: bought,
+      shelfShown: false,
     ),
   );
 
@@ -53,7 +56,9 @@ class PilesCubit extends Cubit<PilesState> {
     if (!canCreate(kind)) return null;
     try {
       final pile = await _piles.createPile(name, kind);
-      if (!isClosed) emit(state.copyWith(currentId: pile.id));
+      if (!isClosed) {
+        emit(state.copyWith(currentId: pile.id, shelfShown: false));
+      }
       return pile;
     } on Object {
       return null;
@@ -104,6 +109,7 @@ class PilesCubit extends Cubit<PilesState> {
             : before.kind.defaultPileId,
         landing: state.landing,
         landingBought: state.landingBought,
+        shelfShown: state.shelfShown,
       ),
     );
   }

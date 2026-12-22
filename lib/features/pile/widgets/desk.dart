@@ -14,6 +14,7 @@ import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/desk/desk_cubit.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/drag/grip.dart';
+import 'package:book_shelved/features/shelf/shelf_flight.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -179,13 +180,31 @@ class _DeskStatus extends StatelessWidget {
   }
 }
 
-class _DeskBook extends StatelessWidget {
+class _DeskBook extends StatefulWidget {
   const new({required this.book});
 
   final Book book;
 
-  void _open(BuildContext context) =>
-      context.push('/book/${book.id}', extra: book);
+  @override
+  State<_DeskBook> createState() => _DeskBookState();
+}
+
+class _DeskBookState extends State<_DeskBook> {
+  final GlobalKey _cover = GlobalKey();
+
+  Book get book => widget.book;
+
+  Future<void> _open(BuildContext context) async {
+    final box = _cover.currentContext?.findRenderObject();
+    final from = box is RenderBox && box.hasSize
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    final shelf = ShelfFlightScope.maybeOf(context);
+    final left = await context.push<Book>('/book/${book.id}', extra: book);
+    if (left != null && left.status == BookStatus.finished && from != null) {
+      shelf?.shelve(left, from);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -195,24 +214,27 @@ class _DeskBook extends StatelessWidget {
         label: BookSpine.semanticLabel(book),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => _open(context),
+          onTap: () => _open(context).ignore(),
           child: Column(
             spacing: AppSpacing.of(context).xs,
             children: [
-              Grip(
-                book: book,
-                source: DragSource.desk,
-                onTap: () => _open(context),
-                action: GripAction(
-                  label: context.l10n.pilePutBack,
-                  onInvoke: () =>
-                      context.read<DeskCubit>().putBack(book.id).ignore(),
-                ),
-                child: CoverThumbnail(
-                  seed: book.id,
-                  width: AppSizes.deskCover,
-                  coverUrl: book.coverUrl,
-                  coverPath: book.coverPath,
+              KeyedSubtree(
+                key: _cover,
+                child: Grip(
+                  book: book,
+                  source: DragSource.desk,
+                  onTap: () => _open(context).ignore(),
+                  action: GripAction(
+                    label: context.l10n.pilePutBack,
+                    onInvoke: () =>
+                        context.read<DeskCubit>().putBack(book.id).ignore(),
+                  ),
+                  child: CoverThumbnail(
+                    seed: book.id,
+                    width: AppSizes.deskCover,
+                    coverUrl: book.coverUrl,
+                    coverPath: book.coverPath,
+                  ),
                 ),
               ),
               ExcludeSemantics(

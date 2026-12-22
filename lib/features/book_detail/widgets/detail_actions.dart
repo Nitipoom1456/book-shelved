@@ -177,7 +177,18 @@ class _Actions extends StatelessWidget {
         BookStatus.finished => [
           _Note(l10n.detailFinishedOn(on(book.finishedAt))),
         ],
-        BookStatus.dnf => [_Note(l10n.detailGaveUpOn(on(book.finishedAt)))],
+        BookStatus.dnf => [
+          _Note(l10n.detailGaveUpOn(on(book.finishedAt))),
+          FilledButton(
+            onPressed: busy || deskFull ? null : cubit.keepReading,
+            child: Text(l10n.detailKeepReading),
+          ),
+          if (deskFull) _Note(l10n.detailDeskFull(deskCapacity)),
+          OutlinedButton(
+            onPressed: busy ? null : cubit.backToPile,
+            child: Text(l10n.detailBackToPile),
+          ),
+        ],
       },
     );
   }

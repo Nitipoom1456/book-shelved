@@ -35,4 +35,8 @@ abstract final class AppSizes {
   static const wrappedCover = 150.0;
   static const wrappedSpineLength = 200.0;
   static const wrappedHeightChart = 250.0;
+  static const shelfSpineScale = 0.56;
+  static const shelfPlank = 12.0;
+  static const shelfPlankEdge = 6.0;
+  static const shelfSpineGap = 3.0;
 }

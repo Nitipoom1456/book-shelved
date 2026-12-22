@@ -24,6 +24,10 @@ Map<String, Color> _byTokenName(AppColors c) => {
   'color/spine/dust': c.spineDust,
   'color/brand/ci': c.brandCi,
   'color/brand/on-ci': c.brandOnCi,
+  'color/shelf/wood-top': c.shelfWoodTop,
+  'color/shelf/wood-mid': c.shelfWoodMid,
+  'color/shelf/wood-bottom': c.shelfWoodBottom,
+  'color/shelf/wood-edge': c.shelfWoodEdge,
 };
 
 const _light = {
@@ -46,6 +50,10 @@ const _light = {
   'color/spine/dust': (0x6E675D, 0.45),
   'color/brand/ci': (0xE0703A, 1.0),
   'color/brand/on-ci': (0xFBF8F3, 1.0),
+  'color/shelf/wood-top': (0xC99A6B, 1.0),
+  'color/shelf/wood-mid': (0xB7865A, 1.0),
+  'color/shelf/wood-bottom': (0x9C6F45, 1.0),
+  'color/shelf/wood-edge': (0x8A5F3A, 1.0),
 };
 
 const _dark = {
@@ -68,6 +76,10 @@ const _dark = {
   'color/spine/dust': (0xE6DCCB, 0.30),
   'color/brand/ci': (0xE0703A, 1.0),
   'color/brand/on-ci': (0xFBF8F3, 1.0),
+  'color/shelf/wood-top': (0xC99A6B, 1.0),
+  'color/shelf/wood-mid': (0xB7865A, 1.0),
+  'color/shelf/wood-bottom': (0x9C6F45, 1.0),
+  'color/shelf/wood-edge': (0x8A5F3A, 1.0),
 };
 
 double _luminance(Color c) {

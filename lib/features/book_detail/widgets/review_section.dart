@@ -39,7 +39,10 @@ class ReviewSection extends StatelessWidget {
       children: [
         group(AppMotion.gongRatingDelay, [
           Text(l10n.detailRating.toUpperCase(), style: label),
-          _Stars(rating: book.rating),
+          StarRating(
+            rating: book.rating,
+            onRate: context.read<BookDetailCubit>().rate,
+          ),
         ]),
         group(AppMotion.gongNotesDelay, [
           Text(l10n.detailNotes.toUpperCase(), style: label),
@@ -50,16 +53,16 @@ class ReviewSection extends StatelessWidget {
   }
 }
 
-class _Stars extends StatelessWidget {
-  const new({required this.rating});
+class StarRating extends StatelessWidget {
+  const new({required this.rating, required this.onRate, super.key});
 
   final int? rating;
+  final ValueChanged<int> onRate;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = AppColors.of(context);
-    final cubit = context.read<BookDetailCubit>();
     final current = rating ?? 0;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -68,7 +71,7 @@ class _Stars extends StatelessWidget {
           IconButton(
             tooltip: l10n.detailRatingStars(star),
             isSelected: star == current,
-            onPressed: () => cubit.rate(star),
+            onPressed: () => onRate(star),
             icon: Icon(
               star <= current ? Icons.star_rounded : Icons.star_border_rounded,
               color: star <= current

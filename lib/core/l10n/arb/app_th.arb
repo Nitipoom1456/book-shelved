@@ -296,5 +296,22 @@
   "wrappedReminderTitle": "Wrapped {year} ของคุณพร้อมแล้ว",
   "wrappedReminderBody": "{finished, plural, other{อ่านจบ {finished} เล่ม}} {added, plural, other{เพิ่ม {added} เล่ม}} แตะเพื่อดูปีของคุณ",
   "settingsWrapped": "Wrapped ย้อนหลัง",
-  "settingsWrappedHint": "ทุกปีที่คุณเพิ่มหรืออ่านจบหนังสือ"
+  "settingsWrappedHint": "ทุกปีที่คุณเพิ่มหรืออ่านจบหนังสือ",
+  "shelfTab": "ชั้นหนังสือ",
+  "shelfFinishedCount": "{count, plural, =0{ยังไม่มีเล่มที่อ่านจบ} other{อ่านจบ {count} เล่ม}}",
+  "shelfSince": "ตั้งแต่ปี {year}",
+  "shelfRestingSince": "พักไว้ {count} เล่ม · ตั้งแต่ปี {year}",
+  "shelfEmptyHint": "ชั้นนี้รอเล่มแรกอยู่",
+  "shelfEmptyBody": "อ่านจบเล่มไหน เล่มนั้นจะมาตั้งที่นี่ เรียงตามวันที่อ่านจบ",
+  "shelfToPile": "ไปที่กองหลัก",
+  "shelfResting": "พักไว้ก่อน",
+  "shelfOpen": "เปิดชั้นหนังสือ",
+  "finishSheetTitle": "จบไปอีกเล่ม",
+  "finishSheetQuestion": "เป็นยังไงบ้าง ไม่ใส่ก็ได้นะ",
+  "finishSheetSkip": "ข้าม",
+  "finishSheetShelve": "ขึ้นชั้น",
+  "shelfShelved": "{title} ขึ้นชั้นแล้ว",
+  "shelfSee": "ดูชั้น",
+  "detailKeepReading": "อ่านต่อ",
+  "detailBackToPile": "กลับไปดอง"
 }

@@ -45,6 +45,10 @@ import 'package:book_shelved/features/pile/widgets/season_theme_card.dart';
 import 'package:book_shelved/features/pile/zoom/pile_zoom.dart';
 import 'package:book_shelved/features/piles/pile_label.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
+import 'package:book_shelved/features/shelf/shelf_cubit.dart';
+import 'package:book_shelved/features/shelf/shelf_flight.dart';
+import 'package:book_shelved/features/shelf/widgets/shelf_flight_layer.dart';
+import 'package:book_shelved/features/shelf/widgets/shelf_view.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
 import 'package:book_shelved/features/splash/splash_overlay.dart';
 import 'package:book_shelved/features/splash/splash_painter.dart';
@@ -67,6 +71,7 @@ class PilePage extends StatelessWidget {
               PilesCubit(piles: context.read(), entitlements: context.read()),
         ),
         BlocProvider(create: (context) => DeskCubit(books: context.read())),
+        BlocProvider(create: (context) => ShelfCubit(books: context.read())),
       ],
       child: const _PileScreen(),
     );
@@ -110,6 +115,8 @@ class _PileScreenState extends State<_PileScreen>
   final _panes = <String, GlobalKey<_PilePaneState>>{};
   final _deskBlock = ValueNotifier<double>(0);
   final _zoom = PileZoom();
+  late final _shelf = ShelfFlight(shelve: _shelve);
+  final GlobalKey _shelfPageKey = GlobalKey(debugLabel: 'shelf-page');
   OverlayEntry? _layer;
   SplashCubit? _splash;
   SplashReveal? _reveal;
@@ -262,8 +269,95 @@ class _PileScreenState extends State<_PileScreen>
     final piles = context.read<PilesCubit>();
     if (index < piles.state.piles.length) {
       piles.select(piles.state.piles[index].id);
+    } else {
+      piles.showShelf();
     }
   }
+
+  void _shelve(Book book, Rect from) {
+    void landed() {
+      if (!mounted) return;
+      _shelf.pulse.value++;
+      _toastShelved(book);
+    }
+
+    void fly() {
+      if (!mounted) return;
+      final tab = _shelf.tabKey.currentContext?.findRenderObject();
+      if (tab is! RenderBox ||
+          !tab.attached ||
+          AppMotion.reduceMotion(context)) {
+        return landed();
+      }
+      final to = tab.localToGlobal(Offset.zero) & tab.size;
+      late final OverlayEntry entry;
+      entry = OverlayEntry(
+        builder: (_) => ShelfFlightLayer(
+          book: book,
+          from: from,
+          to: to,
+          onDone: () {
+            entry
+              ..remove()
+              ..dispose();
+            landed();
+          },
+        ),
+      );
+      Overlay.of(context).insert(entry);
+    }
+
+    final covered = ModalRoute.of(context)?.secondaryAnimation;
+    if (covered == null || covered.isDismissed) return fly();
+    void uncovered(AnimationStatus status) {
+      if (!status.isDismissed) return;
+      covered.removeStatusListener(uncovered);
+      fly();
+    }
+
+    covered.addStatusListener(uncovered);
+  }
+
+  void _toastShelved(Book book) {
+    final l10n = context.l10n;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.shelfShelved(book.title)),
+          action: SnackBarAction(
+            label: l10n.shelfSee,
+            onPressed: () {
+              _shelf.ring(book.id);
+              context.read<PilesCubit>().showShelf();
+            },
+          ),
+        ),
+      );
+  }
+
+  double _shelfAway(int pileCount) {
+    if (pileCount == 0) return 0;
+    final page = _pages.hasClients && _pages.position.haveDimensions
+        ? _pages.page!
+        : context.read<PilesCubit>().state.currentIndex.toDouble();
+    return (page - (pileCount - 1)).clamp(0, 1);
+  }
+
+  Widget _shelfChrome(int pileCount, Widget child) => ListenableBuilder(
+    listenable: _pages,
+    builder: (context, child) {
+      final away = _shelfAway(pileCount);
+      return IgnorePointer(
+        ignoring: away > 0,
+        child: ExcludeSemantics(
+          excluding: away >= 1,
+          child: Opacity(opacity: 1 - away, child: child),
+        ),
+      );
+    },
+    child: child,
+  );
 
   Future<void> _showCurrent(PilesState state) async {
     if (!_pages.hasClients || state.piles.isEmpty) return;
@@ -333,6 +427,7 @@ class _PileScreenState extends State<_PileScreen>
     _pileShake.dispose();
     _turn.dispose();
     _zoom.dispose();
+    _shelf.dispose();
     _reveal?.dispose();
     super.dispose();
   }
@@ -385,19 +480,30 @@ class _PileScreenState extends State<_PileScreen>
                         scrollBehavior: ScrollConfiguration.of(context)
                             .copyWith(overscroll: false),
                         onPageChanged: _onPageChanged,
-                        itemCount: piles.length,
+                        itemCount: piles.isEmpty ? 0 : piles.length + 1,
                         findChildIndexCallback: (key) {
+                          if (key == _shelfPageKey) return piles.length;
                           final index = piles.indexWhere(
                             (pile) => _panes[pile.id] == key,
                           );
                           return index < 0 ? null : index;
                         },
-                        itemBuilder: (context, index) => _PilePane(
-                          key: _paneKey(piles[index].id),
-                          pile: piles[index],
-                          deskBlock: _deskBlock,
-                          onLoaded: _paneLoaded,
-                        ),
+                        itemBuilder: (context, index) => index == piles.length
+                            ? KeyedSubtree(
+                                key: _shelfPageKey,
+                                child: ShelfView(
+                                  ringed: _shelf.ringed,
+                                  onToPile: () => context
+                                      .read<PilesCubit>()
+                                      .select(piles.first.id),
+                                ),
+                              )
+                            : _PilePane(
+                                key: _paneKey(piles[index].id),
+                                pile: piles[index],
+                                deskBlock: _deskBlock,
+                                onLoaded: _paneLoaded,
+                              ),
                       ),
                     ),
                   ),
@@ -405,41 +511,44 @@ class _PileScreenState extends State<_PileScreen>
                     top: 0,
                     left: 0,
                     right: 0,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        IgnorePointer(
-                          child: Padding(
-                            padding: margin.copyWith(bottom: spacing.lg),
-                            child: const PileCounter.placeholder(),
-                          ),
-                        ),
-                        _SizeReporter(
-                          onHeight: (height) {
-                            _deskBlock.value = height;
-                            _zoom.room = height;
-                          },
-                          child: _ZoomChrome(
-                            zoom: _zoom,
-                            lifted: _drag.hidden,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Padding(
-                                  padding: margin,
-                                  child: const SplashChrome(
-                                    child: SeasonThemeCard(),
-                                  ),
-                                ),
-                                Padding(
-                                  padding: margin,
-                                  child: const SplashChrome(child: Desk()),
-                                ),
-                              ],
+                    child: _shelfChrome(
+                      piles.length,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          IgnorePointer(
+                            child: Padding(
+                              padding: margin.copyWith(bottom: spacing.lg),
+                              child: const PileCounter.placeholder(),
                             ),
                           ),
-                        ),
-                      ],
+                          _SizeReporter(
+                            onHeight: (height) {
+                              _deskBlock.value = height;
+                              _zoom.room = height;
+                            },
+                            child: _ZoomChrome(
+                              zoom: _zoom,
+                              lifted: _drag.hidden,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Padding(
+                                    padding: margin,
+                                    child: const SplashChrome(
+                                      child: SeasonThemeCard(),
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: margin,
+                                    child: const SplashChrome(child: Desk()),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   if (ChristmasDecor.on(context))
@@ -460,10 +569,13 @@ class _PileScreenState extends State<_PileScreen>
                             zoom: _zoom,
                             lifted: _drag.hidden,
                             child: SplashChrome(
-                              child: ChristmasSanta(
-                                label: context.l10n.christmasSanta,
-                                onTap: () =>
-                                    Haptics.of(context).light().ignore(),
+                              child: _shelfChrome(
+                                piles.length,
+                                ChristmasSanta(
+                                  label: context.l10n.christmasSanta,
+                                  onTap: () =>
+                                      Haptics.of(context).light().ignore(),
+                                ),
                               ),
                             ),
                           ),
@@ -479,9 +591,12 @@ class _PileScreenState extends State<_PileScreen>
     );
     Widget scaffold(Color background) => Scaffold(
       backgroundColor: background,
-      floatingActionButton: _ZoomChrome(
-        zoom: _zoom,
-        child: const SplashChrome(child: PileAddButton()),
+      floatingActionButton: _shelfChrome(
+        piles.length,
+        _ZoomChrome(
+          zoom: _zoom,
+          child: const SplashChrome(child: PileAddButton()),
+        ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       body: body,
@@ -493,6 +608,7 @@ class _PileScreenState extends State<_PileScreen>
         BlocListener<PilesCubit, PilesState>(
           listenWhen: (before, after) =>
               before.currentId != after.currentId ||
+              before.shelfShown != after.shelfShown ||
               before.piles != after.piles,
           listener: (_, state) {
             WidgetsBinding.instance.addPostFrameCallback(
@@ -506,36 +622,39 @@ class _PileScreenState extends State<_PileScreen>
           listener: (_, _) => _readyWhenLoaded(),
         ),
       ],
-      child: DeskDragScope(
-        drag: _drag,
-        child: PileSwipeScope(
-          swipe: _swipe,
-          child: PileTurnScope(
-            turn: _turn,
-            child: PileShakeScope(
-              shake: _pileShake,
-              child: PileZoomScope(
-                zoom: _zoom,
-                child: ThemeClock(
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: ThemeBackdrop(
-                          safeTop: MediaQuery.paddingOf(context).top,
-                          floorInset: PileAddButton.floorInset(context),
-                        ),
-                      ),
-                      if (reveal == null)
-                        scaffold(Colors.transparent)
-                      else
-                        ListenableBuilder(
-                          listenable: reveal,
-                          builder: (context, _) => scaffold(
-                            AppColors.of(context).brandCi
-                                .withValues(alpha: 1 - reveal.background),
+      child: ShelfFlightScope(
+        flight: _shelf,
+        child: DeskDragScope(
+          drag: _drag,
+          child: PileSwipeScope(
+            swipe: _swipe,
+            child: PileTurnScope(
+              turn: _turn,
+              child: PileShakeScope(
+                shake: _pileShake,
+                child: PileZoomScope(
+                  zoom: _zoom,
+                  child: ThemeClock(
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: ThemeBackdrop(
+                            safeTop: MediaQuery.paddingOf(context).top,
+                            floorInset: PileAddButton.floorInset(context),
                           ),
                         ),
-                    ],
+                        if (reveal == null)
+                          scaffold(Colors.transparent)
+                        else
+                          ListenableBuilder(
+                            listenable: reveal,
+                            builder: (context, _) => scaffold(
+                              AppColors.of(context).brandCi
+                                  .withValues(alpha: 1 - reveal.background),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

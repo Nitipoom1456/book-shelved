@@ -6,11 +6,13 @@ import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_view.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
+import 'package:book_shelved/features/pile/widgets/pile_add_button.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
 import 'package:book_shelved/features/pile/widgets/turned.dart';
 import 'package:book_shelved/features/pile/zoom/zoom_box.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:book_shelved/features/piles/widgets/pile_tabs.dart';
+import 'package:book_shelved/features/shelf/widgets/shelf_view.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -231,22 +233,100 @@ void main() {
     expect(currentPile(tester), 'work');
   });
 
-  testWidgets('the last pile is the end: dragging on stays on it', (
+  testWidgets('past the last pile comes the shelf, and the shelf is the end', (
     tester,
   ) async {
     await pumpPilePage(tester, deps, pile: pileBooks(3));
     await slideAndLift(tester, pileCenter(tester), -width(tester) * 0.4);
+    await slideAndLift(
+      tester,
+      tester.getCenter(find.byType(PageView)),
+      -width(tester) * 0.4,
+    );
+
+    expect(pages(tester).page, 2);
+    expect(find.byType(ShelfView), findsOneWidget);
+    expect(
+      tester.element(find.byType(PileTabs)).read<PilesCubit>().state.shelfShown,
+      isTrue,
+    );
 
     final gesture = await slide(
       tester,
       tester.getCenter(find.byType(PageView)),
       -width(tester) * 0.4,
     );
-    expect(pages(tester).page, 1);
+    expect(pages(tester).page, 2);
     await gesture.up();
     await tester.pumpAndSettle();
 
-    expect(pages(tester).page, 1);
+    expect(pages(tester).page, 2);
+  });
+
+  bool shelfShown(WidgetTester tester) =>
+      tester.element(find.byType(PileTabs)).read<PilesCubit>().state.shelfShown;
+
+  double opacityOf(WidgetTester tester, Finder finder) => tester
+      .widget<Opacity>(
+        find.ancestor(of: finder, matching: find.byType(Opacity)).first,
+      )
+      .opacity;
+
+  testWidgets('the shelf tab turns to the shelf and hides the desk', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+    expect(opacityOf(tester, find.byType(Desk)), 1);
+
+    await tester.tap(find.bySemanticsLabel('Shelf'));
+    await tester.pumpAndSettle();
+
+    expect(pages(tester).page, 2);
+    expect(shelfShown(tester), isTrue);
+    expect(find.byType(ShelfView), findsOneWidget);
+    expect(opacityOf(tester, find.byType(Desk)), 0);
+    expect(
+      tester
+          .widgetList<ExcludeSemantics>(
+            find.ancestor(
+              of: find.byType(PileAddButton),
+              matching: find.byType(ExcludeSemantics),
+            ),
+          )
+          .any((exclude) => exclude.excluding),
+      isTrue,
+    );
+
+    await tester.tap(find.bySemanticsLabel(RegExp('^Main')));
+    await tester.pumpAndSettle();
+
+    expect(pages(tester).page, 0);
+    expect(shelfShown(tester), isFalse);
+    expect(opacityOf(tester, find.byType(Desk)), 1);
+  });
+
+  testWidgets('the finished count under the pile opens the shelf', (
+    tester,
+  ) async {
+    when(deps.books.watchShelf).thenAnswer(
+      (_) => Stream.value([
+        for (final id in ['f1', 'f2'])
+          pileBook(id, status: BookStatus.finished),
+      ]),
+    );
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    await tester.tap(find.text('2 finished ›'));
+    await tester.pumpAndSettle();
+
+    expect(pages(tester).page, 2);
+    expect(shelfShown(tester), isTrue);
+  });
+
+  testWidgets('an empty shelf leaves no link under the pile', (tester) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+
+    expect(find.textContaining('finished ›'), findsNothing);
   });
 
   testWidgets('a vertical drag scrolls the pile and keeps the page', (

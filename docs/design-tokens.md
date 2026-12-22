@@ -141,10 +141,14 @@ The finished shelf (YEY-85, Design canvas frame "Shelf · finished books by year
 
 | Token | Light | Dark | Use |
 | -- | -- | -- | -- |
-| `color/shelf/wood` | gradient `#C99A6B` → `#B7865A` (55 %) → `#9C6F45`, top to bottom | same | the plank's top face, 12 px tall |
-| `color/shelf/wood-edge` | `#8A5F3A` | same | the plank's front edge, 6 px tall, under the top face |
+| `color/shelf/wood-top` | `#C99A6B` | same | the plank's top face, a gradient from top… |
+| `color/shelf/wood-mid` | `#B7865A` | same | …through this stop at 55 %… |
+| `color/shelf/wood-bottom` | `#9C6F45` | same | …to this one at the bottom. The face is `size/shelf-plank` = 12 px tall |
+| `color/shelf/wood-edge` | `#8A5F3A` | same | the plank's front edge, `size/shelf-plank-edge` = 6 px tall, under the top face |
 
-The plank casts `elevation/low` plus a 6 px shadow of `ink/900` at 15 %. The DNF tag (พักไว้ก่อน) is a glass chip with `text/primary`.
+The plank casts `elevation/mid`. The DNF tag (พักไว้ก่อน) is a glass chip with `text/primary`.
+
+Books on the shelf are the pile's spines (`SpineMetrics`) stood upright and drawn at `size/shelf-spine-scale` = 0.56 of their pile size, so a 280 px spine stands about 157 px tall and thickness keeps the same proportion. They stand `size/shelf-spine-gap` = 3 px apart, with a clean cover and no aging: they have been read. A DNF book lies flat at the row's end at the same scale.
 
 ### Themes
 

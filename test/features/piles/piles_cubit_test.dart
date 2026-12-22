@@ -114,6 +114,52 @@ void main() {
   );
 
   blocTest<PilesCubit, PilesState>(
+    'shows the shelf as the page after the last pile',
+    build: build,
+    act: (cubit) async {
+      piles.add([_main, _work]);
+      await pumpEventQueue();
+      cubit.showShelf();
+    },
+    skip: 1,
+    verify: (cubit) {
+      expect(cubit.state.shelfShown, isTrue);
+      expect(cubit.state.currentIndex, 2);
+      expect(cubit.state.current, _main);
+    },
+  );
+
+  blocTest<PilesCubit, PilesState>(
+    'keeps the shelf shown when the piles change',
+    build: build,
+    act: (cubit) async {
+      piles.add([_main]);
+      await pumpEventQueue();
+      cubit.showShelf();
+      piles.add([_main, _work]);
+    },
+    skip: 2,
+    verify: (cubit) => expect(cubit.state.currentIndex, 2),
+  );
+
+  blocTest<PilesCubit, PilesState>(
+    'selecting a pile leaves the shelf',
+    build: build,
+    act: (cubit) async {
+      piles.add([_main, _work]);
+      await pumpEventQueue();
+      cubit
+        ..showShelf()
+        ..select('work');
+    },
+    skip: 2,
+    verify: (cubit) {
+      expect(cubit.state.shelfShown, isFalse);
+      expect(cubit.state.currentIndex, 1);
+    },
+  );
+
+  blocTest<PilesCubit, PilesState>(
     'falls back to the default pile of its kind when the current one goes',
     build: build,
     act: (cubit) async {
