@@ -143,7 +143,7 @@ A book is no longer in the pile once it's on the desk. Finishing or DNF removes 
 
 | Property | Value |
 | -- | -- |
-| Finished | the gong (moment 11) plays on the detail page, on the tap. Back on the pile, the desk card lifts (scale 1.05, `quick`, `enter`), then from 150 ms flies up and fades out: y −48 px, opacity 1 → 0, `emphasized`, `exit`. No haptic or sound here: the gong already played them. |
+| Finished | the gong (moment 11) plays on the detail page, on the tap, then the rating sheet rises and the book flies up to the shelf (moment 22). No haptic or sound here: the gong already played them. |
 | DNF | desk card sinks and fades: y +24 px, opacity 1 → 0, `standard`, `exit`. No haptic. |
 | Desk | remaining desk cards close the gap with `springSoft`. The empty slot fades in with `quick`. |
 | Counters | "finished" count rolls with `slow` |
@@ -240,6 +240,7 @@ The app's signature reward. t = 0 is the tap on "Finished it"; the gong rings on
 | Buttons | "Finished it" and "Give up" fade out from 150 ms, `quick`, `exit` |
 | Finished date | from 400 ms, rises 16 px and fades in, `standard`, `enter`. Rating from 440 ms, Notes from 480 ms. |
 | Sound | `assets/audio/gong.m4a`, 0.95 s, ambient audio session: the silent switch mutes it and other audio keeps playing. Settings › Sound turns it off; the haptic and the animation still play. Source: `docs/sound.md`. |
+| Rating sheet | `finishSheetDelay` = 700 ms after the tap, once the rings have spread, the rating sheet rises (moment 22). |
 | Reduce motion | no strike, swing or rings. The content cross-fades with `standard`. Haptic and sound still play. |
 
 In code: `AppMotion.gong*`, `GongCover` (strike, swing, rings), `RiseIn`, `DetailActions`; the detail page rings `Gong` when the book goes from reading to finished.
@@ -273,7 +274,8 @@ Each pile is a page (YEY-25). The counter and the pile slide together; the tabs,
 | Turn | on release, the page turns to the next or previous pile when it has moved at least `pileSwipeTurn` = 35 % of the width from where it started, or when the finger leaves faster than `pileSwipeFling` = 800 px/s in that direction. A fling in the direction of the drag turns; a fling against it returns to the pile the drag started on, so a fast flick back undoes a long drag. |
 | Spring back | anything less returns to the pile it started on. The pile's lean springs home with its wobble (moment 1). |
 | Settle | the page eases the rest of the way in `AppMotion.standard` with `standardCurve`. With reduce motion it jumps. The drag itself always follows the finger. |
-| Ends | the first and the last pile are the ends: the page stops there (clamped, no stretch or glow), and only the lean answers the drag. The finished shelf (M4.7) becomes the last page later. |
+| Ends | the first pile and the finished shelf (moment 22, after the last pile) are the ends: the page stops there (clamped, no stretch or glow), and only the lean answers the drag. |
+| Shelf chrome | the desk, the season card, the counter's slot and the add button fade with the page as it turns to the shelf: opacity `1 − t`, where t runs from 0 on the last pile to 1 on the shelf. Past 0 they take no touches; on the shelf screen readers skip them. |
 | Cancel | a cancelled pointer (the Android back gesture takes it mid-drag) settles on the pile the drag started on. |
 | Zoom | the zoom is shared by every pile, so during the drag both piles show at the same zoom. When the page turns on release, the zoom eases back to 1× alongside the page in `AppMotion.standard` with `standardCurve` (with reduce motion it jumps), so the next pile lands at 1× (moment 18). A drag that springs back keeps the zoom. |
 
@@ -284,6 +286,7 @@ Who owns a one-finger drag, by where it starts:
 | Anywhere, moving sideways first | turns the page (this moment) |
 | Anywhere, moving up or down first | scrolls the pile. The arena picks whichever axis passes the touch slop first |
 | A spine, held 450 ms first | lifts it to drag to the desk (moment 4), on any pile |
+| A long row on the shelf | keeps its drag: it scrolls the row sideways (moment 22). Swipe above or between the rows to turn the page |
 | A smashed pile | keeps its drags: it pans when zoomed in and nudges the books on release (moment 8). Swipe on the desk or the tab row to turn the page |
 | Anywhere, while the pile on screen is being re-arranged | nothing: the swipe is paused across the whole screen until Done, so an edit is never lost to a stray sideways move. Tapping a tab still turns the page |
 | The left and right system gesture insets | belong to the system back gesture. A drag that starts there never turns the page |
@@ -439,6 +442,21 @@ Shake the phone and the pile answers (YEY-30): a light shake wobbles it, a hard 
 The thresholds are first guesses from synthetic traces and still need tuning on a real iPhone and a real Android phone, and a walk with the phone in hand.
 
 In code: `ShakeDetector`, `PileShake` and `PileShakeScope` (`lib/features/pile/pile_shake.dart`), `Shake` and `SensorShake` (`lib/core/motion/`), `AppMotion.shake*`.
+
+### 22. Finish a book: the rating sheet and the flight to the shelf
+
+After the gong (moment 11) the book goes up on the finished shelf (YEY-85). Design canvas frames: Finish, Shelf and PileMotion.
+
+| Property | Value |
+| -- | -- |
+| Sheet | `finishSheetDelay` = 700 ms after the tap on "Finished it", a glass sheet rises with the standard sheet motion (moment 7): "One more done", 1 to 5 stars, a short note, and two buttons, Skip and Shelve it. Both stars and the note are optional. Skip, a swipe down or a tap outside saves nothing; Shelve it saves what was filled in. Either way the detail page then closes. |
+| Flight | once the pile is back on screen, the desk cover flies to the shelf tab in the pile switcher: `shelfFlight` (`slow`, 600 ms) on `shelfFlightCurve` (`emphasized`), along a curve that bows `shelfFlightArc` = 80 px above the straight line, scaling 1 → `shelfFlightScale` = 0.6 and fading out over the last 20 %. It takes no touches. |
+| Landing | the shelf tab pulses once: one pickle ring, the gong ring's scale and opacity (`gongRing*`). Then a toast says "X is on the shelf" with See shelf, for the standard 4 s. |
+| See shelf | turns the page to the shelf; the new book wears a `color/accent/pickle` ring that fades over `shelfRing` = 1.2 s. |
+| Shelf rows | one row per year, newest on top; a row wider than the screen scrolls sideways and fades out at its right edge over two screen margins. It keeps its drag from the pile swipe (`PileSwipe.keep`). |
+| Reduce motion | no flight: the desk cover fades out where it was over `standard`, then the toast appears. The tab does not pulse and the landing ring does not show. |
+
+In code: `showFinishSheet` and `FinishSheet` (`lib/features/book_detail/widgets/finish_sheet.dart`), `ShelfFlight`, `ShelfFlightLayer`, `ShelfView`, `ShelfRowView` (`lib/features/shelf/`), `AppMotion.finishSheetDelay` and `AppMotion.shelf*`.
 
 ## Checking motion in code
 

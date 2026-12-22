@@ -13,6 +13,8 @@ import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/focus_label.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
+import 'package:book_shelved/features/piles/piles_cubit.dart';
+import 'package:book_shelved/features/shelf/widgets/shelf_flight_layer.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -546,6 +548,99 @@ void main() {
 
       verify(() => deps.books.changeStatus('r1', BookStatus.dong)).called(1);
       handle.dispose();
+    });
+  });
+
+  group('from the desk up to the shelf', () {
+    Future<void> finishOnDetail(WidgetTester tester) async {
+      await tester.tap(_deskCover('r1'));
+      await tester.pumpAndSettle();
+      GoRouter.of(tester.element(find.text('detail r1')))
+          .pop(_book('r1', status: BookStatus.finished));
+    }
+
+    bool shelfShown(WidgetTester tester) =>
+        tester.element(find.byType(Desk)).read<PilesCubit>().state.shelfShown;
+
+    testWidgets('a finished book flies to the shelf tab, then says so', (
+      tester,
+    ) async {
+      await pumpPile(tester, desk: [_book('r1', status: BookStatus.reading)]);
+      await finishOnDetail(tester);
+      await tester.pump();
+      for (var frame = 0; frame < 30; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      expect(find.byType(ShelfFlightLayer), findsOneWidget);
+      expect(find.text('Book r1 is on the shelf'), findsNothing);
+
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ShelfFlightLayer), findsNothing);
+      expect(find.text('Book r1 is on the shelf'), findsOneWidget);
+      expect(shelfShown(tester), isFalse);
+
+      await tester.tap(find.text('See shelf'));
+      await tester.pumpAndSettle();
+
+      expect(shelfShown(tester), isTrue);
+    });
+
+    testWidgets('under reduce motion the cover fades where it was', (
+      tester,
+    ) async {
+      await pumpPile(
+        tester,
+        desk: [_book('r1', status: BookStatus.reading)],
+        disableAnimations: true,
+      );
+      await finishOnDetail(tester);
+      await tester.pump();
+      for (var frame = 0; frame < 40; frame++) {
+        if (find.byType(ShelfFlightLayer).evaluate().isNotEmpty) break;
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      final layer = tester.widget<ShelfFlightLayer>(
+        find.byType(ShelfFlightLayer),
+      );
+      expect(layer.calm, isTrue);
+      expect(layer.to, layer.from);
+
+      await tester.pumpAndSettle();
+      expect(find.text('Book r1 is on the shelf'), findsOneWidget);
+    });
+
+    testWidgets('the toast leaves on its own after four seconds', (
+      tester,
+    ) async {
+      await pumpPile(
+        tester,
+        desk: [_book('r1', status: BookStatus.reading)],
+        disableAnimations: true,
+      );
+      await finishOnDetail(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Book r1 is on the shelf'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Book r1 is on the shelf'), findsNothing);
+    });
+
+    testWidgets('a book that leaves the detail still reading stays put', (
+      tester,
+    ) async {
+      await pumpPile(tester, desk: [_book('r1', status: BookStatus.reading)]);
+      await tester.tap(_deskCover('r1'));
+      await tester.pumpAndSettle();
+      GoRouter.of(tester.element(find.text('detail r1'))).pop();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ShelfFlightLayer), findsNothing);
+      expect(find.textContaining('is on the shelf'), findsNothing);
     });
   });
 }

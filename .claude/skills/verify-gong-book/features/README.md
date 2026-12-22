@@ -39,3 +39,4 @@ This folder is the maintained source for verifying what a Gong Book user can do 
 | [Notifications](./notifications.md) | The first-launch ask, Settings permission card, reminder switches | all but delivery (2026-12-15) |
 | [Buy online](./buy-online.md) | The store list on a wish, Buy again / as a gift on other books, the store region in Settings | yes (2026-12-22) |
 | [Wrapped](./wrapped.md) | The December pill, the story slides, Share as an image, the archive in Settings | yes (2026-12-22) |
+| [Finished shelf](./finished-shelf.md) | The rating sheet after Finished it, Skip, the toast, the shelf rows, a DNF going back to its pile | yes (2026-12-22) |

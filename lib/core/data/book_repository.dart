@@ -5,6 +5,8 @@ abstract interface class BookRepository {
 
   Stream<List<Book>> watchDesk();
 
+  Stream<List<Book>> watchShelf();
+
   Stream<Book?> watchBook(String id);
 
   Stream<void> watchLibrary();

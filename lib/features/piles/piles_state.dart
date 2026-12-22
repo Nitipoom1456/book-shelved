@@ -12,6 +12,7 @@ class PilesState extends Equatable {
     this.currentId,
     this.landing,
     this.landingBought = false,
+    this.shelfShown = false,
   });
 
   final PilesStatus status;
@@ -20,6 +21,7 @@ class PilesState extends Equatable {
   final String? currentId;
   final Book? landing;
   final bool landingBought;
+  final bool shelfShown;
 
   Pile? get current {
     for (final pile in piles) {
@@ -28,7 +30,10 @@ class PilesState extends Equatable {
     return piles.firstOrNull;
   }
 
+  int get shelfIndex => piles.length;
+
   int get currentIndex {
+    if (shelfShown) return shelfIndex;
     final index = piles.indexWhere((pile) => pile.id == currentId);
     return index < 0 ? 0 : index;
   }
@@ -47,6 +52,7 @@ class PilesState extends Equatable {
     String? currentId,
     Book? Function()? landing,
     bool? landingBought,
+    bool? shelfShown,
   }) => PilesState(
     status: status ?? this.status,
     piles: piles ?? this.piles,
@@ -54,6 +60,7 @@ class PilesState extends Equatable {
     currentId: currentId ?? this.currentId,
     landing: landing == null ? this.landing : landing(),
     landingBought: landingBought ?? this.landingBought,
+    shelfShown: shelfShown ?? this.shelfShown,
   );
 
   @override
@@ -64,5 +71,6 @@ class PilesState extends Equatable {
     currentId,
     landing,
     landingBought,
+    shelfShown,
   ];
 }

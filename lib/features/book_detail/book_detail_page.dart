@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
 import 'package:book_shelved/core/design_system/platform/haptics.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
+import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
@@ -13,6 +16,7 @@ import 'package:book_shelved/features/book_detail/widgets/book_facts.dart';
 import 'package:book_shelved/features/book_detail/widgets/cover_hero.dart';
 import 'package:book_shelved/features/book_detail/widgets/days_in_pile.dart';
 import 'package:book_shelved/features/book_detail/widgets/detail_actions.dart';
+import 'package:book_shelved/features/book_detail/widgets/finish_sheet.dart';
 import 'package:book_shelved/features/book_detail/widgets/gong_cover.dart';
 import 'package:book_shelved/features/book_detail/widgets/pile_row.dart';
 import 'package:book_shelved/features/book_detail/widgets/review_section.dart';
@@ -103,6 +107,7 @@ class _Detail extends StatefulWidget {
 
 class _DetailState extends State<_Detail> {
   bool _struck = false;
+  Timer? _sheet;
 
   @override
   void didUpdateWidget(_Detail oldWidget) {
@@ -113,7 +118,27 @@ class _DetailState extends State<_Detail> {
       _struck = true;
       Haptics.of(context).heavy().ignore();
       context.read<Gong>().ring().ignore();
+      _sheet = Timer(AppMotion.finishSheetDelay, () => _review().ignore());
     }
+  }
+
+  Future<void> _review() async {
+    final cubit = context.read<BookDetailCubit>();
+    final navigator = Navigator.of(context);
+    final review = await showFinishSheet(context);
+    if (review != null) {
+      await cubit.review(rating: review.rating, notes: review.notes);
+    }
+    final book = cubit.state.book;
+    if (book != null && navigator.mounted && navigator.canPop()) {
+      navigator.pop(book);
+    }
+  }
+
+  @override
+  void dispose() {
+    _sheet?.cancel();
+    super.dispose();
   }
 
   @override

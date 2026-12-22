@@ -17,6 +17,10 @@ const _pickle300 = Color(0xFFB9CC8C);
 const _brick500 = Color(0xFFB23A2A);
 const _brick300 = Color(0xFFEF8A74);
 const _paperAged = Color(0xFFE2CC98);
+const _woodTop = Color(0xFFC99A6B);
+const _woodMid = Color(0xFFB7865A);
+const _woodBottom = Color(0xFF9C6F45);
+const _woodEdge = Color(0xFF8A5F3A);
 const _dusk950 = Color(0xFF161827);
 const _dusk900 = Color(0xFF1F2236);
 const _dusk800 = Color(0xFF2C3048);
@@ -121,6 +125,10 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.spinePageAged,
     required this.spineDust,
     required this.brandCi,
+    required this.shelfWoodTop,
+    required this.shelfWoodMid,
+    required this.shelfWoodBottom,
+    required this.shelfWoodEdge,
     required this.brandOnCi,
   });
 
@@ -144,6 +152,10 @@ class AppColors extends ThemeExtension<AppColors> {
     spineDust: _dustLight,
     brandCi: _tangerine500,
     brandOnCi: _paper50,
+    shelfWoodTop: _woodTop,
+    shelfWoodMid: _woodMid,
+    shelfWoodBottom: _woodBottom,
+    shelfWoodEdge: _woodEdge,
   );
 
   static const dark = AppColors(
@@ -166,6 +178,10 @@ class AppColors extends ThemeExtension<AppColors> {
     spineDust: _dustDark,
     brandCi: _tangerine500,
     brandOnCi: _paper50,
+    shelfWoodTop: _woodTop,
+    shelfWoodMid: _woodMid,
+    shelfWoodBottom: _woodBottom,
+    shelfWoodEdge: _woodEdge,
   );
 
   static final AppColors dusk = _darkWith(_dusk950, _dusk900, _dusk800);
@@ -220,6 +236,10 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color spineDust;
   final Color brandCi;
   final Color brandOnCi;
+  final Color shelfWoodTop;
+  final Color shelfWoodMid;
+  final Color shelfWoodBottom;
+  final Color shelfWoodEdge;
 
   @override
   AppColors copyWith({
@@ -242,6 +262,10 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? spineDust,
     Color? brandCi,
     Color? brandOnCi,
+    Color? shelfWoodTop,
+    Color? shelfWoodMid,
+    Color? shelfWoodBottom,
+    Color? shelfWoodEdge,
   }) => AppColors(
     bgCanvas: bgCanvas ?? this.bgCanvas,
     bgSurface: bgSurface ?? this.bgSurface,
@@ -262,6 +286,10 @@ class AppColors extends ThemeExtension<AppColors> {
     spineDust: spineDust ?? this.spineDust,
     brandCi: brandCi ?? this.brandCi,
     brandOnCi: brandOnCi ?? this.brandOnCi,
+    shelfWoodTop: shelfWoodTop ?? this.shelfWoodTop,
+    shelfWoodMid: shelfWoodMid ?? this.shelfWoodMid,
+    shelfWoodBottom: shelfWoodBottom ?? this.shelfWoodBottom,
+    shelfWoodEdge: shelfWoodEdge ?? this.shelfWoodEdge,
   );
 
   @override
@@ -288,6 +316,10 @@ class AppColors extends ThemeExtension<AppColors> {
       spineDust: mix(spineDust, other.spineDust),
       brandCi: mix(brandCi, other.brandCi),
       brandOnCi: mix(brandOnCi, other.brandOnCi),
+      shelfWoodTop: mix(shelfWoodTop, other.shelfWoodTop),
+      shelfWoodMid: mix(shelfWoodMid, other.shelfWoodMid),
+      shelfWoodBottom: mix(shelfWoodBottom, other.shelfWoodBottom),
+      shelfWoodEdge: mix(shelfWoodEdge, other.shelfWoodEdge),
     );
   }
 }

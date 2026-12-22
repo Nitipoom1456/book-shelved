@@ -12,6 +12,7 @@ import 'package:book_shelved/core/stores/book_store.dart';
 import 'package:book_shelved/features/add_book/widgets/purchase_fields.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
 import 'package:book_shelved/features/book_detail/widgets/bought_sheet.dart';
+import 'package:book_shelved/features/book_detail/widgets/finish_sheet.dart';
 import 'package:book_shelved/features/book_detail/widgets/review_section.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -341,6 +342,49 @@ void main() {
     });
   });
 
+  group('a dnf book', () {
+    Book dropped() => _book(
+      status: BookStatus.dnf,
+      startedAt: DateTime.now().subtract(const Duration(days: 9)),
+      finishedAt: DateTime.now().subtract(const Duration(days: 2)),
+    );
+
+    testWidgets('can go back to the desk', (tester) async {
+      when(() => deps.books.changeStatus('dune', BookStatus.reading))
+          .thenAnswer((_) async => _book(status: BookStatus.reading));
+      await pumpDetail(tester, initial: dropped());
+
+      await tester.tap(find.text('Keep reading'));
+      await tester.pumpAndSettle();
+
+      verify(() => deps.books.changeStatus('dune', BookStatus.reading))
+          .called(1);
+    });
+
+    testWidgets('can go back to its pile', (tester) async {
+      when(() => deps.books.changeStatus('dune', BookStatus.dong))
+          .thenAnswer((_) async => _book());
+      await pumpDetail(tester, initial: dropped());
+
+      await tester.tap(find.text('Back to the pile'));
+      await tester.pumpAndSettle();
+
+      verify(() => deps.books.changeStatus('dune', BookStatus.dong)).called(1);
+    });
+
+    testWidgets('waits for room on a full desk', (tester) async {
+      await pumpDetail(tester, initial: dropped());
+      desk.add([for (var i = 0; i < deskCapacity; i++) _book()]);
+      await tester.pumpAndSettle();
+
+      final keep = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Keep reading'),
+      );
+      expect(keep.onPressed, isNull);
+      expect(find.textContaining('Your desk holds'), findsOneWidget);
+    });
+  });
+
   group('the gong', () {
     late List<Object?> haptics;
 
@@ -402,11 +446,119 @@ void main() {
       await pumpDetail(tester, initial: reading());
       await finishIt(tester);
 
-      await tester.tap(find.byTooltip('5 stars'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(FinishSheet),
+          matching: find.byTooltip('5 stars'),
+        ),
+      );
+      await tester.tap(find.byKey(FinishSheet.shelveKey));
       await tester.pumpAndSettle();
 
+      verify(() => deps.books.rate('dune', 5)).called(1);
       expect(deps.gong.plays, 1);
       expect(haptics, hasLength(1));
+    });
+
+    testWidgets('the finish sheet rises after the gong', (tester) async {
+      await pumpDetail(tester, initial: reading());
+
+      await tester.tap(find.text('Finished it'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(FinishSheet), findsNothing);
+
+      for (var frame = 0; frame < 60; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(FinishSheet), findsOneWidget);
+      expect(find.text('One more done'), findsOneWidget);
+    });
+
+    Future<Book? Function()> openOverAPage(WidgetTester tester) async {
+      Book? left;
+      var closed = false;
+      tester.view
+        ..physicalSize = _phone * 3
+        ..devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MultiRepositoryProvider(
+          providers: deps.providers,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async {
+                  left = await Navigator.of(context).push<Book>(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          BookDetailPage(bookId: 'dune', initial: reading()),
+                    ),
+                  );
+                  closed = true;
+                },
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      return () => closed ? left : null;
+    }
+
+    testWidgets('skipping saves nothing and leaves with the finished book', (
+      tester,
+    ) async {
+      final result = await openOverAPage(tester);
+      await finishIt(tester);
+
+      await tester.tap(find.byKey(FinishSheet.skipKey));
+      await tester.pumpAndSettle();
+
+      expect(result()?.status, BookStatus.finished);
+      expect(find.byType(BookDetailPage), findsNothing);
+      verifyNever(() => deps.books.rate(any(), any()));
+      verifyNever(() => deps.books.saveNotes(any(), any()));
+    });
+
+    testWidgets('shelving saves the stars and the note, then leaves', (
+      tester,
+    ) async {
+      when(() => deps.books.rate('dune', 4))
+          .thenAnswer((_) async => finished(rating: 4));
+      when(() => deps.books.saveNotes('dune', 'Loved the worms')).thenAnswer(
+        (_) async => _book(
+          status: BookStatus.finished,
+          finishedAt: DateTime.now(),
+          rating: 4,
+          notes: 'Loved the worms',
+        ),
+      );
+      final result = await openOverAPage(tester);
+      await finishIt(tester);
+
+      final sheet = find.byType(FinishSheet);
+      await tester.tap(
+        find.descendant(of: sheet, matching: find.byTooltip('4 stars')),
+      );
+      await tester.enterText(
+        find.descendant(of: sheet, matching: find.byType(TextField)),
+        'Loved the worms',
+      );
+      await tester.tap(find.byKey(FinishSheet.shelveKey));
+      await tester.pumpAndSettle();
+
+      verify(() => deps.books.rate('dune', 4)).called(1);
+      verify(() => deps.books.saveNotes('dune', 'Loved the worms')).called(1);
+      verifyNever(() => deps.books.saveNotes('dune', ''));
+      expect(result()?.status, BookStatus.finished);
     });
 
     testWidgets('stays quiet when opening a finished book', (tester) async {

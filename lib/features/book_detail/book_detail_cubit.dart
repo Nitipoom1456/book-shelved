@@ -53,6 +53,17 @@ class BookDetailCubit extends Cubit<BookDetailState> {
 
   Future<void> giveUp() => _changeStatus(BookStatus.dnf);
 
+  Future<void> keepReading() => _changeStatus(BookStatus.reading);
+
+  Future<void> backToPile() => _changeStatus(BookStatus.dong);
+
+  Future<void> review({int? rating, String notes = ''}) async {
+    if (rating != null) await _save((id) => _books.rate(id, rating));
+    if (notes.trim().isNotEmpty) {
+      await _save((id) => _books.saveNotes(id, notes));
+    }
+  }
+
   Future<void> rate(int rating) {
     final current = state.book?.rating;
     return _save((id) => _books.rate(id, current == rating ? null : rating));

@@ -215,6 +215,13 @@ abstract final class AppMotion {
   static const gongRiseOffset = 16.0;
   static const Duration gongReduced = standard;
 
+  static const finishSheetDelay = Duration(milliseconds: 700);
+  static const Duration shelfFlight = slow;
+  static const Curve shelfFlightCurve = emphasizedCurve;
+  static const shelfFlightScale = 0.6;
+  static const shelfFlightArc = 80.0;
+  static const shelfRing = Duration(milliseconds: 1200);
+
   static const wrappedSlide = Duration(seconds: 6);
   static const Duration wrappedCount = slow;
   static const Curve wrappedCountCurve = emphasizedCurve;

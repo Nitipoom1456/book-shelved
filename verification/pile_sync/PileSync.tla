@@ -27,6 +27,7 @@ CanTransitionTo(from, to) ==
   \/ from = "wish" /\ to = "dong"
   \/ from = "dong" /\ to = "reading"
   \/ from = "reading" /\ to \in {"finished", "dnf", "dong"}
+  \/ from = "dnf" /\ to \in {"dong", "reading"}
 
 Tx(op, book, to, pile, ids, rows, then) ==
   [op |-> op, book |-> book, to |-> to, pile |-> pile,
@@ -309,7 +310,7 @@ PileCubitActs ==
   \/ \E tx \in resume : Resume(tx)
 
 OtherScreensAct ==
-  \/ \E b \in Books, to \in {"reading", "finished", "dnf"} : DetailChangeStatus(b, to)
+  \/ \E b \in Books, to \in {"reading", "finished", "dnf", "dong"} : DetailChangeStatus(b, to)
   \/ \E b \in Books, p \in Piles : AddBook(b, p)
   \/ \E b \in Books : MarkBought(b) \/ DeleteWish(b)
 

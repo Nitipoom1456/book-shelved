@@ -8,7 +8,9 @@ import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/widgets/height_counter.dart';
+import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:book_shelved/features/piles/widgets/pile_tabs.dart';
+import 'package:book_shelved/features/shelf/shelf_cubit.dart';
 import 'package:book_shelved/features/wrapped/wrapped_season.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -67,6 +69,9 @@ class PileCounter extends StatelessWidget {
             cubit.state.heightCentimeters,
           ),
         );
+    final finished = kind == PileKind.dong
+        ? context.select<ShelfCubit, int>((cubit) => cubit.state.finishedCount)
+        : 0;
     return Visibility.maintain(
       visible: status == PileStatus.ready,
       child: _CounterLines(
@@ -75,21 +80,30 @@ class PileCounter extends StatelessWidget {
           PileKind.dong => l10n.pileBookCount(count),
           PileKind.wish => l10n.pileWishCount(count),
         },
+        finished: finished,
       ),
     );
   }
 }
 
 class _CounterLines extends StatelessWidget {
-  const new({required this.centimeters, required this.count});
+  const new({
+    required this.centimeters,
+    required this.count,
+    this.finished = 0,
+  });
 
   final double centimeters;
   final String count;
+  final int finished;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final typography = AppTypography.of(context);
+    final secondary = typography.bodySecondary.copyWith(
+      color: colors.textSecondary,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -97,16 +111,32 @@ class _CounterLines extends StatelessWidget {
           container: true,
           child: HeightCounter(centimeters: centimeters),
         ),
-        Semantics(
-          container: true,
-          child: Text(
-            count,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: typography.bodySecondary.copyWith(
-              color: colors.textSecondary,
+        Wrap(
+          children: [
+            Semantics(
+              container: true,
+              child: Text(
+                finished > 0 ? '$count · ' : count,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: secondary,
+              ),
             ),
-          ),
+            if (finished > 0)
+              Semantics(
+                container: true,
+                button: true,
+                hint: context.l10n.shelfOpen,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => context.read<PilesCubit>().showShelf(),
+                  child: Text(
+                    '${context.l10n.shelfFinishedCount(finished)} ›',
+                    style: secondary.copyWith(color: colors.textPrimary),
+                  ),
+                ),
+              ),
+          ],
         ),
       ],
     );
