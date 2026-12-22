@@ -135,6 +135,17 @@ The parts of a spine that are not the cover do come from tokens:
 | `color/spine/page-aged` | `paper/aged` | `paper/aged` | page block of a fully aged book |
 | `color/spine/dust` | `dust/light` | `dust/dark` | dust specks and film on an aged spine |
 
+### Shelf
+
+The finished shelf (YEY-85, Design canvas frame "Shelf · finished books by year") stands books on wooden planks, one per year. The wood is a graphic, never a ground for text: year labels and counts sit on `bg/canvas` above each plank.
+
+| Token | Light | Dark | Use |
+| -- | -- | -- | -- |
+| `color/shelf/wood` | gradient `#C99A6B` → `#B7865A` (55 %) → `#9C6F45`, top to bottom | same | the plank's top face, 12 px tall |
+| `color/shelf/wood-edge` | `#8A5F3A` | same | the plank's front edge, 6 px tall, under the top face |
+
+The plank casts `elevation/low` plus a 6 px shadow of `ink/900` at 15 %. The DNF tag (พักไว้ก่อน) is a glass chip with `text/primary`.
+
 ### Themes
 
 A theme is a palette plus a background behind the pile (`AppTheme`, YEY-34). **Paper** is the look above and follows the phone's light or dark mode. The other themes are always dark. Their palette is `color/*` dark with these changes:
