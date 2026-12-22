@@ -1,11 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/drift/app_database.dart';
+import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/core/notifications/anniversary_reminders.dart';
 import 'package:book_shelved/core/notifications/local_notifier.dart';
 import 'package:book_shelved/core/notifications/notification_scheduler.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -422,5 +427,66 @@ void main() {
         enabled: {ReminderKind.anniversary, ReminderKind.monthly},
       ),
     );
+  });
+
+  group('usual open hour', () {
+    Future<void> openAt(NotificationScheduler scheduler, DateTime at) async {
+      now = at;
+      await scheduler.refresh();
+    }
+
+    test('is unknown until the app has been opened five times', () async {
+      final scheduler = await start();
+      for (var day = 16; day <= 18; day++) {
+        await openAt(scheduler, DateTime.utc(2026, 12, day, 13));
+      }
+
+      expect(scheduler.usualOpenHour(), isNull);
+
+      await openAt(scheduler, DateTime.utc(2026, 12, 19, 13));
+
+      expect(scheduler.usualOpenHour(), 20);
+    });
+
+    test('is the most common local hour, the latest on a tie', () async {
+      final scheduler = await start();
+      await openAt(scheduler, DateTime.utc(2026, 12, 16, 1));
+      await openAt(scheduler, DateTime.utc(2026, 12, 17, 1));
+      await openAt(scheduler, DateTime.utc(2026, 12, 18, 5));
+      await openAt(scheduler, DateTime.utc(2026, 12, 19, 5));
+
+      expect(scheduler.usualOpenHour(), 12);
+
+      await openAt(scheduler, DateTime.utc(2026, 12, 20, 1));
+
+      expect(scheduler.usualOpenHour(), 8);
+    });
+
+    test('counts opens less than an hour apart once', () async {
+      final scheduler = await start();
+      for (var minute = 10; minute <= 50; minute += 10) {
+        await openAt(scheduler, DateTime.utc(2026, 12, 15, 5, minute));
+      }
+
+      expect(scheduler.usualOpenHour(), isNull);
+    });
+  });
+
+  test('drops a pending anniversary once the book goes to the desk', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final books = DriftBookRepository(database);
+    final book = await books.addBook(
+      NewBook(title: 'Sapiens', purchasedAt: DateTime(2025, 12, 20, 12)),
+    );
+    await start(sources: [AnniversaryReminders(books)], allowed: true);
+
+    expect(notifier.scheduled.single.title, 'A whole year in the pile');
+
+    await books.changeStatus(book.id, BookStatus.reading);
+    library.add(null);
+    await pumpEventQueue();
+
+    expect(notifier.scheduled, isEmpty);
   });
 }

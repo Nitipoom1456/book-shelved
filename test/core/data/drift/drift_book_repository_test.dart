@@ -132,6 +132,20 @@ void main() {
     expect(await repository.countBooks(), 2);
   });
 
+  test('booksWithStatus returns only the books in that status', () async {
+    final dong = await repository.addBook(const NewBook(title: 'Dong'));
+    final read = await repository.addBook(const NewBook(title: 'Read'));
+    await repository.changeStatus(read.id, BookStatus.reading);
+    await repository.addBook(
+      const NewBook(title: 'Wish', pileId: Pile.defaultWishId),
+    );
+
+    expect(
+      (await repository.booksWithStatus(BookStatus.dong)).map((b) => b.id),
+      [dong.id],
+    );
+  });
+
   group('watchPile', () {
     test('emits the unread books of that pile, newest first', () async {
       await insertPile('other');
