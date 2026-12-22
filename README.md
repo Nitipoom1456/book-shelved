@@ -51,14 +51,25 @@ The [Makefile](Makefile) wraps the common commands. Run `make` to list every tar
 
 | Command | What it does |
 |---|---|
-| `make check` | format-check, analyze and test, same as CI |
+| `make check` | format-check, api-models-check, analyze and test, same as CI (needs the network) |
 | `make emulator` | start the `medium_phone` Android emulator |
 | `make run` | debug build, demo data on first launch |
 | `make run-demo DEVICE=emulator-5554` | release build with demo data |
 | `make reset-app` | wipe app data to see the first launch again |
 | `make gen` | regenerate Drift code after changing tables |
+| `make api-models` | download the API contract and regenerate its Dart models |
 
 Override the tools when they are not on `PATH`, for example `make test FLUTTER=C:/flutter/bin/flutter.bat` or `make reset-app ADB=%LOCALAPPDATA%/Android/Sdk/platform-tools/adb.exe`. On Windows, `make` comes from `winget install ezwinports.make`.
+
+## API contract
+
+The app talks to [gong-book-api](https://github.com/Nitipoom1456/gong-book-api) through its `openapi.yaml`, published with every release of that repo. [api_spec_version](api_spec_version) names the release this app is built against, and the Dart models in `lib/core/api/generated/` come from it. Never edit them by hand.
+
+To move to a newer contract:
+
+1. Write the new tag, such as `v0.3.0`, in `api_spec_version`.
+2. Run `make api-models`.
+3. Commit both. CI downloads the same release and fails when the models differ.
 
 ## Structure
 
@@ -68,7 +79,7 @@ lib/
   bootstrap.dart     builds dependencies, runs App
   app.dart           RepositoryProvider root, MaterialApp.router, l10n
   core/
-    data/  design_system/  l10n/  routing/
+    api/  data/  design_system/  l10n/  routing/
   features/
     pile/  book_detail/  add_book/  desk/  wrapped/  piles/
 ```
@@ -79,7 +90,7 @@ Languages: English (default and fallback) and Thai.
 
 ## CI
 
-Every pull request and every push to `main` runs [CI](.github/workflows/ci.yaml) on ubuntu with the Flutter version from `.fvmrc`: `flutter pub get`, `dart format --set-exit-if-changed .`, `flutter analyze`, `flutter test`. When tests fail, the golden diff images are uploaded as the `golden-failures` artifact of the run.
+Every pull request and every push to `main` runs [CI](.github/workflows/ci.yaml) on ubuntu with the Flutter version from `.fvmrc`: `flutter pub get`, `dart format --set-exit-if-changed .`, `make api-models-check`, `flutter analyze`, `flutter test`. When tests fail, the golden diff images are uploaded as the `golden-failures` artifact of the run.
 
 ## Golden tests
 

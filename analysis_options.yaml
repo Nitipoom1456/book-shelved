@@ -5,6 +5,7 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    - lib/core/api/generated/**
     - lib/core/l10n/gen/**
     - "**/*.g.dart"
 

@@ -67,6 +67,7 @@ Prefer the ticket, then this file, then the repo docs, then the Design System an
 ```
 lib/
   core/
+    api/             # ApiProblem + models generated from the server's contract
     data/            # repository interfaces + Drift implementation + Google Books client
     design_system/   # tokens (ThemeExtension), AppMotion, GlassSurface, platform/ helpers
     routing/         # go_router config
@@ -79,6 +80,7 @@ lib/
 - **DI:** `RepositoryProvider` at the app root. No get_it.
 - **Routing:** `go_router`. Routes: `/` pile, `/book/:id` detail, `/add` add-book sheet, `/explore` book cards to swipe, `/spine` spine camera (pops the photo's name), `/piles` pile manager, `/settings`, `/month/:month` monthly summary sheet (`yyyy-mm`, opened from its notification), `/wrapped` Wrapped archive (from Settings), `/wrapped/:year` a year's Wrapped story (the December pill in the pile header), `/paywall` (Lifetime placeholder until M6).
 - **Data:** Drift (SQLite), local-first. UI depends only on repository **interfaces** with no Drift types, so a Go backend can replace them later.
+- **API:** the contract is `openapi.yaml` in the public repo `gong-book-api`, pinned by tag in `api_spec_version`. After changing the tag run `make api-models`; never edit `lib/core/api/generated/`. Those types stay inside the data layer: repository interfaces map them to domain models. The HTTP client is written by hand, and a failed call throws `ApiProblem`.
 - **Platform differences** (scroll physics, back gesture, haptics, transitions, pickers) live only in `core/design_system/platform/`. Feature code never checks `Platform.isIOS`.
 - **No comments.** Names, types and tests carry the meaning, so hand-written files have no comments: Dart (doc comments too; `public_member_api_docs` is off), the Makefile and workflow YAML. Generated files are exempt.
  

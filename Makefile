@@ -10,20 +10,23 @@ DEVICE_FLAG := $(if $(DEVICE),-d $(DEVICE),)
 DEFINES ?= config/dev.json
 DEFINES_FLAG := $(if $(wildcard $(DEFINES)),--dart-define-from-file=$(DEFINES),)
 BRANCH = $(shell git branch --show-current)
+API_SPEC := build/openapi.yaml
+API_SPEC_URL = https://github.com/Nitipoom1456/gong-book-api/releases/download/$(shell cat api_spec_version)/openapi.yaml
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup gen schema format format-check analyze test check run run-demo perf devices emulator apk reset-app goldens icons clean
+.PHONY: help setup gen schema api-models api-models-check format format-check analyze test check run run-demo perf devices emulator apk reset-app goldens icons clean
 
 help:
 	$(info make setup         flutter pub get, also generates l10n)
 	$(info make gen           regenerate Drift code with build_runner)
 	$(info make schema        snapshot the Drift schema and generate migration steps and tests)
+	$(info make api-models    download the API contract in api_spec_version and generate its Dart models)
 	$(info make format        format all Dart files)
 	$(info make format-check  fail if any Dart file is not formatted)
 	$(info make analyze       flutter analyze)
 	$(info make test          flutter test)
-	$(info make check         format-check, analyze and test, same as CI)
+	$(info make check         format-check, api-models-check, analyze and test, same as CI)
 	$(info make run           run in debug, demo data loads on first launch)
 	$(info make run-demo      run a release build with demo data)
 	$(info make perf          profile traces of the main flows into build/perf, GLASS=blur|solid|auto, THEME=rain and so on)
@@ -46,6 +49,14 @@ gen: setup
 schema: setup
 	$(DART) run drift_dev make-migrations
 
+api-models:
+	curl -fsSL --create-dirs -o $(API_SPEC) $(API_SPEC_URL)
+	$(DART) run swagger_parser
+
+api-models-check:
+	curl -fsSL --create-dirs -o $(API_SPEC) $(API_SPEC_URL)
+	$(DART) run swagger_parser --check
+
 format:
 	$(DART) format .
 
@@ -58,7 +69,7 @@ analyze:
 test:
 	$(FLUTTER) test
 
-check: format-check analyze test
+check: format-check api-models-check analyze test
 
 run:
 	$(FLUTTER) run $(DEFINES_FLAG) $(DEVICE_FLAG)

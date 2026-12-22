@@ -29,6 +29,8 @@ jobs:
 
       - run: dart format --set-exit-if-changed .
 
+      - run: make api-models-check
+
       - run: flutter analyze
 
       - run: flutter test
