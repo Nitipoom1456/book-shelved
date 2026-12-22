@@ -86,6 +86,11 @@ class _AddBookSheet extends StatelessWidget {
                 if (pile.kind == PileKind.dong) pile,
             ],
             today: DateTime.now(),
+            initial: (
+              price: cubit.state.pricePaid,
+              purchasedAt: cubit.state.purchasedAt,
+              pileId: cubit.state.pileId,
+            ),
           );
           if (purchase == null) return cubit.keepDuplicate();
           final moved = await cubit.buyDuplicate(

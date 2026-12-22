@@ -675,6 +675,47 @@ void main() {
       expect(sheetResults, [(book: bought, outcome: AddBookOutcome.bought)]);
     });
 
+    testWidgets('a price typed by hand is kept for the bought wish', (
+      tester,
+    ) async {
+      when(deps.piles.watchPiles)
+          .thenAnswer((_) => Stream.value([mainPile, wishlistPile]));
+      final wish = has(BookStatus.wish, pileId: Pile.defaultWishId);
+      when(
+        () => deps.books.findDuplicate(
+          isbn: any(named: 'isbn'),
+          title: any(named: 'title'),
+          authors: any(named: 'authors'),
+        ),
+      ).thenAnswer((_) async => wish);
+      when(
+        () => deps.books.markBought(
+          'owned',
+          price: any(named: 'price'),
+          purchasedAt: any(named: 'purchasedAt'),
+          targetPileId: any(named: 'targetPileId'),
+        ),
+      ).thenAnswer((_) async => has(BookStatus.dong));
+      await openSheet(tester);
+      await tester.tap(find.text('Add manually'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(ManualStep.titleKey), 'Dune');
+      await tester.enterText(find.byKey(PurchaseFields.priceKey), '350');
+      await save(tester);
+
+      await press(tester, DuplicateSheet.mainKey);
+      await press(tester, BoughtSheet.confirmKey);
+
+      verify(
+        () => deps.books.markBought(
+          'owned',
+          price: 350,
+          purchasedAt: today(),
+          targetPileId: Pile.defaultId,
+        ),
+      ).called(1);
+    });
+
     testWidgets('another copy goes on to confirm and adds a book', (
       tester,
     ) async {
