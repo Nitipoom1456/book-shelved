@@ -48,6 +48,26 @@ void main() {
     expect(first, isNot(second));
   });
 
+  group('clearing unused photos', () {
+    test('keeps what a book uses, wherever the app folder was', () async {
+      final photos = store((_) async => XFile(photo.path));
+      final kept = (await photos.pick(CoverPhotoSource.camera))!;
+      final unused = (await photos.pick(CoverPhotoSource.camera))!;
+      final name = kept.split('/').last;
+
+      await photos.clearUnused({'/an/older/app/folder/covers/$name'});
+
+      expect(File(kept).existsSync(), isTrue);
+      expect(File(unused).existsSync(), isFalse);
+    });
+
+    test('does nothing before the first photo', () async {
+      await store((_) async => null).clearUnused({});
+
+      expect(Directory('${documents.path}/covers').existsSync(), isFalse);
+    });
+  });
+
   test('asks the picker for the source it is given', () async {
     final asked = <ImageSource>[];
     final picker = store((source) async {

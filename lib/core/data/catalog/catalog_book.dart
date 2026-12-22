@@ -44,6 +44,8 @@ class CatalogBook extends Equatable {
   final String? language;
   final BookDimensions dimensions;
 
+  bool get isThai => language == 'th';
+
   static List<String> _strings(Object? json) =>
       json is List<Object?> ? json.whereType<String>().toList() : const [];
 

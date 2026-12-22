@@ -57,6 +57,7 @@ Future<void> bootstrap({
   http.Client? client,
   Directory? coverFolder,
   Directory? spineFolder,
+  Directory? documents,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
   final splash = SplashCubit();
@@ -90,6 +91,10 @@ Future<void> bootstrap({
     used: await books.spinePhotos(),
     folder: spineFolder,
   );
+  final coverPhotos = ImagePickerCoverPhotoStore(
+    documents: documents == null ? null : () async => documents,
+  );
+  await coverPhotos.clearUnused(await books.coverPhotos());
   runApp(
     App(
       splash: splash,
@@ -108,9 +113,7 @@ Future<void> bootstrap({
         RepositoryProvider<BookCatalog>.value(
           value: GoogleBooksCatalog(web, apiKey: _googleBooksApiKey),
         ),
-        RepositoryProvider<CoverPhotoStore>.value(
-          value: ImagePickerCoverPhotoStore(),
-        ),
+        RepositoryProvider<CoverPhotoStore>.value(value: coverPhotos),
         RepositoryProvider<EntitlementService>.value(
           value: LocalEntitlementService.fromEnvironment(),
         ),

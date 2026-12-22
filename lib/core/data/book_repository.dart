@@ -58,4 +58,6 @@ abstract interface class BookRepository {
   Future<Book> setSpinePhoto(String bookId, String? photo);
 
   Future<Set<String>> spinePhotos();
+
+  Future<Set<String>> coverPhotos();
 }

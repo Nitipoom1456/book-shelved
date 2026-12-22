@@ -5,6 +5,7 @@ import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/add_book/add_book_cubit.dart';
+import 'package:book_shelved/features/add_book/widgets/cover_picker.dart';
 import 'package:book_shelved/features/add_book/widgets/purchase_fields.dart';
 import 'package:book_shelved/features/add_book/widgets/save_button.dart';
 import 'package:book_shelved/features/add_book/widgets/size_and_spine.dart';
@@ -27,6 +28,7 @@ class ConfirmStep extends StatelessWidget {
     final draft = context.select<AddBookCubit, BookDraft>(
       (cubit) => cubit.state.draft,
     );
+    final coverUrl = draft.coverUrl ?? draft.borrowedCoverUrl;
     final pages = draft.pageCount;
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -36,11 +38,14 @@ class ConfirmStep extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: spacing.lg,
           children: [
-            CoverThumbnail(
-              seed: draft.googleBooksId ?? draft.title,
-              coverUrl: draft.coverUrl ?? draft.borrowedCoverUrl,
-              width: AppSizes.coverMedium,
-            ),
+            if (coverUrl == null)
+              const CoverPicker()
+            else
+              CoverThumbnail(
+                seed: draft.googleBooksId ?? draft.title,
+                coverUrl: coverUrl,
+                width: AppSizes.coverMedium,
+              ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,6 +92,7 @@ class ConfirmStep extends StatelessWidget {
             ),
           ],
         ),
+        const CoverAccessDenied(),
         SizedBox(height: spacing.xl),
         const AddBookPurchase(),
         SizedBox(height: spacing.xl),

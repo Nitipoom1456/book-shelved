@@ -527,6 +527,15 @@ void main() {
       expect(stored.spinePhoto, 'spine.png');
     });
 
+    test('cover photos of every book are listed', () async {
+      await repository.addBook(const NewBook(title: 'Dune'));
+      await repository.addBook(
+        const NewBook(title: 'Zine', coverPath: '/docs/covers/a.jpg'),
+      );
+
+      expect(await repository.coverPhotos(), {'/docs/covers/a.jpg'});
+    });
+
     test('can be set and cleared later', () async {
       final book = await repository.addBook(const NewBook(title: 'Dune'));
 

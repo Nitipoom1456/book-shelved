@@ -910,6 +910,24 @@ void main() {
       expect(savedBook().coverUrl, isNull);
     });
 
+    test('gives way to a photo, before and after it comes', () async {
+      when(() => covers.pick(any())).thenAnswer((_) async => '/covers/a.jpg');
+      final cubit = build();
+      await cubit.isbnScanned('9786160471515');
+      await cubit.pickCover(CoverPhotoSource.camera);
+      editions.complete([ebook]);
+      await pumpEventQueue();
+      expect(cubit.state.draft.coverPath, '/covers/a.jpg');
+      expect(cubit.state.draft.borrowedCoverUrl, isNull);
+
+      cubit.backToSearch();
+      await cubit.isbnScanned('9786160471515');
+      await pumpEventQueue();
+      expect(cubit.state.draft.borrowedCoverUrl, ebook.coverUrl);
+      await cubit.pickCover(CoverPhotoSource.camera);
+      expect(cubit.state.draft.borrowedCoverUrl, isNull);
+    });
+
     test('is dropped when it comes for another book', () async {
       final cubit = build();
       await cubit.isbnScanned('9786160471515');

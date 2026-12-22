@@ -18,6 +18,9 @@ abstract base class Bookstores {
     ...stores.where((store) => store.region != region),
   ];
 
+  bool readsThai(Locale appLocale) =>
+      appLocale.languageCode == 'th' || region == StoreRegion.thailand;
+
   static StoreRegion regionOf(List<Locale> locales) =>
       locales.any(
         (locale) => locale.countryCode == 'TH' || locale.languageCode == 'th',

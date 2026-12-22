@@ -195,6 +195,7 @@ class AddBookCubit extends Cubit<AddBookState> {
   Future<void> _borrowCover(CatalogBook book) async {
     final cover = await _catalog.borrowCover(book);
     if (cover == null || !_stillConfirming(book.googleBooksId)) return;
+    if (state.draft.coverPath != null) return;
     emit(
       state.copyWith(
         draft: state.draft.copyWith(borrowedCoverUrl: () => cover),
@@ -341,7 +342,14 @@ class AddBookCubit extends Cubit<AddBookState> {
     try {
       final path = await _covers.pick(source);
       if (path == null || isClosed) return;
-      emit(state.copyWith(draft: state.draft.copyWith(coverPath: () => path)));
+      emit(
+        state.copyWith(
+          draft: state.draft.copyWith(
+            coverPath: () => path,
+            borrowedCoverUrl: () => null,
+          ),
+        ),
+      );
     } on CoverPhotoAccessDenied catch (e) {
       if (!isClosed) emit(state.copyWith(coverAccessDenied: () => e.source));
     }
