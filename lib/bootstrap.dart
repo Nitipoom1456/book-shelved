@@ -27,6 +27,8 @@ import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/plugin_local_notifier.dart';
 import 'package:book_shelved/core/sound/audio_gong.dart';
 import 'package:book_shelved/core/sound/gong.dart';
+import 'package:book_shelved/core/stores/bookstores.dart';
+import 'package:book_shelved/core/stores/launcher_bookstores.dart';
 import 'package:book_shelved/core/themes/prefs_theme_store.dart';
 import 'package:book_shelved/core/themes/theme_store.dart';
 import 'package:book_shelved/features/monthly_summary/monthly_reminders.dart';
@@ -56,6 +58,7 @@ Future<void> bootstrap({
   final gong = await AudioGong.load();
   final themes = await PrefsThemeStore.load();
   final tilt = await SensorTilt.load();
+  final stores = await LauncherBookstores.load();
   late final NotificationScheduler notifications;
   notifications = NotificationScheduler(
     notifier: PluginLocalNotifier(),
@@ -95,6 +98,7 @@ Future<void> bootstrap({
         RepositoryProvider<Gong>.value(value: gong),
         RepositoryProvider<ThemeStore>.value(value: themes),
         RepositoryProvider<Tilt>.value(value: tilt),
+        RepositoryProvider<Bookstores>.value(value: stores),
         RepositoryProvider<Notifications>.value(value: notifications),
       ],
     ),

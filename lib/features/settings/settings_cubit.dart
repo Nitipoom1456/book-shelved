@@ -4,6 +4,8 @@ import 'package:book_shelved/core/motion/tilt.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
 import 'package:book_shelved/core/sound/gong.dart';
+import 'package:book_shelved/core/stores/book_store.dart';
+import 'package:book_shelved/core/stores/bookstores.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -12,33 +14,38 @@ class SettingsState extends Equatable {
     required this.soundOn,
     this.notifications = const NotificationSettings(),
     this.tiltOn = true,
+    this.storeRegion = StoreRegion.global,
   });
 
   final bool soundOn;
   final NotificationSettings notifications;
   final bool tiltOn;
+  final StoreRegion storeRegion;
 
   SettingsState copyWith({
     bool? soundOn,
     NotificationSettings? notifications,
     bool? tiltOn,
+    StoreRegion? storeRegion,
   }) => SettingsState(
     soundOn: soundOn ?? this.soundOn,
     notifications: notifications ?? this.notifications,
     tiltOn: tiltOn ?? this.tiltOn,
+    storeRegion: storeRegion ?? this.storeRegion,
   );
 
   @override
-  List<Object?> get props => [soundOn, notifications, tiltOn];
+  List<Object?> get props => [soundOn, notifications, tiltOn, storeRegion];
 }
 
 class SettingsCubit extends Cubit<SettingsState> {
-  new(this._gong, this._notifications, this._tilt)
+  new(this._gong, this._notifications, this._tilt, this._stores)
     : super(
         SettingsState(
           soundOn: _gong.soundOn,
           notifications: _notifications.settings,
           tiltOn: _tilt.tiltOn,
+          storeRegion: _stores.region,
         ),
       ) {
     _subscriptions = [
@@ -54,12 +61,17 @@ class SettingsCubit extends Cubit<SettingsState> {
           .watchTiltOn()
           .skip(1)
           .listen((on) => emit(state.copyWith(tiltOn: on))),
+      _stores
+          .watchRegion()
+          .skip(1)
+          .listen((region) => emit(state.copyWith(storeRegion: region))),
     ];
   }
 
   final Gong _gong;
   final Notifications _notifications;
   final Tilt _tilt;
+  final Bookstores _stores;
   late final List<StreamSubscription<Object?>> _subscriptions;
 
   Future<void> setSoundOn({required bool on}) => _gong.setSoundOn(on: on);
@@ -67,6 +79,8 @@ class SettingsCubit extends Cubit<SettingsState> {
   Future<void> hearGong() => _gong.play();
 
   Future<void> setTiltOn({required bool on}) => _tilt.setTiltOn(on: on);
+
+  Future<void> setStoreRegion(StoreRegion region) => _stores.setRegion(region);
 
   Future<void> setReminder(ReminderKind kind, {required bool on}) =>
       _notifications.setEnabled(kind, on: on);

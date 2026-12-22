@@ -215,5 +215,14 @@
   "monthlyFinishedLabel": "อ่านจบ",
   "monthlyHeight": "ความสูงกอง",
   "monthlyHeightRange": "{from} ซม. → {to} ซม.",
-  "monthlyLoadFailed": "โหลดสรุปเดือนนี้ไม่สำเร็จ"
+  "monthlyLoadFailed": "โหลดสรุปเดือนนี้ไม่สำเร็จ",
+  "buyOnlineTitle": "ซื้อออนไลน์",
+  "buyOnlineHint": "เปิดหน้าค้นหาหนังสือเล่มนี้ในร้าน",
+  "buyOnlineAgain": "ซื้ออีกเล่ม / ซื้อเป็นของขวัญ",
+  "buyOnlineOpenFailed": "เปิด {store} ไม่ได้",
+  "buyOnlineOpenStore": "เปิด {store}",
+  "storeRegionThailand": "ไทย",
+  "storeRegionGlobal": "ต่างประเทศ",
+  "settingsStoreRegion": "ภูมิภาคร้านหนังสือ",
+  "settingsStoreRegionHint": "ร้านหนังสือในภูมิภาคนี้จะขึ้นก่อน"
 }

@@ -4,6 +4,7 @@ import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
+import 'package:book_shelved/core/stores/book_store.dart';
 import 'package:book_shelved/core/themes/theme_cubit.dart';
 import 'package:book_shelved/features/settings/settings_page.dart';
 import 'package:book_shelved/features/settings/widgets/theme_picker.dart';
@@ -112,6 +113,22 @@ void main() {
     expect(tile.onChanged, isNull);
     expect(find.text('Off while Reduce motion is on.'), findsOneWidget);
     expect(deps.tilt.tiltOn, isTrue);
+  });
+
+  testWidgets('the store region picks which stores come first', (tester) async {
+    await pumpSettings(tester);
+    final row = find.widgetWithText(ListTile, 'Store region');
+    await tester.scrollUntilVisible(row, 200);
+    await tester.pumpAndSettle();
+    expect(find.text('Global'), findsOneWidget);
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thailand').last);
+    await tester.pumpAndSettle();
+
+    expect(deps.stores.region, StoreRegion.thailand);
+    expect(find.text('Thailand'), findsOneWidget);
   });
 
   testWidgets('plays the gong on request', (tester) async {

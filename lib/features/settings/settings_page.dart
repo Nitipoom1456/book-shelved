@@ -1,4 +1,5 @@
 import 'package:book_shelved/core/design_system/glass/glass_surface.dart';
+import 'package:book_shelved/core/design_system/platform/platform_pickers.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
@@ -7,6 +8,8 @@ import 'package:book_shelved/core/entitlement/dev_entitlement_switch.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
+import 'package:book_shelved/core/stores/book_store.dart';
+import 'package:book_shelved/features/buy_online/store_region_label.dart';
 import 'package:book_shelved/features/settings/settings_cubit.dart';
 import 'package:book_shelved/features/settings/widgets/theme_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -19,8 +22,12 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) =>
-          SettingsCubit(context.read(), context.read(), context.read()),
+      create: (context) => SettingsCubit(
+        context.read(),
+        context.read(),
+        context.read(),
+        context.read(),
+      ),
       child: const _SettingsView(),
     );
   }
@@ -49,6 +56,10 @@ class _SettingsView extends StatelessWidget {
           _Heading(l10n.settingsMotion),
           SizedBox(height: spacing.sm),
           const _Motion(),
+          SizedBox(height: spacing.xl),
+          _Heading(l10n.buyOnlineTitle),
+          SizedBox(height: spacing.sm),
+          const _StoreRegion(),
           SizedBox(height: spacing.xl),
           _Heading(l10n.settingsTheme),
           SizedBox(height: spacing.sm),
@@ -239,6 +250,52 @@ class _Motion extends StatelessWidget {
           subtitle: Text(
             reduced ? l10n.settingsTiltTurnReduced : l10n.settingsTiltTurnHint,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StoreRegion extends StatelessWidget {
+  const new();
+
+  Future<void> _choose(BuildContext context) async {
+    final l10n = context.l10n;
+    final cubit = context.read<SettingsCubit>();
+    final region = await showAppActionSheet(
+      context,
+      title: l10n.settingsStoreRegion,
+      actions: [
+        for (final region in StoreRegion.values)
+          AppSheetAction(label: region.label(l10n), value: region),
+      ],
+    );
+    if (region != null) await cubit.setStoreRegion(region);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final region = context.select<SettingsCubit, StoreRegion>(
+      (c) => c.state.storeRegion,
+    );
+    return GlassSurface(
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          title: Text(l10n.settingsStoreRegion),
+          subtitle: Text(l10n.settingsStoreRegionHint),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(region.label(l10n)),
+              Icon(
+                Icons.chevron_right,
+                color: AppColors.of(context).textTertiary,
+              ),
+            ],
+          ),
+          onTap: () => _choose(context),
         ),
       ),
     );
