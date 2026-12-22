@@ -200,6 +200,25 @@ void main() {
       expect(angle, lessThanOrEqualTo(PileTurn.maxRadians));
     });
 
+    testWidgets('keeps turning while samples come faster than frames', (
+      tester,
+    ) async {
+      await pumpPilePage(tester, deps, pile: pileBooks(8));
+      var at = Duration.zero;
+      final seen = <double>[];
+      for (var frame = 0; frame < 20; frame++) {
+        for (var i = 0; i < 4; i++) {
+          deps.tilt.send((rate: 2, at: at));
+          at += const Duration(milliseconds: 4);
+        }
+        await tester.pump(const Duration(milliseconds: 16));
+        seen.add(turnAt(tester, bottomRow));
+      }
+
+      expect(seen[10], greaterThan(0.05));
+      expect(seen.last, greaterThan(seen[10]));
+    });
+
     testWidgets('reads no sensor under reduce motion', (tester) async {
       await pumpPilePage(
         tester,

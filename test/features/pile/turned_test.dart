@@ -72,4 +72,42 @@ void main() {
       });
     });
   }
+
+  test('shows the end face only once it turns toward you', () {
+    for (var degrees = -35; degrees <= 35; degrees++) {
+      if (degrees == 0) continue;
+      final angle = degrees * math.pi / 180;
+      final right = angle > 0;
+      final hinge = facePoint(angle, Offset(right ? 0 : depth, height / 2)).dx;
+      final far = facePoint(angle, Offset(right ? depth : 0, height / 2)).dx;
+      final outward = right ? far > hinge : far < hinge;
+      expect(Turned.showsEnd(angle, end.size), outward, reason: '$degrees°');
+    }
+    expect(Turned.showsEnd(3 * math.pi / 180, end.size), isFalse);
+    expect(Turned.showsEnd(20 * math.pi / 180, end.size), isTrue);
+  });
+
+  testWidgets('draws no end face while it faces away', (tester) async {
+    Future<void> pumpTurned(double degrees) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox.fromSize(
+            size: end.size,
+            child: Turned(
+              angle: degrees * math.pi / 180,
+              end: end,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await pumpTurned(3);
+    expect(find.byType(IgnorePointer), findsNothing);
+
+    await pumpTurned(20);
+    expect(find.byType(IgnorePointer), findsOneWidget);
+  });
 }

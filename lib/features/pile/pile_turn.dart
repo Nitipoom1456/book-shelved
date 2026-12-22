@@ -29,7 +29,7 @@ class PileTurn extends LaggedSpring {
 
   void tilt(double target) {
     _rest = LaggedSpring.clampUnit(target);
-    if (!held) springTo(_rest, AppMotion.springSnappy, velocity);
+    if (!held) chase(_rest, AppMotion.springSnappy);
   }
 
   void grab() {

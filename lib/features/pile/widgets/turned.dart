@@ -30,6 +30,9 @@ class Turned extends StatelessWidget {
     ..setEntry(3, 2, AppMotion.pileTurnPerspective)
     ..rotateY(angle);
 
+  static bool showsEnd(double angle, Size size) =>
+      math.sin(angle.abs()) > AppMotion.pileTurnPerspective * size.width / 2;
+
   static Matrix4 endFace(double angle, SpineEnd end) {
     final Size(:width, :height) = end.size;
     final depth = end.depth;
@@ -58,7 +61,7 @@ class Turned extends StatelessWidget {
           transform: turn(angle),
           child: child,
         ),
-        if (angle != 0)
+        if (showsEnd(angle, end.size))
           Positioned(
             left: angle > 0 ? end.size.width : -depth,
             top: 0,
