@@ -993,5 +993,106 @@
     "placeholders": {
       "month": {"type": "String", "example": "12"}
     }
+  },
+  "monthlyTitle": "Your pile in {month}",
+  "@monthlyTitle": {
+    "description": "Monthly summary notification and sheet title. month is monthlyMonth.",
+    "placeholders": {
+      "month": {"type": "String", "example": "November"}
+    }
+  },
+  "monthlyMonth": "{month, select, 1{January} 2{February} 3{March} 4{April} 5{May} 6{June} 7{July} 8{August} 9{September} 10{October} 11{November} other{December}}",
+  "@monthlyMonth": {
+    "description": "Full month name, by number, inside monthlyTitle.",
+    "placeholders": {
+      "month": {"type": "String", "example": "11"}
+    }
+  },
+  "monthlyBody": "{facts}. {tag}",
+  "@monthlyBody": {
+    "description": "Monthly summary notification body: the month's facts, then a kind line.",
+    "placeholders": {
+      "facts": {"type": "String", "example": "2 books finished, 3 cm shorter"},
+      "tag": {"type": "String", "example": "The pile noticed."}
+    }
+  },
+  "monthlyFactSeparator": ", ",
+  "@monthlyFactSeparator": {
+    "description": "Joins the facts in monthlyBody, spaces included."
+  },
+  "monthlyFinished": "{count, plural, =1{1 book finished} other{{count} books finished}}",
+  "@monthlyFinished": {
+    "description": "Fact in a month the pile got shorter.",
+    "placeholders": {
+      "count": {"type": "int", "example": "2"}
+    }
+  },
+  "monthlyShorter": "{centimeters} cm shorter",
+  "@monthlyShorter": {
+    "description": "How much shorter the pile got this month, also under the sheet's bar.",
+    "placeholders": {
+      "centimeters": {"type": "int", "example": "3"}
+    }
+  },
+  "monthlyTaller": "{centimeters} cm taller",
+  "@monthlyTaller": {
+    "description": "Under the sheet's bar: how much taller the pile got this month.",
+    "placeholders": {
+      "centimeters": {"type": "int", "example": "4"}
+    }
+  },
+  "monthlySameHeight": "Same height as the month began",
+  "@monthlySameHeight": {
+    "description": "Under the sheet's bar when the pile height did not change."
+  },
+  "monthlyJoined": "{count, plural, =1{1 new book joined} other{{count} new books joined}}",
+  "@monthlyJoined": {
+    "description": "Fact in a month the pile grew.",
+    "placeholders": {
+      "count": {"type": "int", "example": "4"}
+    }
+  },
+  "monthlyAlsoFinished": "{count} finished",
+  "@monthlyAlsoFinished": {
+    "description": "Second fact in a month the pile grew.",
+    "placeholders": {
+      "count": {"type": "int", "example": "1"}
+    }
+  },
+  "monthlyShrankTag": "The pile noticed.",
+  "@monthlyShrankTag": {
+    "description": "Kind line after the facts in a month the pile got shorter."
+  },
+  "monthlyGrewTag": "Good taste, busy month.",
+  "@monthlyGrewTag": {
+    "description": "Kind line after the facts in a month the pile grew."
+  },
+  "monthlyQuiet": "A quiet month. The pile rested too.",
+  "@monthlyQuiet": {
+    "description": "Summary sheet line for a month with nothing added or finished."
+  },
+  "monthlyAdded": "Added",
+  "@monthlyAdded": {
+    "description": "Summary sheet label under the number of books added that month."
+  },
+  "monthlyFinishedLabel": "Finished",
+  "@monthlyFinishedLabel": {
+    "description": "Summary sheet label under the number of books finished that month."
+  },
+  "monthlyHeight": "Pile height",
+  "@monthlyHeight": {
+    "description": "Summary sheet label above the bar of the pile's height."
+  },
+  "monthlyHeightRange": "{from} cm → {to} cm",
+  "@monthlyHeightRange": {
+    "description": "The pile height in whole centimetres at the start and the end of the month.",
+    "placeholders": {
+      "from": {"type": "int", "format": "decimalPattern", "example": "42"},
+      "to": {"type": "int", "format": "decimalPattern", "example": "39"}
+    }
+  },
+  "monthlyLoadFailed": "Couldn't load this month.",
+  "@monthlyLoadFailed": {
+    "description": "Summary sheet when the month's books could not be read."
   }
 }

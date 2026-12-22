@@ -217,6 +217,7 @@ class AppDependencies {
     registerFallbackValue(const NewBook(title: 'fallback'));
     registerFallbackValue(storedBook(const NewBook(title: 'fallback')));
     registerFallbackValue(CoverPhotoSource.camera);
+    registerFallbackValue(<BookStatus>{});
     when(piles.watchPiles).thenAnswer((_) => Stream.value([mainPile]));
     when(piles.watchStackCounts).thenAnswer((_) => Stream.value({}));
     when(() => piles.watchScatter(any())).thenAnswer((_) => Stream.value([]));
@@ -225,6 +226,7 @@ class AppDependencies {
     when(() => books.watchBook(any())).thenAnswer((_) => Stream.value(null));
     when(books.watchLibrary).thenAnswer((_) => const Stream.empty());
     when(books.watchCoverUrls).thenAnswer((_) => const Stream.empty());
+    when(() => books.booksWithStatus(any())).thenAnswer((_) async => []);
     when(() => catalog.search(any())).thenAnswer((_) async => []);
     when(() => catalog.lookupIsbn(any())).thenAnswer((_) async => []);
     when(() => books.addBook(any())).thenAnswer(

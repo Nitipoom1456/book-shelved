@@ -29,7 +29,7 @@ final class AnniversaryReminders implements ReminderSource {
   }) async {
     final hour = _deliveryHour();
     final byDay = <DateTime, List<_Milestone>>{};
-    for (final book in await _books.booksWithStatus(BookStatus.dong)) {
+    for (final book in await _books.booksWithStatus(const {BookStatus.dong})) {
       for (final milestone in _milestones(book, hour, until)) {
         if (!milestone.due.isAfter(from)) continue;
         (byDay[milestone.due] ??= []).add(milestone);
