@@ -24,7 +24,8 @@ class SpineDetector {
   static const _endZone = 0.45;
   static const _sideWindow = 0.12;
   static const _widerIsBetter = 0.15;
-  static const _offCentreIsWorse = 0.6;
+  static const _inside = 5;
+  static const _otherColour = 0.8;
   static const _apart = 3;
   static const _candidates = 14;
 
@@ -136,10 +137,8 @@ class SpineDetector {
         final score =
             math.min(left.score, right.score) +
             (left.score + right.score) / 2 +
-            (_widerIsBetter * gap -
-                    _offCentreIsWorse *
-                        ((left.at + right.at - width) / 2).abs()) /
-                width;
+            _widerIsBetter * gap / width -
+            _unlike(left, right);
         if (score > bestScore) {
           bestScore = score;
           best = (left, right);
@@ -148,6 +147,38 @@ class SpineDetector {
     }
     return best;
   }
+
+  double _unlike(_Side left, _Side right) {
+    final middle = _colourAlong(
+      (left.at + right.at) / 2,
+      (left.slope + right.slope) / 2,
+    );
+    double from(List<int> colour) => [
+      for (final (channel, value) in colour.indexed)
+        (value - middle[channel]).abs() / _strongEdge,
+    ].reduce(math.max).clamp(0, 1);
+    return _otherColour *
+        math.max(
+          from(_colourAlong(left.at + _inside, left.slope)),
+          from(_colourAlong(right.at - _inside, right.slope)),
+        );
+  }
+
+  List<int> _colourAlong(double at, double slope) => [
+    for (var channel = 0; channel < 3; channel++)
+      _median([
+        for (var y = height ~/ 5; y < height * 4 ~/ 5; y += 2)
+          _rgba[(y * width +
+                      (at + slope * (y - height / 2)).round().clamp(
+                        0,
+                        width - 1,
+                      )) *
+                  4 +
+              channel],
+      ]),
+  ];
+
+  static int _median(List<int> values) => (values..sort())[values.length ~/ 2];
 
   double _edgeOn(_Side side, int y) {
     final x = _xAt(side, y.toDouble()).round();
