@@ -25,4 +25,5 @@ abstract final class AppSizes {
   static const selectedRing = 2.0;
   static const pileTabMaxWidth = 150.0;
   static const pileKindMark = 6.0;
+  static const monthlyBar = 12.0;
 }

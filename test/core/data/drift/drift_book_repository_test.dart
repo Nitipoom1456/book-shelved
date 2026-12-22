@@ -132,7 +132,7 @@ void main() {
     expect(await repository.countBooks(), 2);
   });
 
-  test('booksWithStatus returns only the books in that status', () async {
+  test('booksWithStatus returns only the books in those statuses', () async {
     final dong = await repository.addBook(const NewBook(title: 'Dong'));
     final read = await repository.addBook(const NewBook(title: 'Read'));
     await repository.changeStatus(read.id, BookStatus.reading);
@@ -141,8 +141,16 @@ void main() {
     );
 
     expect(
-      (await repository.booksWithStatus(BookStatus.dong)).map((b) => b.id),
+      (await repository.booksWithStatus(const {BookStatus.dong}))
+          .map((b) => b.id),
       [dong.id],
+    );
+    expect(
+      (await repository.booksWithStatus(const {
+        BookStatus.dong,
+        BookStatus.reading,
+      })).map((b) => b.id),
+      unorderedEquals([dong.id, read.id]),
     );
   });
 

@@ -256,9 +256,9 @@ class DriftBookRepository implements BookRepository {
   }
 
   @override
-  Future<List<Book>> booksWithStatus(BookStatus status) async {
+  Future<List<Book>> booksWithStatus(Set<BookStatus> statuses) async {
     final query = _database.select(_books)
-      ..where((b) => b.status.equalsValue(status));
+      ..where((b) => b.status.isInValues(statuses));
     return _toBooks(await query.get());
   }
 

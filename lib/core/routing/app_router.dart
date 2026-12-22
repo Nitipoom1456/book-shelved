@@ -4,6 +4,8 @@ import 'package:book_shelved/core/design_system/platform/over_page.dart';
 import 'package:book_shelved/core/routing/sheet_page.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
+import 'package:book_shelved/features/monthly_summary/monthly_reminders.dart';
+import 'package:book_shelved/features/monthly_summary/monthly_summary_sheet.dart';
 import 'package:book_shelved/features/notifications/notification_gate.dart';
 import 'package:book_shelved/features/paywall/paywall_page.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
@@ -43,6 +45,16 @@ GoRouter createAppRouter() {
           GoRoute(
             path: 'settings',
             builder: (context, state) => const SettingsPage(),
+          ),
+          GoRoute(
+            path: 'month/:month',
+            pageBuilder: (context, state) => SheetPage<void>(
+              key: state.pageKey,
+              name: state.name,
+              child: MonthlySummarySheet(
+                month: MonthlyReminders.parse(state.pathParameters['month']!),
+              ),
+            ),
           ),
           GoRoute(
             path: 'add',
