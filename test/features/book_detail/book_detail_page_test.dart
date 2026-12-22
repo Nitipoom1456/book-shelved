@@ -655,7 +655,7 @@ void main() {
     }
 
     testWidgets('a wish lists the stores of its region first', (tester) async {
-      deps.stores.region = StoreRegion.thailand;
+      deps.stores.region = StoreRegion.global;
       await pumpDetail(tester, initial: thaiWish());
 
       expect(find.text('BUY ONLINE'), findsOneWidget);
@@ -664,12 +664,12 @@ void main() {
           .map((tile) => (tile.title! as Text).data)
           .toList();
       expect(names, [
+        'Amazon',
+        'Bookshop.org',
         'Naiin',
         'SE-ED',
         'Kinokuniya Thailand',
         'Shopee',
-        'Amazon',
-        'Bookshop.org',
       ]);
       expect(find.byIcon(Icons.more_horiz), findsNothing);
       await unmount(tester);

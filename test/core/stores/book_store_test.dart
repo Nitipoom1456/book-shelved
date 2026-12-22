@@ -23,6 +23,7 @@ const _store = BookStore(
   id: 'shop',
   name: 'Shop',
   region: StoreRegion.global,
+  logo: 'https://shop.example/logo.png',
   isbnUrl: 'https://shop.example/s?k={isbn}&i=books',
   textUrl: 'https://shop.example/s?k={title}%20{author}&i=books',
 );
@@ -107,6 +108,7 @@ void main() {
         'id': 'shop',
         'name': 'Shop',
         'region': 'global',
+        'logo': 'https://shop.example/logo.png',
         'isbnUrl': 'https://shop.example/s?k={isbn}&i=books',
         'textUrl': 'https://shop.example/s?k={title}%20{author}&i=books',
       }),

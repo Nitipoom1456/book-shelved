@@ -40,8 +40,8 @@ class BookStore extends Equatable {
     };
     final values = {
       'isbn': isbn,
-      'title': book.title.trim(),
-      'author': book.authors.firstOrNull?.trim() ?? '',
+      'title': book.title,
+      'author': book.authors.firstOrNull ?? '',
     };
     final link = template
         .replaceAllMapped(
