@@ -19,6 +19,6 @@ A book opens in an online bookstore (YEY-35). The stores are a config list in `l
 The emulator is en-US, so the region starts as Global (Amazon first).
 
 - **Own.** `$D tap '^Piranesi'`, `$D tap 'Show menu'`, `$D tap 'Buy again'`, `$D wait 'Amazon'`. Rows are labelled `<store> | <region>, Open <store>`.
-- **Region.** Back to the pile, `$D tap 'Settings'`, `$D swipe 540 1800 540 900 300`, `$D tap 'Store region'`, `$D tap '^Thailand$'`. Reopen the sheet: `Naiin` is now first.
+- **Region.** Back to the pile, `$D tap 'Settings'`, `$D swipe 540 1800 540 900 300`, `$D tap 'Store region'`, `$D tap '^Thailand$'`. Reopen the sheet: `Naiin` is now first. It stays first after `adb shell am force-stop com.filloft.gongbook` and a restart.
 - **Open.** `$D tap '^Naiin'`. Chrome comes up (`dumpsys activity activities | grep topResumedActivity`). The link is in `adb logcat -d | grep capturedLink` or the `START u0 {act=android.intent.action.VIEW dat=…}` line.
 - **Proof.** Nothing is stored in SQLite. The region is in DataStore: `adb exec-out run-as com.filloft.gongbook cat files/datastore/FlutterSharedPreferences.preferences_pb | strings | grep -A1 store_region`.
