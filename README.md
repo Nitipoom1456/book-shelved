@@ -37,6 +37,27 @@ flutter run --route=/dev/gallery
 
 Token values come from `docs/design-tokens.md` and `docs/motion-spec.md`, which mirror the [Gong Book Design System](https://claude.ai/artifact/QtWim6LT7nduyD2V4Xt8G1) in Claude Design. Fonts are Fraunces and Anuphan, both under the SIL Open Font License (`assets/fonts/`).
 
+## Accounts
+
+Sign-in is off until it is set up: without `API_BASE_URL` the app shows no trace of accounts. Each value goes in `config/dev.json`:
+
+| Value | From |
+| --- | --- |
+| `API_BASE_URL` | the [gong-book-api](https://github.com/Nitipoom1456/gong-book-api) server. Locally `http://10.0.2.2:8080` on the Android emulator, `http://localhost:8080` on the iOS simulator. A release build accepts only `https` |
+| `APPLE_SERVICE_ID` | the Services ID from the Apple developer account. Turns on Sign in with Apple on both systems |
+| `GOOGLE_SERVER_CLIENT_ID` | the **web** OAuth client ID from Google Cloud |
+| `GOOGLE_IOS_CLIENT_ID` | the iOS OAuth client ID. Google sign-in needs both |
+
+The server needs matching settings (its README › Set up sign-in). In Google Cloud, also create an Android client with the package name `com.filloft.gongbook` and the SHA-1 of the signing key. When that is wrong, Android reports it as "cancelled", so the sheet stays silent.
+
+iOS needs one more file:
+
+```sh
+cp ios/Flutter/Accounts.example.xcconfig ios/Flutter/Accounts.xcconfig
+```
+
+Put the reversed iOS client ID in it. **Without the right one, tapping Sign in with Google closes the app.** The file also turns on the Sign in with Apple capability, which needs a paid Apple Developer team: with a free personal team, device builds stop signing. That is why it is opt-in and git-ignored.
+
 ## Check
 
 ```sh

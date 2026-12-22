@@ -1,0 +1,2 @@
+CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.your-ios-client-id

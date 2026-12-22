@@ -9,6 +9,8 @@ import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
 import 'package:book_shelved/core/stores/book_store.dart';
+import 'package:book_shelved/features/account/account_cubit.dart';
+import 'package:book_shelved/features/account/account_section.dart';
 import 'package:book_shelved/features/buy_online/store_region_label.dart';
 import 'package:book_shelved/features/settings/settings_cubit.dart';
 import 'package:book_shelved/features/settings/widgets/theme_picker.dart';
@@ -22,15 +24,20 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => SettingsCubit(
-        context.read(),
-        context.read(),
-        context.read(),
-        context.read(),
-        context.read(),
-      ),
-      child: const _SettingsView(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) => SettingsCubit(
+            context.read(),
+            context.read(),
+            context.read(),
+            context.read(),
+            context.read(),
+          ),
+        ),
+        BlocProvider(create: (context) => AccountCubit(context.read())),
+      ],
+      child: const AccountMessages(child: _SettingsView()),
     );
   }
 }
@@ -41,6 +48,9 @@ class _SettingsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final signedIn = context.select<AccountCubit, bool>(
+      (c) => c.state.user != null,
+    );
     final spacing = AppSpacing.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
@@ -70,6 +80,12 @@ class _SettingsView extends StatelessWidget {
           _Heading(l10n.settingsTheme),
           SizedBox(height: spacing.sm),
           const ThemePicker(),
+          if (signedIn) ...[
+            SizedBox(height: spacing.xl),
+            _Heading(l10n.accountTitle),
+            SizedBox(height: spacing.sm),
+            const AccountSection(),
+          ],
           if (kDebugMode) ...[
             SizedBox(height: spacing.xl),
             const GlassSurface(

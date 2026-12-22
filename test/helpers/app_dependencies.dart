@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:book_shelved/core/auth/account.dart';
+import 'package:book_shelved/core/auth/auth_repository.dart';
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
@@ -308,6 +310,43 @@ final class FakeNotifications extends Notifications {
   }
 }
 
+final class FakeAuth implements AuthRepository {
+  @override
+  Set<SignInProvider> providers = {};
+
+  @override
+  Account? user;
+
+  Exception? error;
+  final signIns = <SignInProvider>[];
+  final _changes = StreamController<Account?>.broadcast();
+
+  void show(Account? account) {
+    user = account;
+    _changes.add(account);
+  }
+
+  @override
+  Stream<Account?> watchUser() => watchValue(() => user, _changes.stream);
+
+  @override
+  Future<bool> signIn(SignInProvider provider) async {
+    signIns.add(provider);
+    if (error case final error?) throw error;
+    show(Account(id: 'u1', provider: provider));
+    return true;
+  }
+
+  @override
+  Future<void> signOut() async => show(null);
+
+  @override
+  Future<void> deleteAccount() async {
+    if (error case final error?) throw error;
+    show(null);
+  }
+}
+
 class AppDependencies {
   new() {
     registerFallbackValue(const NewBook(title: 'fallback'));
@@ -355,6 +394,7 @@ class AppDependencies {
   final coverCache = FakeCoverCache();
   final spinePhotos = FakeSpinePhotoStore();
   final entitlements = LocalEntitlementService();
+  final auth = FakeAuth();
   final gong = FakeGong();
   final notifications = FakeNotifications();
   final themes = FakeThemeStore();
@@ -374,6 +414,7 @@ class AppDependencies {
     RepositoryProvider<SpineColorService>.value(value: spineColors),
     RepositoryProvider<SpinePhotoStore>.value(value: spinePhotos),
     RepositoryProvider<EntitlementService>.value(value: entitlements),
+    RepositoryProvider<AuthRepository>.value(value: auth),
     RepositoryProvider<Gong>.value(value: gong),
     RepositoryProvider<Notifications>.value(value: notifications),
     RepositoryProvider<ThemeStore>.value(value: themes),

@@ -125,7 +125,7 @@ Android before 8 uses the iOS image. `flutter_launcher_icons` 0.14 rewrites `ASS
 
 ### Spine colors
 
-Spine colors come from the book cover's dominant color, not from tokens. That is the one allowed exception. Books without a cover use a stable color picked by book id from the cover-less palette: `#3F4A6B`, `#7FB39A`, `#C0623E`, `#8E5A7A`, `#D6A93F`, `#4E6E58`.
+Spine colors come from the book cover's dominant color, not from tokens. The Apple and Google sign-in buttons are the other exception: they follow each company's brand rules. Books without a cover use a stable color picked by book id from the cover-less palette: `#3F4A6B`, `#7FB39A`, `#C0623E`, `#8E5A7A`, `#D6A93F`, `#4E6E58`.
 
 The parts of a spine that are not the cover do come from tokens:
 
@@ -296,6 +296,8 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/spine-thumb` | 28 × 96 | the spine preview in Add book |
 | `size/spine-detail-height` | 150 | the spine in the size card on Book detail |
 | `size/size-chip-height` | 44 | the pocket, A5, B5 and large chips |
+| `size/sign-in-button-height`, `size/sign-in-button-max-height` | 48, 60 | the Apple and Google buttons on the sign-in sheet, always the same height as each other; they grow with the text size up to 60 |
+| `size/google-mark` | 20 | the Google "G" on its button |
 
 ## Radii
 

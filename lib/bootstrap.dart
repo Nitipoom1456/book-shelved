@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:book_shelved/app.dart';
+import 'package:book_shelved/core/auth/api_auth_repository.dart';
+import 'package:book_shelved/core/auth/auth_config.dart';
+import 'package:book_shelved/core/auth/auth_repository.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/google_books_catalog.dart';
@@ -100,6 +103,7 @@ Future<void> bootstrap({
     documents: () async => appDocuments,
   );
   await coverPhotos.clearUnused(await books.coverPhotos());
+  final auth = await ApiAuthRepository.load(AuthConfig.fromEnvironment());
   runApp(
     App(
       splash: splash,
@@ -122,6 +126,7 @@ Future<void> bootstrap({
         RepositoryProvider<EntitlementService>.value(
           value: LocalEntitlementService.fromEnvironment(),
         ),
+        RepositoryProvider<AuthRepository>.value(value: auth),
         RepositoryProvider<Gong>.value(value: gong),
         RepositoryProvider<ThemeStore>.value(value: themes),
         RepositoryProvider<Tilt>.value(value: tilt),
