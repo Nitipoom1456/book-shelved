@@ -1,3 +1,4 @@
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:equatable/equatable.dart';
 
 class CatalogBook extends Equatable {
@@ -12,6 +13,7 @@ class CatalogBook extends Equatable {
     this.description,
     this.publishedYear,
     this.language,
+    this.dimensions = BookDimensions.none,
   });
 
   factory fromJson(Map<String, Object?> json) => CatalogBook(
@@ -37,6 +39,7 @@ class CatalogBook extends Equatable {
   final String? description;
   final int? publishedYear;
   final String? language;
+  final BookDimensions dimensions;
 
   static List<String> _strings(Object? json) =>
       json is List<Object?> ? json.whereType<String>().toList() : const [];
@@ -65,6 +68,7 @@ class CatalogBook extends Equatable {
     description: description,
     publishedYear: publishedYear,
     language: language,
+    dimensions: dimensions,
   );
 
   @override
@@ -79,5 +83,6 @@ class CatalogBook extends Equatable {
     description,
     publishedYear,
     language,
+    dimensions,
   ];
 }

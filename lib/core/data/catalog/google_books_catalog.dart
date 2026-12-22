@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
 import 'package:http/http.dart' as http;
@@ -14,6 +15,7 @@ class GoogleBooksCatalog implements BookCatalog {
   final Duration timeout;
 
   static const _pageSize = 20;
+  static final _length = RegExp(r'^(\d+(?:\.\d+)?)\s*(mm|cm|in)$');
   static final _breaks = RegExp('<br ?/?>|</p>', caseSensitive: false);
   static final _tags = RegExp('<[^>]+>');
   static final _blankLines = RegExp(r'\s*\n\s*\n\s*');
@@ -129,7 +131,37 @@ class GoogleBooksCatalog implements BookCatalog {
       description: _plain(info['description']),
       publishedYear: _year(info['publishedDate']),
       language: info['language'] as String?,
+      dimensions: _dimensions(info['dimensions']),
     );
+  }
+
+  static BookDimensions _dimensions(Object? json) {
+    if (json is! Map<String, Object?>) return BookDimensions.none;
+    return BookDimensions(
+      heightMm: _millimeters(json['height'], min: 80, max: 450),
+      widthMm: _millimeters(json['width'], min: 50, max: 450),
+      thicknessMm: _millimeters(
+        json['thickness'],
+        min: 1,
+        max: BookSize.thickestMm,
+      ),
+    );
+  }
+
+  static double? _millimeters(
+    Object? length, {
+    required double min,
+    required double max,
+  }) {
+    final parts = length is String ? _length.firstMatch(length.trim()) : null;
+    if (parts == null) return null;
+    final unit = switch (parts[2]) {
+      'cm' => 10.0,
+      'in' => 25.4,
+      _ => 1.0,
+    };
+    final value = double.parse(parts[1]!) * unit;
+    return value >= min && value <= max ? value : null;
   }
 
   static List<String> _strings(Object? json) =>

@@ -638,6 +638,59 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
         requiredDuringInsert: false,
         defaultValue: const Constant(''),
       ).withConverter<List<String>>($BooksTable.$convertercategories);
+  static const VerificationMeta _heightMmMeta = const VerificationMeta(
+    'heightMm',
+  );
+  @override
+  late final GeneratedColumn<double> heightMm = GeneratedColumn<double>(
+    'height_mm',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _widthMmMeta = const VerificationMeta(
+    'widthMm',
+  );
+  @override
+  late final GeneratedColumn<double> widthMm = GeneratedColumn<double>(
+    'width_mm',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _thicknessMmMeta = const VerificationMeta(
+    'thicknessMm',
+  );
+  @override
+  late final GeneratedColumn<double> thicknessMm = GeneratedColumn<double>(
+    'thickness_mm',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SizeClass?, String> sizeClass =
+      GeneratedColumn<String>(
+        'size_class',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<SizeClass?>($BooksTable.$convertersizeClassn);
+  static const VerificationMeta _spinePhotoMeta = const VerificationMeta(
+    'spinePhoto',
+  );
+  @override
+  late final GeneratedColumn<String> spinePhoto = GeneratedColumn<String>(
+    'spine_photo',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -661,6 +714,11 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     sortOrder,
     pastReads,
     categories,
+    heightMm,
+    widthMm,
+    thicknessMm,
+    sizeClass,
+    spinePhoto,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -787,6 +845,33 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
+    if (data.containsKey('height_mm')) {
+      context.handle(
+        _heightMmMeta,
+        heightMm.isAcceptableOrUnknown(data['height_mm']!, _heightMmMeta),
+      );
+    }
+    if (data.containsKey('width_mm')) {
+      context.handle(
+        _widthMmMeta,
+        widthMm.isAcceptableOrUnknown(data['width_mm']!, _widthMmMeta),
+      );
+    }
+    if (data.containsKey('thickness_mm')) {
+      context.handle(
+        _thicknessMmMeta,
+        thicknessMm.isAcceptableOrUnknown(
+          data['thickness_mm']!,
+          _thicknessMmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('spine_photo')) {
+      context.handle(
+        _spinePhotoMeta,
+        spinePhoto.isAcceptableOrUnknown(data['spine_photo']!, _spinePhotoMeta),
+      );
+    }
     return context;
   }
 
@@ -888,6 +973,28 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
           data['${effectivePrefix}categories'],
         )!,
       ),
+      heightMm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}height_mm'],
+      ),
+      widthMm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}width_mm'],
+      ),
+      thicknessMm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}thickness_mm'],
+      ),
+      sizeClass: $BooksTable.$convertersizeClassn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}size_class'],
+        ),
+      ),
+      spinePhoto: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}spine_photo'],
+      ),
     );
   }
 
@@ -904,6 +1011,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
       const BookReadsConverter();
   static TypeConverter<List<String>, String> $convertercategories =
       const StringListConverter();
+  static JsonTypeConverter2<SizeClass, String, String> $convertersizeClass =
+      const EnumNameConverter<SizeClass>(SizeClass.values);
+  static JsonTypeConverter2<SizeClass?, String?, String?> $convertersizeClassn =
+      JsonTypeConverter2.asNullable($convertersizeClass);
 }
 
 class BookRow extends DataClass implements Insertable<BookRow> {
@@ -928,6 +1039,11 @@ class BookRow extends DataClass implements Insertable<BookRow> {
   final int? sortOrder;
   final List<BookRead> pastReads;
   final List<String> categories;
+  final double? heightMm;
+  final double? widthMm;
+  final double? thicknessMm;
+  final SizeClass? sizeClass;
+  final String? spinePhoto;
   const BookRow({
     required this.id,
     required this.title,
@@ -950,6 +1066,11 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     this.sortOrder,
     required this.pastReads,
     required this.categories,
+    this.heightMm,
+    this.widthMm,
+    this.thicknessMm,
+    this.sizeClass,
+    this.spinePhoto,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1017,6 +1138,23 @@ class BookRow extends DataClass implements Insertable<BookRow> {
         $BooksTable.$convertercategories.toSql(categories),
       );
     }
+    if (!nullToAbsent || heightMm != null) {
+      map['height_mm'] = Variable<double>(heightMm);
+    }
+    if (!nullToAbsent || widthMm != null) {
+      map['width_mm'] = Variable<double>(widthMm);
+    }
+    if (!nullToAbsent || thicknessMm != null) {
+      map['thickness_mm'] = Variable<double>(thicknessMm);
+    }
+    if (!nullToAbsent || sizeClass != null) {
+      map['size_class'] = Variable<String>(
+        $BooksTable.$convertersizeClassn.toSql(sizeClass),
+      );
+    }
+    if (!nullToAbsent || spinePhoto != null) {
+      map['spine_photo'] = Variable<String>(spinePhoto);
+    }
     return map;
   }
 
@@ -1067,6 +1205,21 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           : Value(sortOrder),
       pastReads: Value(pastReads),
       categories: Value(categories),
+      heightMm: heightMm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heightMm),
+      widthMm: widthMm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(widthMm),
+      thicknessMm: thicknessMm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thicknessMm),
+      sizeClass: sizeClass == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sizeClass),
+      spinePhoto: spinePhoto == null && nullToAbsent
+          ? const Value.absent()
+          : Value(spinePhoto),
     );
   }
 
@@ -1099,6 +1252,13 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       sortOrder: serializer.fromJson<int?>(json['sortOrder']),
       pastReads: serializer.fromJson<List<BookRead>>(json['pastReads']),
       categories: serializer.fromJson<List<String>>(json['categories']),
+      heightMm: serializer.fromJson<double?>(json['heightMm']),
+      widthMm: serializer.fromJson<double?>(json['widthMm']),
+      thicknessMm: serializer.fromJson<double?>(json['thicknessMm']),
+      sizeClass: $BooksTable.$convertersizeClassn.fromJson(
+        serializer.fromJson<String?>(json['sizeClass']),
+      ),
+      spinePhoto: serializer.fromJson<String?>(json['spinePhoto']),
     );
   }
   @override
@@ -1128,6 +1288,13 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       'sortOrder': serializer.toJson<int?>(sortOrder),
       'pastReads': serializer.toJson<List<BookRead>>(pastReads),
       'categories': serializer.toJson<List<String>>(categories),
+      'heightMm': serializer.toJson<double?>(heightMm),
+      'widthMm': serializer.toJson<double?>(widthMm),
+      'thicknessMm': serializer.toJson<double?>(thicknessMm),
+      'sizeClass': serializer.toJson<String?>(
+        $BooksTable.$convertersizeClassn.toJson(sizeClass),
+      ),
+      'spinePhoto': serializer.toJson<String?>(spinePhoto),
     };
   }
 
@@ -1153,6 +1320,11 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     Value<int?> sortOrder = const Value.absent(),
     List<BookRead>? pastReads,
     List<String>? categories,
+    Value<double?> heightMm = const Value.absent(),
+    Value<double?> widthMm = const Value.absent(),
+    Value<double?> thicknessMm = const Value.absent(),
+    Value<SizeClass?> sizeClass = const Value.absent(),
+    Value<String?> spinePhoto = const Value.absent(),
   }) => BookRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -1177,6 +1349,11 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     sortOrder: sortOrder.present ? sortOrder.value : this.sortOrder,
     pastReads: pastReads ?? this.pastReads,
     categories: categories ?? this.categories,
+    heightMm: heightMm.present ? heightMm.value : this.heightMm,
+    widthMm: widthMm.present ? widthMm.value : this.widthMm,
+    thicknessMm: thicknessMm.present ? thicknessMm.value : this.thicknessMm,
+    sizeClass: sizeClass.present ? sizeClass.value : this.sizeClass,
+    spinePhoto: spinePhoto.present ? spinePhoto.value : this.spinePhoto,
   );
   BookRow copyWithCompanion(BooksCompanion data) {
     return BookRow(
@@ -1211,6 +1388,15 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       categories: data.categories.present
           ? data.categories.value
           : this.categories,
+      heightMm: data.heightMm.present ? data.heightMm.value : this.heightMm,
+      widthMm: data.widthMm.present ? data.widthMm.value : this.widthMm,
+      thicknessMm: data.thicknessMm.present
+          ? data.thicknessMm.value
+          : this.thicknessMm,
+      sizeClass: data.sizeClass.present ? data.sizeClass.value : this.sizeClass,
+      spinePhoto: data.spinePhoto.present
+          ? data.spinePhoto.value
+          : this.spinePhoto,
     );
   }
 
@@ -1237,7 +1423,12 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ..write('spineColor: $spineColor, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('pastReads: $pastReads, ')
-          ..write('categories: $categories')
+          ..write('categories: $categories, ')
+          ..write('heightMm: $heightMm, ')
+          ..write('widthMm: $widthMm, ')
+          ..write('thicknessMm: $thicknessMm, ')
+          ..write('sizeClass: $sizeClass, ')
+          ..write('spinePhoto: $spinePhoto')
           ..write(')'))
         .toString();
   }
@@ -1265,6 +1456,11 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     sortOrder,
     pastReads,
     categories,
+    heightMm,
+    widthMm,
+    thicknessMm,
+    sizeClass,
+    spinePhoto,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1290,7 +1486,12 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           other.spineColor == this.spineColor &&
           other.sortOrder == this.sortOrder &&
           other.pastReads == this.pastReads &&
-          other.categories == this.categories);
+          other.categories == this.categories &&
+          other.heightMm == this.heightMm &&
+          other.widthMm == this.widthMm &&
+          other.thicknessMm == this.thicknessMm &&
+          other.sizeClass == this.sizeClass &&
+          other.spinePhoto == this.spinePhoto);
 }
 
 class BooksCompanion extends UpdateCompanion<BookRow> {
@@ -1315,6 +1516,11 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
   final Value<int?> sortOrder;
   final Value<List<BookRead>> pastReads;
   final Value<List<String>> categories;
+  final Value<double?> heightMm;
+  final Value<double?> widthMm;
+  final Value<double?> thicknessMm;
+  final Value<SizeClass?> sizeClass;
+  final Value<String?> spinePhoto;
   final Value<int> rowid;
   const BooksCompanion({
     this.id = const Value.absent(),
@@ -1338,6 +1544,11 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.sortOrder = const Value.absent(),
     this.pastReads = const Value.absent(),
     this.categories = const Value.absent(),
+    this.heightMm = const Value.absent(),
+    this.widthMm = const Value.absent(),
+    this.thicknessMm = const Value.absent(),
+    this.sizeClass = const Value.absent(),
+    this.spinePhoto = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BooksCompanion.insert({
@@ -1362,6 +1573,11 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.sortOrder = const Value.absent(),
     this.pastReads = const Value.absent(),
     this.categories = const Value.absent(),
+    this.heightMm = const Value.absent(),
+    this.widthMm = const Value.absent(),
+    this.thicknessMm = const Value.absent(),
+    this.sizeClass = const Value.absent(),
+    this.spinePhoto = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -1391,6 +1607,11 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Expression<int>? sortOrder,
     Expression<String>? pastReads,
     Expression<String>? categories,
+    Expression<double>? heightMm,
+    Expression<double>? widthMm,
+    Expression<double>? thicknessMm,
+    Expression<String>? sizeClass,
+    Expression<String>? spinePhoto,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1415,6 +1636,11 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (pastReads != null) 'past_reads': pastReads,
       if (categories != null) 'categories': categories,
+      if (heightMm != null) 'height_mm': heightMm,
+      if (widthMm != null) 'width_mm': widthMm,
+      if (thicknessMm != null) 'thickness_mm': thicknessMm,
+      if (sizeClass != null) 'size_class': sizeClass,
+      if (spinePhoto != null) 'spine_photo': spinePhoto,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1441,6 +1667,11 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Value<int?>? sortOrder,
     Value<List<BookRead>>? pastReads,
     Value<List<String>>? categories,
+    Value<double?>? heightMm,
+    Value<double?>? widthMm,
+    Value<double?>? thicknessMm,
+    Value<SizeClass?>? sizeClass,
+    Value<String?>? spinePhoto,
     Value<int>? rowid,
   }) {
     return BooksCompanion(
@@ -1465,6 +1696,11 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       sortOrder: sortOrder ?? this.sortOrder,
       pastReads: pastReads ?? this.pastReads,
       categories: categories ?? this.categories,
+      heightMm: heightMm ?? this.heightMm,
+      widthMm: widthMm ?? this.widthMm,
+      thicknessMm: thicknessMm ?? this.thicknessMm,
+      sizeClass: sizeClass ?? this.sizeClass,
+      spinePhoto: spinePhoto ?? this.spinePhoto,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1543,6 +1779,23 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
         $BooksTable.$convertercategories.toSql(categories.value),
       );
     }
+    if (heightMm.present) {
+      map['height_mm'] = Variable<double>(heightMm.value);
+    }
+    if (widthMm.present) {
+      map['width_mm'] = Variable<double>(widthMm.value);
+    }
+    if (thicknessMm.present) {
+      map['thickness_mm'] = Variable<double>(thicknessMm.value);
+    }
+    if (sizeClass.present) {
+      map['size_class'] = Variable<String>(
+        $BooksTable.$convertersizeClassn.toSql(sizeClass.value),
+      );
+    }
+    if (spinePhoto.present) {
+      map['spine_photo'] = Variable<String>(spinePhoto.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1573,6 +1826,11 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
           ..write('sortOrder: $sortOrder, ')
           ..write('pastReads: $pastReads, ')
           ..write('categories: $categories, ')
+          ..write('heightMm: $heightMm, ')
+          ..write('widthMm: $widthMm, ')
+          ..write('thicknessMm: $thicknessMm, ')
+          ..write('sizeClass: $sizeClass, ')
+          ..write('spinePhoto: $spinePhoto, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3076,6 +3334,11 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<int?> sortOrder,
   Value<List<BookRead>> pastReads,
   Value<List<String>> categories,
+  Value<double?> heightMm,
+  Value<double?> widthMm,
+  Value<double?> thicknessMm,
+  Value<SizeClass?> sizeClass,
+  Value<String?> spinePhoto,
   Value<int> rowid,
 });
 typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
@@ -3100,6 +3363,11 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<int?> sortOrder,
   Value<List<BookRead>> pastReads,
   Value<List<String>> categories,
+  Value<double?> heightMm,
+  Value<double?> widthMm,
+  Value<double?> thicknessMm,
+  Value<SizeClass?> sizeClass,
+  Value<String?> spinePhoto,
   Value<int> rowid,
 });
 
@@ -3253,6 +3521,32 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
   get categories => $composableBuilder(
     column: $table.categories,
     builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<double> get heightMm => $composableBuilder(
+    column: $table.heightMm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get widthMm => $composableBuilder(
+    column: $table.widthMm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get thicknessMm => $composableBuilder(
+    column: $table.thicknessMm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SizeClass?, SizeClass, String> get sizeClass =>
+      $composableBuilder(
+        column: $table.sizeClass,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get spinePhoto => $composableBuilder(
+    column: $table.spinePhoto,
+    builder: (column) => ColumnFilters(column),
   );
 
   $$PilesTableFilterComposer get pileId {
@@ -3413,6 +3707,31 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get heightMm => $composableBuilder(
+    column: $table.heightMm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get widthMm => $composableBuilder(
+    column: $table.widthMm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get thicknessMm => $composableBuilder(
+    column: $table.thicknessMm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sizeClass => $composableBuilder(
+    column: $table.sizeClass,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get spinePhoto => $composableBuilder(
+    column: $table.spinePhoto,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PilesTableOrderingComposer get pileId {
     final $$PilesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3517,6 +3836,25 @@ class $$BooksTableAnnotationComposer
         builder: (column) => column,
       );
 
+  GeneratedColumn<double> get heightMm =>
+      $composableBuilder(column: $table.heightMm, builder: (column) => column);
+
+  GeneratedColumn<double> get widthMm =>
+      $composableBuilder(column: $table.widthMm, builder: (column) => column);
+
+  GeneratedColumn<double> get thicknessMm => $composableBuilder(
+    column: $table.thicknessMm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<SizeClass?, String> get sizeClass =>
+      $composableBuilder(column: $table.sizeClass, builder: (column) => column);
+
+  GeneratedColumn<String> get spinePhoto => $composableBuilder(
+    column: $table.spinePhoto,
+    builder: (column) => column,
+  );
+
   $$PilesTableAnnotationComposer get pileId {
     final $$PilesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -3615,6 +3953,11 @@ class $$BooksTableTableManager
                 Value<int?> sortOrder = const Value.absent(),
                 Value<List<BookRead>> pastReads = const Value.absent(),
                 Value<List<String>> categories = const Value.absent(),
+                Value<double?> heightMm = const Value.absent(),
+                Value<double?> widthMm = const Value.absent(),
+                Value<double?> thicknessMm = const Value.absent(),
+                Value<SizeClass?> sizeClass = const Value.absent(),
+                Value<String?> spinePhoto = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion(
                 id: id,
@@ -3638,6 +3981,11 @@ class $$BooksTableTableManager
                 sortOrder: sortOrder,
                 pastReads: pastReads,
                 categories: categories,
+                heightMm: heightMm,
+                widthMm: widthMm,
+                thicknessMm: thicknessMm,
+                sizeClass: sizeClass,
+                spinePhoto: spinePhoto,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3663,6 +4011,11 @@ class $$BooksTableTableManager
                 Value<int?> sortOrder = const Value.absent(),
                 Value<List<BookRead>> pastReads = const Value.absent(),
                 Value<List<String>> categories = const Value.absent(),
+                Value<double?> heightMm = const Value.absent(),
+                Value<double?> widthMm = const Value.absent(),
+                Value<double?> thicknessMm = const Value.absent(),
+                Value<SizeClass?> sizeClass = const Value.absent(),
+                Value<String?> spinePhoto = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion.insert(
                 id: id,
@@ -3686,6 +4039,11 @@ class $$BooksTableTableManager
                 sortOrder: sortOrder,
                 pastReads: pastReads,
                 categories: categories,
+                heightMm: heightMm,
+                widthMm: widthMm,
+                thicknessMm: thicknessMm,
+                sizeClass: sizeClass,
+                spinePhoto: spinePhoto,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

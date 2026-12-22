@@ -1,4 +1,5 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 
 abstract interface class BookRepository {
   Stream<List<Book>> watchPile(String pileId);
@@ -49,4 +50,12 @@ abstract interface class BookRepository {
   Future<List<Book>> booksWithStatus(Set<BookStatus> statuses);
 
   Future<Book> setSpineColor(String bookId, int argb);
+
+  Future<Book> setDimensions(String bookId, BookDimensions dimensions);
+
+  Future<Book> setSizeClass(String bookId, SizeClass? sizeClass);
+
+  Future<Book> setSpinePhoto(String bookId, String? photo);
+
+  Future<Set<String>> spinePhotos();
 }

@@ -1,5 +1,6 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_repository.dart';
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/data_exceptions.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/pile_queries.dart';
@@ -136,6 +137,11 @@ class DriftBookRepository implements BookRepository {
               purchasedAt: Value(bought ? book.purchasedAt?.toUtc() : null),
               spineColor: Value(book.spineColor),
               categories: Value(book.categories),
+              heightMm: Value(book.dimensions.heightMm),
+              widthMm: Value(book.dimensions.widthMm),
+              thicknessMm: Value(book.dimensions.thicknessMm),
+              sizeClass: Value(book.sizeClass),
+              spinePhoto: Value(book.spinePhoto),
               sortOrder: Value(await _placementIn(pile)),
             ),
           );
@@ -380,6 +386,35 @@ class DriftBookRepository implements BookRepository {
   Future<Book> setSpineColor(String bookId, int argb) =>
       _update(bookId, BooksCompanion(spineColor: Value(argb)));
 
+  @override
+  Future<Book> setDimensions(String bookId, BookDimensions dimensions) =>
+      _update(
+        bookId,
+        BooksCompanion(
+          heightMm: Value(dimensions.heightMm),
+          widthMm: Value(dimensions.widthMm),
+          thicknessMm: Value(dimensions.thicknessMm),
+        ),
+      );
+
+  @override
+  Future<Book> setSizeClass(String bookId, SizeClass? sizeClass) =>
+      _update(bookId, BooksCompanion(sizeClass: Value(sizeClass)));
+
+  @override
+  Future<Book> setSpinePhoto(String bookId, String? photo) =>
+      _update(bookId, BooksCompanion(spinePhoto: Value(photo)));
+
+  @override
+  Future<Set<String>> spinePhotos() async {
+    final photo = _books.spinePhoto;
+    final query = _database.selectOnly(_books)
+      ..addColumns([photo])
+      ..where(photo.isNotNull());
+    final rows = await query.get();
+    return {for (final row in rows) row.read(photo)!};
+  }
+
   Future<Book> _update(String bookId, BooksCompanion change) {
     return _database.transaction(() async {
       final updated = await _write(bookId, change);
@@ -417,5 +452,12 @@ class DriftBookRepository implements BookRepository {
     sortOrder: row.sortOrder,
     pastReads: row.pastReads,
     categories: row.categories,
+    dimensions: BookDimensions(
+      heightMm: row.heightMm,
+      widthMm: row.widthMm,
+      thicknessMm: row.thicknessMm,
+    ),
+    sizeClass: row.sizeClass,
+    spinePhoto: row.spinePhoto,
   );
 }

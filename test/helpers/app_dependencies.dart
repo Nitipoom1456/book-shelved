@@ -227,6 +227,9 @@ Book storedBook(NewBook book, {String id = 'new-id'}) => Book(
   googleBooksId: book.googleBooksId,
   pricePaid: book.pricePaid,
   purchasedAt: book.purchasedAt,
+  dimensions: book.dimensions,
+  sizeClass: book.sizeClass,
+  spinePhoto: book.spinePhoto,
 );
 
 final class FakeNotifications extends Notifications {

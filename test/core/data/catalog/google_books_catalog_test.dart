@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
 import 'package:book_shelved/core/data/catalog/google_books_catalog.dart';
@@ -16,6 +17,7 @@ Map<String, Object?> _volume({
   int? pageCount = 535,
   Map<String, String>? imageLinks,
   List<Map<String, String>>? identifiers,
+  Object? dimensions,
 }) => {
   'id': id,
   'volumeInfo': {
@@ -24,6 +26,7 @@ Map<String, Object?> _volume({
     'pageCount': ?pageCount,
     'imageLinks': ?imageLinks,
     'industryIdentifiers': ?identifiers,
+    'dimensions': ?dimensions,
   },
 };
 
@@ -51,6 +54,42 @@ void main() {
       timeout: timeout,
     );
   }
+
+  group('dimensions', () {
+    Future<BookDimensions> read(Object? dimensions) async {
+      final catalog = catalogReturning(
+        (_) => _json(_volume(dimensions: dimensions)),
+      );
+      return (await catalog.volume('vol1'))!.dimensions;
+    }
+
+    test('are read in millimeters', () async {
+      expect(
+        await read({
+          'height': '24.00 cm',
+          'width': '165 mm',
+          'thickness': '1.00 in',
+        }),
+        const BookDimensions(heightMm: 240, widthMm: 165, thicknessMm: 25.4),
+      );
+    });
+
+    test('keep the fields that make sense and drop the others', () async {
+      expect(
+        await read({
+          'height': '21.00 cm',
+          'width': '0.00 cm',
+          'thickness': 'thick',
+        }),
+        const BookDimensions(heightMm: 210),
+      );
+    });
+
+    test('are empty when the volume has none', () async {
+      expect(await read(null), BookDimensions.none);
+      expect(await read('24 cm'), BookDimensions.none);
+    });
+  });
 
   group('search', () {
     test('queries the Google Books volumes endpoint', () async {
