@@ -525,6 +525,22 @@
   "@settingsSound": {
     "description": "Settings section heading for sounds."
   },
+  "settingsMotion": "Motion",
+  "@settingsMotion": {
+    "description": "Settings section heading for motion effects."
+  },
+  "settingsTiltTurn": "Tilt to turn the pile",
+  "@settingsTiltTurn": {
+    "description": "Settings switch: turn the pile a little as the phone tilts (gyroscope)."
+  },
+  "settingsTiltTurnHint": "The pile turns a little as you tilt the phone.",
+  "@settingsTiltTurnHint": {
+    "description": "Caption under the tilt switch."
+  },
+  "settingsTiltTurnReduced": "Off while Reduce motion is on.",
+  "@settingsTiltTurnReduced": {
+    "description": "Caption under the tilt switch when the system Reduce motion setting is on; the switch is disabled."
+  },
   "settingsGongSound": "Ring the gong when you finish",
   "@settingsGongSound": {
     "description": "Settings switch: play the gong sound when a book is marked finished."

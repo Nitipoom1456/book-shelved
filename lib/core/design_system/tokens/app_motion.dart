@@ -123,6 +123,12 @@ abstract final class AppMotion {
   static const pileZoomSnap = 0.05;
   static const pileSwipeTurn = 0.35;
   static const pileSwipeFling = 800.0;
+  static const pileTurnMaxDegrees = 35.0;
+  static const pileTurnDragDistance = 200.0;
+  static const pileTurnPerspective = 0.001;
+  static const pileTiltGain = 1.0;
+  static const pileTiltReturn = Duration(seconds: 1);
+  static const pileTiltMaxGap = Duration(milliseconds: 100);
 
   static const smashMinZoom = 0.4;
   static const smashMaxZoom = 2.0;

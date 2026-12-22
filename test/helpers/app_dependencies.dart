@@ -11,6 +11,7 @@ import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/data/watch_value.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
+import 'package:book_shelved/core/motion/tilt.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
 import 'package:book_shelved/core/sound/gong.dart';
@@ -67,6 +68,32 @@ final class FakeGong extends Gong {
   @override
   Future<void> playThud({required double loudness}) async =>
       thuds.add(loudness);
+}
+
+final class FakeTilt extends Tilt {
+  @override
+  bool tiltOn = true;
+
+  int listeners = 0;
+  final _changes = StreamController<bool>.broadcast();
+  late final _samples = StreamController<TiltSample>.broadcast(
+    onListen: () => listeners++,
+    onCancel: () => listeners--,
+  );
+
+  void send(TiltSample sample) => _samples.add(sample);
+
+  @override
+  Stream<bool> watchTiltOn() => watchValue(() => tiltOn, _changes.stream);
+
+  @override
+  Future<void> setTiltOn({required bool on}) async {
+    tiltOn = on;
+    _changes.add(on);
+  }
+
+  @override
+  Stream<TiltSample> samples() => _samples.stream;
 }
 
 final class FakeThemeStore extends ThemeStore {
@@ -217,6 +244,7 @@ class AppDependencies {
   final gong = FakeGong();
   final notifications = FakeNotifications();
   final themes = FakeThemeStore();
+  final tilt = FakeTilt();
 
   List<RepositoryProvider<Object>> get providers => [
     RepositoryProvider<BookRepository>.value(value: books),
@@ -229,6 +257,7 @@ class AppDependencies {
     RepositoryProvider<Gong>.value(value: gong),
     RepositoryProvider<Notifications>.value(value: notifications),
     RepositoryProvider<ThemeStore>.value(value: themes),
+    RepositoryProvider<Tilt>.value(value: tilt),
   ];
 
   NewBook get savedBook =>

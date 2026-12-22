@@ -19,6 +19,8 @@ import 'package:book_shelved/core/design_system/glass/auto_glass_quality.dart';
 import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
+import 'package:book_shelved/core/motion/sensor_tilt.dart';
+import 'package:book_shelved/core/motion/tilt.dart';
 import 'package:book_shelved/core/notifications/notification_scheduler.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/plugin_local_notifier.dart';
@@ -51,6 +53,7 @@ Future<void> bootstrap({
   if (seedDemoData) await DemoSeeder(books).seedIfEmpty();
   final gong = await AudioGong.load();
   final themes = await PrefsThemeStore.load();
+  final tilt = await SensorTilt.load();
   final notifications = NotificationScheduler(
     notifier: PluginLocalNotifier(),
     prefs: await NotificationScheduler.preferences(),
@@ -82,6 +85,7 @@ Future<void> bootstrap({
         ),
         RepositoryProvider<Gong>.value(value: gong),
         RepositoryProvider<ThemeStore>.value(value: themes),
+        RepositoryProvider<Tilt>.value(value: tilt),
         RepositoryProvider<Notifications>.value(value: notifications),
       ],
     ),

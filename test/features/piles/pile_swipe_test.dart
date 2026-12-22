@@ -7,6 +7,7 @@ import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/features/pile/scatter/scatter_view.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/pile_view.dart';
+import 'package:book_shelved/features/pile/widgets/turned.dart';
 import 'package:book_shelved/features/pile/zoom/zoom_box.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:book_shelved/features/piles/widgets/pile_tabs.dart';
@@ -191,6 +192,33 @@ void main() {
 
     expect(pages(tester).page, 1);
     expect(currentPile(tester), 'work');
+  });
+
+  testWidgets('a two-finger sideways drag turns the pile, never the page', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+    final center = pileCenter(tester);
+    final top = await tester.startGesture(center - const Offset(0, 60));
+    final bottom = await tester.startGesture(center + const Offset(0, 60));
+    final dx = -width(tester) * 0.6;
+    for (var i = 0; i < 40; i++) {
+      await top.moveBy(Offset(dx / 40, 0));
+      await bottom.moveBy(Offset(dx / 40, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    expect(pages(tester).page, 0);
+    expect(
+      tester.widgetList<Turned>(find.byType(Turned)).first.angle,
+      lessThan(0),
+    );
+    await top.up();
+    await bottom.up();
+    await tester.pumpAndSettle();
+
+    expect(pages(tester).page, 0);
+    expect(currentPile(tester), mainPile.id);
   });
 
   testWidgets('a short fast fling turns to the next pile', (tester) async {

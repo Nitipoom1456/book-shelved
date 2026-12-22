@@ -80,6 +80,40 @@ void main() {
     );
   });
 
+  testWidgets('Tilt to turn the pile is on by default and can be turned off', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+    final row = find.widgetWithText(SwitchListTile, 'Tilt to turn the pile');
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(row).value, isTrue);
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(deps.tilt.tiltOn, isFalse);
+    expect(tester.widget<SwitchListTile>(row).value, isFalse);
+  });
+
+  testWidgets('Tilt to turn the pile is off and locked under Reduce motion', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpSettings(tester);
+    final row = find.widgetWithText(SwitchListTile, 'Tilt to turn the pile');
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+
+    final tile = tester.widget<SwitchListTile>(row);
+    expect(tile.value, isFalse);
+    expect(tile.onChanged, isNull);
+    expect(find.text('Off while Reduce motion is on.'), findsOneWidget);
+    expect(deps.tilt.tiltOn, isTrue);
+  });
+
   testWidgets('plays the gong on request', (tester) async {
     await pumpSettings(tester);
 
@@ -195,6 +229,8 @@ void main() {
           .first,
     );
 
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(deps.entitlements.current, Entitlement.lifetime);
@@ -214,7 +250,16 @@ void main() {
 
   group('theme', () {
     Future<void> showThemes(WidgetTester tester) async {
-      await tester.ensureVisible(find.byType(ThemePicker));
+      await tester.scrollUntilVisible(
+        find.byType(ThemePicker),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView).first,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.pump();
     }
 
