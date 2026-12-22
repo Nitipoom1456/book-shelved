@@ -39,6 +39,8 @@
   "addBookCoverCamera": "ถ่ายรูป",
   "addBookCoverGallery": "เลือกจากคลังรูป",
   "addBookCoverRemove": "ลบรูป",
+  "addBookCoverBorrowed": "ปกจากฉบับอื่น",
+  "addBookCoverBorrowedRemove": "ลบปก",
   "addBookCameraDenied": "ยังไม่ได้อนุญาตให้ใช้กล้อง เปิดได้ในการตั้งค่าเพื่อถ่ายรูปปก",
   "addBookPhotosDenied": "ยังไม่ได้อนุญาตให้เข้าถึงรูปภาพ เปิดได้ในการตั้งค่าเพื่อเลือกรูปปก",
   "addBookScanHint": "เล็งกล้องไปที่บาร์โค้ดหลังปก",

@@ -6,10 +6,12 @@ import 'package:book_shelved/core/data/covers/cover_cache.dart';
 import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
+import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/add_book/add_book_cubit.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/add_book/scan/camera_isbn_scanner.dart';
+import 'package:book_shelved/features/add_book/widgets/confirm_step.dart';
 import 'package:book_shelved/features/add_book/widgets/duplicate_sheet.dart';
 import 'package:book_shelved/features/add_book/widgets/kind_choice.dart';
 import 'package:book_shelved/features/add_book/widgets/manual_step.dart';
@@ -167,6 +169,42 @@ void main() {
     expect(find.byType(AddBookPage), findsNothing);
     expect(sheetResults.single, isA<AddBookResult>());
     verify(() => deps.spineColors.ensureSpineColor(any())).called(1);
+  });
+
+  testWidgets('a borrowed cover is labelled and can be removed', (
+    tester,
+  ) async {
+    const url = 'https://books.example/ebook.jpg';
+    const print = CatalogBook(
+      googleBooksId: 'gb-print',
+      title: 'สี่แผ่นดิน',
+      language: 'th',
+    );
+    when(() => deps.catalog.search('four')).thenAnswer((_) async => [print]);
+    when(() => deps.catalog.search(print.title)).thenAnswer(
+      (_) async => const [
+        CatalogBook(title: 'สี่แผ่นดิน', language: 'th', coverUrl: url),
+      ],
+    );
+    String? shownCover() =>
+        tester.widget<CoverThumbnail>(find.byType(CoverThumbnail)).coverUrl;
+    await openSheet(tester);
+    await search(tester, 'four');
+    await tester.tap(find.text('สี่แผ่นดิน'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cover from another edition'), findsOneWidget);
+    expect(shownCover(), url);
+    final remove = find.byKey(ConfirmStep.removeCoverKey);
+    expect(tester.getSize(remove).height, greaterThanOrEqualTo(44));
+
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(find.text('Cover from another edition'), findsNothing);
+    expect(shownCover(), isNull);
+
+    await save(tester);
+    expect(deps.savedBook.coverUrl, isNull);
   });
 
   testWidgets('Want it adds a wanted book with no price or date', (

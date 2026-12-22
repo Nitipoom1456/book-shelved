@@ -122,6 +122,7 @@ class GoogleBooksCatalog implements BookCatalog {
     return CatalogBook(
       googleBooksId: id,
       title: title,
+      subtitle: info['subtitle'] as String?,
       authors: _strings(info['authors']),
       pageCount: pageCount is int && pageCount > 0 ? pageCount : null,
       coverUrl: _coverUrl(info['imageLinks']),

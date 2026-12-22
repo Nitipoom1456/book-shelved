@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 class CatalogBook extends Equatable {
   const new({
     required this.title,
+    this.subtitle,
     this.googleBooksId,
     this.authors = const [],
     this.pageCount,
@@ -18,6 +19,7 @@ class CatalogBook extends Equatable {
 
   factory fromJson(Map<String, Object?> json) => CatalogBook(
     title: json['title']! as String,
+    subtitle: json['subtitle'] as String?,
     googleBooksId: json['googleBooksId'] as String?,
     authors: _strings(json['authors']),
     pageCount: json['pageCount'] as int?,
@@ -30,6 +32,7 @@ class CatalogBook extends Equatable {
   );
 
   final String title;
+  final String? subtitle;
   final String? googleBooksId;
   final List<String> authors;
   final int? pageCount;
@@ -46,6 +49,7 @@ class CatalogBook extends Equatable {
 
   Map<String, Object?> toJson() => {
     'title': title,
+    'subtitle': ?subtitle,
     'googleBooksId': ?googleBooksId,
     if (authors.isNotEmpty) 'authors': authors,
     'pageCount': ?pageCount,
@@ -59,6 +63,7 @@ class CatalogBook extends Equatable {
 
   CatalogBook copyWith({String? isbn, List<String>? categories}) => CatalogBook(
     title: title,
+    subtitle: subtitle,
     googleBooksId: googleBooksId,
     authors: authors,
     pageCount: pageCount,
@@ -74,6 +79,7 @@ class CatalogBook extends Equatable {
   @override
   List<Object?> get props => [
     title,
+    subtitle,
     googleBooksId,
     authors,
     pageCount,
