@@ -51,7 +51,7 @@ class _Summary extends StatelessWidget {
     final stats = state.stats;
     return SafeArea(
       top: false,
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           spacing.screenMargin,
           0,

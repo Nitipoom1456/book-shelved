@@ -95,6 +95,29 @@ void main() {
     expect(bar.tween.begin, 1);
   });
 
+  for (final (name, size, scale) in [
+    ('landscape', const Size(844, 390), 1.0),
+    ('large text', const Size(390, 844), 2.0),
+  ]) {
+    testWidgets('fits in $name', (tester) async {
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final books = [book(added: DateTime(2026, 11, 3), pages: 450)];
+      library(books);
+      when(() => deps.books.watchPile(any()))
+          .thenAnswer((_) => Stream.value(books));
+
+      await open(tester, '/month/2026-11');
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Your pile in November'), findsOneWidget);
+    });
+  }
+
   testWidgets('a month the app cannot read', (tester) async {
     await open(tester, '/month/november');
 
