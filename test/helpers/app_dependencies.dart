@@ -301,6 +301,13 @@ class AppDependencies {
     when(books.watchShelf).thenAnswer((_) => Stream.value([]));
     when(() => books.watchBook(any())).thenAnswer((_) => Stream.value(null));
     when(books.watchLibrary).thenAnswer((_) => const Stream.empty());
+    when(
+      () => books.findDuplicate(
+        isbn: any(named: 'isbn'),
+        title: any(named: 'title'),
+        authors: any(named: 'authors'),
+      ),
+    ).thenAnswer((_) async => null);
     when(books.watchCoverUrls).thenAnswer((_) => const Stream.empty());
     when(() => books.booksWithStatus(any())).thenAnswer((_) async => []);
     when(() => catalog.search(any())).thenAnswer((_) async => []);

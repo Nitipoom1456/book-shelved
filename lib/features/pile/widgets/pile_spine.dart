@@ -13,6 +13,7 @@ import 'package:book_shelved/features/pile/flight/pile_flight.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/pile_sway.dart';
 import 'package:book_shelved/features/pile/pile_turn.dart';
+import 'package:book_shelved/features/pile/widgets/found_ring.dart';
 import 'package:book_shelved/features/pile/widgets/turned.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:flutter/foundation.dart';
@@ -114,15 +115,17 @@ class _PileSpineState extends State<PileSpine> {
       age: widget.age,
       detailed: widget.detailed,
     );
-    final face = decor == null
-        ? bare
-        : Stack(
-            clipBehavior: Clip.none,
-            children: [
-              bare,
-              Positioned.fill(child: decor),
-            ],
-          );
+    final ringed = context.select<PileCubit, bool>(
+      (cubit) => cubit.state.ringed == book.id,
+    );
+    final face = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        bare,
+        if (decor != null) Positioned.fill(child: decor),
+        if (ringed) FoundRing(onFaded: context.read<PileCubit>().ringFaded),
+      ],
+    );
     final spine = Listener(
       onPointerDown: _precacheCover,
       child: RepaintBoundary(

@@ -69,6 +69,18 @@ class PileCubit extends Cubit<PileState> {
     emit(state.copyWith(landing: () => bookId, landingBought: bought));
   }
 
+  void seek(String bookId) =>
+      emit(state.copyWith(sought: () => bookId, ringed: () => null));
+
+  void found(String bookId) => emit(
+    state.copyWith(
+      sought: () => null,
+      ringed: () => state.rearranging ? null : bookId,
+    ),
+  );
+
+  void ringFaded() => emit(state.copyWith(ringed: () => null));
+
   bool get spillsOnLanding {
     final held = _held;
     if (held == null) return false;

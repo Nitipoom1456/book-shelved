@@ -222,6 +222,9 @@ abstract final class AppMotion {
   static const shelfFlightArc = 80.0;
   static const shelfRing = Duration(milliseconds: 1200);
 
+  static const foundRing = Duration(milliseconds: 1200);
+  static const foundRingPulses = 1.5;
+
   static const wrappedSlide = Duration(seconds: 6);
   static const Duration wrappedCount = slow;
   static const Curve wrappedCountCurve = emphasizedCurve;

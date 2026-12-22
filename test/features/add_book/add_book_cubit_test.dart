@@ -81,6 +81,7 @@ Book _stored(NewBook book) => Book(
 
 void main() {
   late _MockBooks books;
+  Book? owned;
   late _MockPiles piles;
   late _MockCatalog catalog;
   late _MockCovers covers;
@@ -93,12 +94,20 @@ void main() {
   });
 
   setUp(() {
+    owned = null;
     books = _MockBooks();
     piles = _MockPiles();
     catalog = _MockCatalog();
     covers = _MockCovers();
     spineColors = _MockSpineColors();
     when(() => piles.watchPiles()).thenAnswer((_) => const Stream.empty());
+    when(
+      () => books.findDuplicate(
+        isbn: any(named: 'isbn'),
+        title: any(named: 'title'),
+        authors: any(named: 'authors'),
+      ),
+    ).thenAnswer((_) async => owned);
     when(() => books.addBook(any())).thenAnswer(
       (call) async => _stored(call.positionalArguments.single as NewBook),
     );
@@ -221,8 +230,8 @@ void main() {
       build: build,
       act: (cubit) async {
         await Future<void>.delayed(Duration.zero);
+        await cubit.chooseResult(_dune);
         cubit
-          ..chooseResult(_dune)
           ..priceChanged('350')
           ..kindChanged(PileKind.wish);
         await cubit.save();
@@ -265,8 +274,8 @@ void main() {
       build: build,
       act: (cubit) async {
         await Future<void>.delayed(Duration.zero);
+        await cubit.chooseResult(_dune);
         cubit
-          ..chooseResult(_dune)
           ..priceChanged('1,250.50')
           ..purchaseDateChanged(DateTime(2026, 11, 3, 18, 30))
           ..pileChanged('work');
@@ -296,7 +305,7 @@ void main() {
       'goes through saving before saved',
       build: build,
       act: (cubit) async {
-        cubit.chooseResult(_dune);
+        await cubit.chooseResult(_dune);
         await cubit.save();
       },
       skip: 1,
@@ -318,7 +327,7 @@ void main() {
       'starts the spine color extraction for the new book',
       build: build,
       act: (cubit) async {
-        cubit.chooseResult(_dune);
+        await cubit.chooseResult(_dune);
         await cubit.save();
       },
       verify: (_) => verify(
@@ -335,7 +344,7 @@ void main() {
               .thenAnswer((_) async => throw const BookNotFound('new-id')),
       build: build,
       act: (cubit) async {
-        cubit.chooseResult(_dune);
+        await cubit.chooseResult(_dune);
         await cubit.save();
         await Future<void>.delayed(Duration.zero);
       },
@@ -349,7 +358,7 @@ void main() {
               .thenAnswer((_) async => throw Exception('disk full')),
       build: build,
       act: (cubit) async {
-        cubit.chooseResult(_dune);
+        await cubit.chooseResult(_dune);
         await cubit.save();
       },
       verify: (cubit) {
@@ -370,9 +379,10 @@ void main() {
     blocTest<AddBookCubit, AddBookState>(
       'back returns to search',
       build: build,
-      act: (cubit) => cubit
-        ..chooseResult(_dune)
-        ..backToSearch(),
+      act: (cubit) async {
+        await cubit.chooseResult(_dune);
+        cubit.backToSearch();
+      },
       verify: (cubit) => expect(cubit.state.step, AddBookStep.search),
     );
   });
@@ -611,6 +621,223 @@ void main() {
         expect(cubit.state.coverAccessDenied, CoverPhotoSource.camera);
         expect(cubit.state.draft.coverPath, isNull);
       },
+    );
+  });
+
+  group('a book the user already has', () {
+    Book has(BookStatus status) => Book(
+      id: 'owned',
+      title: 'Dune',
+      authors: const ['Frank Herbert'],
+      status: status,
+      pileId: Pile.defaultId,
+      addedAt: DateTime.utc(2026),
+      isbn: '9780441172719',
+    );
+
+    void neverAdded() => verifyNever(() => books.addBook(any()));
+
+    blocTest<AddBookCubit, AddBookState>(
+      'a search result asks first and adds nothing',
+      setUp: () => owned = has(BookStatus.dong),
+      build: build,
+      act: (cubit) => cubit.chooseResult(_dune),
+      verify: (cubit) {
+        expect(cubit.state.duplicate, owned);
+        expect(cubit.state.step, AddBookStep.search);
+        verify(
+          () => books.findDuplicate(
+            isbn: '9780441172719',
+            title: 'Dune',
+            authors: const ['Frank Herbert'],
+          ),
+        ).called(1);
+        neverAdded();
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'a scan asks before it looks the book up online',
+      setUp: () => owned = has(BookStatus.finished),
+      build: build,
+      act: (cubit) => cubit.isbnScanned('9780441172719'),
+      verify: (cubit) {
+        expect(cubit.state.duplicate, owned);
+        expect(cubit.state.lookup, IsbnLookup.idle);
+        verifyNever(() => catalog.lookupIsbn(any()));
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'typing the book in asks when it is saved',
+      setUp: () => owned = has(BookStatus.wish),
+      build: build,
+      act: (cubit) async {
+        cubit
+          ..enterManually()
+          ..titleChanged('Dune')
+          ..authorsChanged('Frank Herbert');
+        await cubit.save();
+      },
+      verify: (cubit) {
+        expect(cubit.state.duplicate, owned);
+        expect(cubit.state.saveStatus, SaveStatus.idle);
+        neverAdded();
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'another copy of a search result goes on to confirm and saves',
+      setUp: () => owned = has(BookStatus.dong),
+      build: build,
+      act: (cubit) async {
+        await cubit.chooseResult(_dune);
+        await cubit.addAnotherCopy();
+        expect(cubit.state.step, AddBookStep.confirm);
+        await cubit.save();
+      },
+      verify: (cubit) {
+        expect(savedBook().isbn, '9780441172719');
+        expect(cubit.state.result?.outcome, AddBookOutcome.added);
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'another copy of a scan looks it up without asking again',
+      setUp: () {
+        owned = has(BookStatus.dong);
+        when(() => catalog.lookupIsbn(any())).thenAnswer((_) async => [_dune]);
+      },
+      build: build,
+      act: (cubit) async {
+        await cubit.isbnScanned('9780441172719');
+        await cubit.addAnotherCopy();
+      },
+      verify: (cubit) {
+        expect(cubit.state.duplicate, isNull);
+        expect(cubit.state.step, AddBookStep.confirm);
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'another copy of a typed book is saved at once',
+      setUp: () => owned = has(BookStatus.dong),
+      build: build,
+      act: (cubit) async {
+        cubit
+          ..enterManually()
+          ..titleChanged('Dune');
+        await cubit.save();
+        await cubit.addAnotherCopy();
+      },
+      verify: (cubit) {
+        expect(savedBook().title, 'Dune');
+        expect(cubit.state.saveStatus, SaveStatus.saved);
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'the answer is for one book only',
+      setUp: () => owned = has(BookStatus.dong),
+      build: build,
+      act: (cubit) async {
+        await cubit.chooseResult(_dune);
+        await cubit.addAnotherCopy();
+        cubit.backToSearch();
+        await cubit.chooseResult(_dune);
+      },
+      verify: (cubit) => expect(cubit.state.duplicate, owned),
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'a finished book is read again',
+      setUp: () {
+        owned = has(BookStatus.finished);
+        when(() => books.readAgain('owned'))
+            .thenAnswer((_) async => has(BookStatus.dong));
+      },
+      build: build,
+      act: (cubit) async {
+        await cubit.chooseResult(_dune);
+        expect(await cubit.returnDuplicateToPile(), isTrue);
+      },
+      verify: (cubit) => expect(cubit.state.result, (
+        book: has(BookStatus.dong),
+        outcome: AddBookOutcome.added,
+      )),
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'a given up book goes back to its pile',
+      setUp: () {
+        owned = has(BookStatus.dnf);
+        when(() => books.changeStatus('owned', BookStatus.dong))
+            .thenAnswer((_) async => has(BookStatus.dong));
+      },
+      build: build,
+      act: (cubit) async {
+        await cubit.chooseResult(_dune);
+        expect(await cubit.returnDuplicateToPile(), isTrue);
+      },
+      verify: (_) => verifyNever(() => books.readAgain(any())),
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'a wanted book is bought',
+      setUp: () {
+        owned = has(BookStatus.wish);
+        when(
+          () => books.markBought(
+            'owned',
+            price: 350,
+            purchasedAt: _today,
+            targetPileId: 'work',
+          ),
+        ).thenAnswer((_) async => has(BookStatus.dong));
+      },
+      build: build,
+      act: (cubit) async {
+        await cubit.chooseResult(_dune);
+        await cubit.buyDuplicate(
+          price: 350,
+          purchasedAt: _today,
+          pileId: 'work',
+        );
+      },
+      verify: (cubit) =>
+          expect(cubit.state.result?.outcome, AddBookOutcome.bought),
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'a move that fails keeps asking',
+      setUp: () {
+        owned = has(BookStatus.finished);
+        when(() => books.readAgain(any()))
+            .thenThrow(const BookNotFound('owned'));
+      },
+      build: build,
+      act: (cubit) async {
+        await cubit.chooseResult(_dune);
+        expect(await cubit.returnDuplicateToPile(), isFalse);
+      },
+      verify: (cubit) {
+        expect(cubit.state.duplicate, owned);
+        expect(cubit.state.saveStatus, SaveStatus.idle);
+      },
+    );
+
+    blocTest<AddBookCubit, AddBookState>(
+      'a check that fails does not stop the book from being added',
+      setUp: () => when(
+        () => books.findDuplicate(
+          isbn: any(named: 'isbn'),
+          title: any(named: 'title'),
+          authors: any(named: 'authors'),
+        ),
+      ).thenThrow(Exception('locked')),
+      build: build,
+      act: (cubit) => cubit.chooseResult(_dune),
+      verify: (cubit) => expect(cubit.state.step, AddBookStep.confirm),
     );
   });
 

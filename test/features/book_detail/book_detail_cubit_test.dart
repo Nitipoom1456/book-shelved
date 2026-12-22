@@ -346,16 +346,32 @@ void main() {
     );
 
     blocTest<BookDetailCubit, BookDetailState>(
-      'the finish review keeps a rating it is given, even the current one',
-      setUp: () => when(
-        () => books.rate('dune', 4),
-      ).thenAnswer((_) async => _book(status: BookStatus.finished, rating: 4)),
+      'the finish review leaves an unchanged rating alone',
       build: () =>
           build(initial: _book(status: BookStatus.finished, rating: 4)),
       act: (cubit) => cubit.review(rating: 4),
       verify: (_) {
-        verify(() => books.rate('dune', 4)).called(1);
+        verifyNever(() => books.rate(any(), any()));
         verifyNever(() => books.saveNotes(any(), any()));
+      },
+    );
+
+    blocTest<BookDetailCubit, BookDetailState>(
+      'after a re-read the finish review can clear the old rating and note',
+      setUp: () {
+        when(() => books.rate('dune', null)).thenAnswer(
+          (_) async => _book(status: BookStatus.finished, notes: 'Old'),
+        );
+        when(() => books.saveNotes('dune', ''))
+            .thenAnswer((_) async => _book(status: BookStatus.finished));
+      },
+      build: () => build(
+        initial: _book(status: BookStatus.finished, rating: 4, notes: 'Old'),
+      ),
+      act: (cubit) => cubit.review(),
+      verify: (cubit) {
+        expect(cubit.state.book!.rating, isNull);
+        expect(cubit.state.book!.notes, isNull);
       },
     );
 

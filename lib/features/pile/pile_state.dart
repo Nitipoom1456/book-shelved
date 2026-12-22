@@ -21,6 +21,8 @@ class PileState extends Equatable {
     this.arrangement = 0,
     this.overflow = const {},
     this.overflowCardClosed = false,
+    this.sought,
+    this.ringed,
   });
 
   final PileStatus status;
@@ -35,6 +37,8 @@ class PileState extends Equatable {
   final int arrangement;
   final Set<String> overflow;
   final bool overflowCardClosed;
+  final String? sought;
+  final String? ringed;
 
   List<Book> get stack => [
     for (final book in pile)
@@ -90,6 +94,8 @@ class PileState extends Equatable {
     int? arrangement,
     Set<String>? overflow,
     bool? overflowCardClosed,
+    String? Function()? sought,
+    String? Function()? ringed,
   }) => PileState(
     status: status ?? this.status,
     pile: pile ?? this.pile,
@@ -103,6 +109,8 @@ class PileState extends Equatable {
     arrangement: arrangement ?? this.arrangement,
     overflow: overflow ?? this.overflow,
     overflowCardClosed: overflowCardClosed ?? this.overflowCardClosed,
+    sought: sought == null ? this.sought : sought(),
+    ringed: ringed == null ? this.ringed : ringed(),
   );
 
   @override
@@ -119,5 +127,7 @@ class PileState extends Equatable {
     arrangement,
     overflow,
     overflowCardClosed,
+    sought,
+    ringed,
   ];
 }

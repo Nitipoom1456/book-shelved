@@ -1,17 +1,21 @@
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/catalog/book_catalog.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
+import 'package:book_shelved/core/data/covers/cover_cache.dart';
 import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
+import 'package:book_shelved/features/add_book/add_book_cubit.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/add_book/scan/camera_isbn_scanner.dart';
+import 'package:book_shelved/features/add_book/widgets/duplicate_sheet.dart';
 import 'package:book_shelved/features/add_book/widgets/kind_choice.dart';
 import 'package:book_shelved/features/add_book/widgets/manual_step.dart';
 import 'package:book_shelved/features/add_book/widgets/purchase_fields.dart';
 import 'package:book_shelved/features/add_book/widgets/save_button.dart';
 import 'package:book_shelved/features/add_book/widgets/search_step.dart';
+import 'package:book_shelved/features/book_detail/widgets/bought_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -159,7 +163,7 @@ void main() {
       ),
     );
     expect(find.byType(AddBookPage), findsNothing);
-    expect(sheetResults.single, isA<Book>());
+    expect(sheetResults.single, isA<AddBookResult>());
     verify(() => deps.spineColors.ensureSpineColor(any())).called(1);
   });
 
@@ -474,5 +478,233 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('ลงกอง'), findsOneWidget);
+  });
+
+  group('a book the user already has', () {
+    Book has(
+      BookStatus status, {
+      String pileId = Pile.defaultId,
+      List<BookRead> pastReads = const [],
+    }) => Book(
+      id: 'owned',
+      title: 'Dune',
+      authors: const ['Frank Herbert'],
+      status: status,
+      pileId: pileId,
+      addedAt: DateTime.now().subtract(const Duration(days: 214)),
+      startedAt: status == BookStatus.finished ? DateTime(2025, 2) : null,
+      finishedAt: status == BookStatus.finished || status == BookStatus.dnf
+          ? DateTime(2025, 3, 14)
+          : null,
+      pastReads: pastReads,
+    );
+
+    Future<void> choose(
+      WidgetTester tester,
+      Book owned, {
+      Locale locale = const Locale('en'),
+    }) async {
+      when(deps.piles.watchPiles)
+          .thenAnswer((_) => Stream.value([mainPile, wishlistPile]));
+      when(
+        () => deps.books.findDuplicate(
+          isbn: any(named: 'isbn'),
+          title: any(named: 'title'),
+          authors: any(named: 'authors'),
+        ),
+      ).thenAnswer((_) async => owned);
+      when(() => deps.catalog.search('dune')).thenAnswer((_) async => [_dune]);
+      await openSheet(tester, locale: locale);
+      await search(tester, 'dune');
+      await tester.tap(find.text('Dune'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> press(WidgetTester tester, Key key) async {
+      await tester.tap(find.byKey(key));
+      await tester.pumpAndSettle();
+    }
+
+    for (final (status, pileId, title, place, action) in [
+      (
+        BookStatus.finished,
+        Pile.defaultId,
+        'Read it again?',
+        'Dune · On the shelf, finished Mar 2025',
+        'Read again, onto the pile',
+      ),
+      (
+        BookStatus.dong,
+        Pile.defaultId,
+        'You already have this one',
+        'Dune · Main · 214 days in the pile',
+        'Go to it',
+      ),
+      (
+        BookStatus.reading,
+        Pile.defaultId,
+        'You already have this one',
+        'Dune · On your desk',
+        'Go to it',
+      ),
+      (
+        BookStatus.wish,
+        Pile.defaultWishId,
+        'Bought it already?',
+        'Dune · Wishlist · Wanted for 214 days',
+        'Bought it, onto the pile',
+      ),
+      (
+        BookStatus.dnf,
+        Pile.defaultId,
+        'Give it another try?',
+        'Dune · On the shelf, resting since Mar 2025',
+        'Back to the pile',
+      ),
+    ]) {
+      testWidgets('a ${status.name} book asks "$title"', (tester) async {
+        await choose(tester, has(status, pileId: pileId));
+
+        expect(find.text(title), findsOneWidget);
+        expect(find.text(place), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, action), findsOneWidget);
+        expect(find.text('Add another copy'), findsOneWidget);
+        verifyNever(() => deps.books.addBook(any()));
+      });
+    }
+
+    testWidgets('a third read says so, in Thai', (tester) async {
+      await choose(
+        tester,
+        has(
+          BookStatus.finished,
+          pastReads: [BookRead(finishedAt: DateTime(2024))],
+        ),
+        locale: const Locale('th'),
+      );
+
+      expect(find.text('อ่านซ้ำไหม?'), findsOneWidget);
+      expect(find.textContaining('นับเป็นรอบที่ 3'), findsOneWidget);
+    });
+
+    testWidgets('large Thai text scrolls instead of overflowing', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view
+        ..physicalSize = const Size(320, 568)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('th'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: RepositoryProvider<CoverCache>.value(
+              value: deps.coverCache,
+              child: DuplicateSheet(
+                book: has(BookStatus.finished),
+                piles: [mainPile],
+                now: DateTime(2026, 12, 22),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.byKey(DuplicateSheet.cancelKey));
+      expect(
+        tester.getSize(find.byKey(DuplicateSheet.cancelKey)).height,
+        greaterThanOrEqualTo(48),
+      );
+    });
+
+    testWidgets('reading again closes the sheet with the same book', (
+      tester,
+    ) async {
+      final back = has(BookStatus.dong);
+      when(() => deps.books.readAgain('owned')).thenAnswer((_) async => back);
+      await choose(tester, has(BookStatus.finished));
+
+      await press(tester, DuplicateSheet.mainKey);
+
+      expect(find.byType(AddBookPage), findsNothing);
+      expect(sheetResults, [(book: back, outcome: AddBookOutcome.added)]);
+    });
+
+    testWidgets('going to it closes the sheet and changes nothing', (
+      tester,
+    ) async {
+      final owned = has(BookStatus.dong);
+      await choose(tester, owned);
+
+      await press(tester, DuplicateSheet.mainKey);
+
+      expect(find.byType(AddBookPage), findsNothing);
+      expect(sheetResults, [(book: owned, outcome: AddBookOutcome.goTo)]);
+    });
+
+    testWidgets('a bought wish asks for price and date first', (tester) async {
+      final bought = has(BookStatus.dong);
+      when(
+        () => deps.books.markBought(
+          'owned',
+          price: any(named: 'price'),
+          purchasedAt: any(named: 'purchasedAt'),
+          targetPileId: any(named: 'targetPileId'),
+        ),
+      ).thenAnswer((_) async => bought);
+      await choose(tester, has(BookStatus.wish, pileId: Pile.defaultWishId));
+
+      await press(tester, DuplicateSheet.mainKey);
+      await tester.enterText(find.byKey(PurchaseFields.priceKey), '350');
+      await press(tester, BoughtSheet.confirmKey);
+
+      verify(
+        () => deps.books.markBought(
+          'owned',
+          price: 350,
+          purchasedAt: today(),
+          targetPileId: Pile.defaultId,
+        ),
+      ).called(1);
+      expect(sheetResults, [(book: bought, outcome: AddBookOutcome.bought)]);
+    });
+
+    testWidgets('another copy goes on to confirm and adds a book', (
+      tester,
+    ) async {
+      await choose(tester, has(BookStatus.dong));
+
+      await press(tester, DuplicateSheet.anotherCopyKey);
+      expect(find.text('Add to your pile'), findsOneWidget);
+      await save(tester);
+
+      expect(deps.savedBook.isbn, '9780441172719');
+    });
+
+    testWidgets('cancel goes back to the results', (tester) async {
+      await choose(tester, has(BookStatus.dong));
+
+      await press(tester, DuplicateSheet.cancelKey);
+
+      expect(find.byType(DuplicateSheet), findsNothing);
+      expect(find.byKey(SearchStep.fieldKey), findsOneWidget);
+      expect(sheetResults, isEmpty);
+    });
+
+    testWidgets('a move that fails asks again and says so', (tester) async {
+      when(() => deps.books.readAgain(any())).thenThrow(Exception('locked'));
+      await choose(tester, has(BookStatus.finished));
+
+      await press(tester, DuplicateSheet.mainKey);
+
+      expect(find.byType(DuplicateSheet), findsOneWidget);
+      expect(find.text("Couldn't save the book. Try again."), findsOneWidget);
+    });
   });
 }

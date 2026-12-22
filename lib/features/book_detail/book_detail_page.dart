@@ -125,7 +125,11 @@ class _DetailState extends State<_Detail> {
   Future<void> _review() async {
     final cubit = context.read<BookDetailCubit>();
     final navigator = Navigator.of(context);
-    final review = await showFinishSheet(context);
+    final review = await showFinishSheet(
+      context,
+      rating: widget.book.rating,
+      notes: widget.book.notes ?? '',
+    );
     if (review != null) {
       await cubit.review(rating: review.rating, notes: review.notes);
     }
@@ -151,6 +155,7 @@ class _DetailState extends State<_Detail> {
     final byline = [
       if (book.authors.isNotEmpty) book.authors.join(', '),
       if (book.pageCount case final pages?) l10n.addBookPages(pages),
+      if (book.pastReads.isNotEmpty) l10n.detailTimesRead(book.timesRead),
     ].join(' · ');
     return ListView(
       padding: EdgeInsets.fromLTRB(spacing.xl, 0, spacing.xl, spacing.xxxl),

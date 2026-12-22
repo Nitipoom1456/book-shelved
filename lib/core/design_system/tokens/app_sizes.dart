@@ -23,6 +23,8 @@ abstract final class AppSizes {
   static const themePreviewWidth = 88.0;
   static const themePreviewHeight = 120.0;
   static const selectedRing = 2.0;
+  static const foundRing = 3.0;
+  static const duplicateCover = 56.0;
   static const pileTabMaxWidth = 150.0;
   static const pileKindMark = 6.0;
   static const monthlyBar = 12.0;

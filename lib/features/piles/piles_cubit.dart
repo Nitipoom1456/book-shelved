@@ -42,6 +42,18 @@ class PilesCubit extends Cubit<PilesState> {
     ),
   );
 
+  void seek(Book book) => emit(
+    book.status == BookStatus.reading
+        ? state.copyWith(sought: () => book)
+        : state.copyWith(
+            currentId: book.pileId,
+            shelfShown: false,
+            sought: () => book,
+          ),
+  );
+
+  void found() => emit(state.copyWith(sought: () => null));
+
   void landed() {
     if (state.landing == null) return;
     emit(state.copyWith(landing: () => null, landingBought: false));
@@ -110,6 +122,7 @@ class PilesCubit extends Cubit<PilesState> {
         landing: state.landing,
         landingBought: state.landingBought,
         shelfShown: state.shelfShown,
+        sought: state.sought,
       ),
     );
   }

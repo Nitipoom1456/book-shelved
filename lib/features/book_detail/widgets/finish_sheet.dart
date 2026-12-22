@@ -9,27 +9,33 @@ import 'package:material_ui/material_ui.dart';
 
 typedef FinishReview = ({int? rating, String notes});
 
-Future<FinishReview?> showFinishSheet(BuildContext context) =>
-    showModalBottomSheet<FinishReview>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const FinishSheet(),
-    );
+Future<FinishReview?> showFinishSheet(
+  BuildContext context, {
+  int? rating,
+  String notes = '',
+}) => showModalBottomSheet<FinishReview>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: Colors.transparent,
+  builder: (_) => FinishSheet(rating: rating, notes: notes),
+);
 
 class FinishSheet extends StatefulWidget {
-  const new({super.key});
+  const new({super.key, this.rating, this.notes = ''});
 
   static const skipKey = Key('finish-sheet-skip');
   static const shelveKey = Key('finish-sheet-shelve');
+
+  final int? rating;
+  final String notes;
 
   @override
   State<FinishSheet> createState() => _FinishSheetState();
 }
 
 class _FinishSheetState extends State<FinishSheet> {
-  int? _rating;
-  final _notes = TextEditingController();
+  late int? _rating = widget.rating;
+  late final _notes = TextEditingController(text: widget.notes);
 
   @override
   void dispose() {

@@ -61,6 +61,8 @@ class PileView extends StatefulWidget {
     this.onMoved,
     this.onGather,
     this.topInset = 0,
+    this.sought,
+    this.onFound,
   });
 
   static double _clean(Book book) => 0;
@@ -88,6 +90,8 @@ class PileView extends StatefulWidget {
   final void Function(String bookId, int index)? onMoved;
   final ValueChanged<String>? onGather;
   final double topInset;
+  final String? sought;
+  final ValueChanged<String>? onFound;
 
   @override
   State<PileView> createState() => _PileViewState();
@@ -149,6 +153,7 @@ class _PileViewState extends State<PileView>
       if (mounted) setState(_prepareLanding);
     });
     if (widget.smashing) _smashAfterFrame();
+    _seekAfterFrame();
   }
 
   @override
@@ -196,6 +201,7 @@ class _PileViewState extends State<PileView>
     _keepSwipes();
     _wiggleWhileRearranging();
     if (widget.smashing && !oldWidget.smashing) _smashAfterFrame();
+    if (widget.sought != oldWidget.sought) _seekAfterFrame();
     if (identical(oldWidget.books, widget.books)) return;
     final ids = {for (final book in widget.books) book.id};
     for (final id in _gaps.keys.where(ids.contains).toList()) {
@@ -515,6 +521,43 @@ class _PileViewState extends State<PileView>
       duration: AppMotion.landingCamera,
       curve: AppMotion.landingCameraCurve,
     );
+  }
+
+  void _seekAfterFrame() {
+    final id = widget.sought;
+    if (id == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _seek(id).ignore());
+  }
+
+  bool _seeking(String id) =>
+      mounted && widget.sought == id && (_scroll?.hasClients ?? false);
+
+  Future<void> _seek(String id) async {
+    if (_seeking(id) && (_zoom?.zoomed ?? false)) {
+      _unzoom();
+      await SchedulerBinding.instance.endOfFrame;
+    }
+    if (!mounted || !_seeking(id)) return;
+    final position = _scroll!.position;
+    final layout = _layoutFor(position.viewportDimension);
+    final row = _rows.indexWhere((row) => row.gap == null && row.book.id == id);
+    final target =
+        (row < 0
+                ? layout.landsAt
+                : layout.offsetFor(
+                    layout.rowTop(row) + layout.extents[row] / 2,
+                  ))
+            .clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (AppMotion.reduceMotion(context)) {
+      position.jumpTo(target);
+    } else {
+      await position.animateTo(
+        target,
+        duration: AppMotion.landingCamera,
+        curve: AppMotion.landingCameraCurve,
+      );
+    }
+    if (_seeking(id)) widget.onFound?.call(id);
   }
 
   void _opened(Landing landing) {

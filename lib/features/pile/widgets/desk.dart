@@ -14,6 +14,7 @@ import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/desk/desk_cubit.dart';
 import 'package:book_shelved/features/pile/drag/desk_drag.dart';
 import 'package:book_shelved/features/pile/drag/grip.dart';
+import 'package:book_shelved/features/piles/piles_cubit.dart';
 import 'package:book_shelved/features/shelf/shelf_flight.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -206,8 +207,23 @@ class _DeskBookState extends State<_DeskBook> {
     }
   }
 
+  void _openIfSought() {
+    if (!mounted) return;
+    final piles = context.read<PilesCubit>();
+    if (piles.state.sought?.id != book.id) return;
+    piles.found();
+    _open(context).ignore();
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocListener<PilesCubit, PilesState>(
+    listenWhen: (before, after) =>
+        before.sought != after.sought && after.sought?.id == book.id,
+    listener: (_, _) => _openIfSought(),
+    child: _slot(context),
+  );
+
+  Widget _slot(BuildContext context) {
     return MergeSemantics(
       child: Semantics(
         button: true,

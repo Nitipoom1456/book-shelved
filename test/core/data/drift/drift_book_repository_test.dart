@@ -1064,7 +1064,7 @@ void main() {
   Future<Book> finished(NewBook book) async {
     final added = await repository.addBook(book);
     await repository.changeStatus(added.id, BookStatus.reading);
-    return repository.changeStatus(added.id, BookStatus.finished);
+    return await repository.changeStatus(added.id, BookStatus.finished);
   }
 
   group('findDuplicate', () {

@@ -35,6 +35,7 @@ Tx(op, book, to, pile, ids, rows, then) ==
 
 ChangeStatusTx(b, to) == Tx("ChangeStatus", b, to, "main", {}, {}, "none")
 AddBookTx(b, p) == Tx("AddBook", b, "none", p, {}, {}, "none")
+ReadAgainTx(b) == Tx("ReadAgain", b, "dong", "main", {}, {}, "none")
 MarkBoughtTx(b) == Tx("MarkBought", b, "dong", "main", {}, {}, "none")
 DeleteWishTx(b) == Tx("DeleteWish", b, "none", "wishlist", {}, {}, "none")
 ReorderTx(ids, then, rows) == Tx("Reorder", NoBook, "none", "main", ids, rows, then)
@@ -161,6 +162,11 @@ MarkBought(b) ==
   /\ Issue(MarkBoughtTx(b))
   /\ UNCHANGED <<db, resume, streams, cubit, rejected>>
 
+ReadAgain(b) ==
+  /\ status[b] = "finished"
+  /\ Issue(ReadAgainTx(b))
+  /\ UNCHANGED <<db, resume, streams, cubit, rejected>>
+
 DeleteWish(b) ==
   /\ status[b] = "wish"
   /\ Issue(DeleteWishTx(b))
@@ -203,6 +209,15 @@ CommitMarkBought ==
   /\ Head1.op = "MarkBought"
   /\ IF status[Head1.book] = "wish"
        THEN BoughtIntoMain(Head1.book)
+       ELSE Refused
+
+CommitReadAgain ==
+  /\ Head1.op = "ReadAgain"
+  /\ IF status[Head1.book] = "finished"
+       THEN /\ status' = [status EXCEPT ![Head1.book] = "dong"]
+            /\ pileOf' = [pileOf EXCEPT ![Head1.book] = "main"]
+            /\ AfterCommit(TRUE, FALSE)
+            /\ UNCHANGED <<scatter, resume, streams, cubit, rejected>>
        ELSE Refused
 
 CommitAddBook ==
@@ -275,7 +290,8 @@ FetchScatter ==
 
 Commit ==
   /\ queue # <<>>
-  /\ \/ CommitChangeStatus \/ CommitMarkBought \/ CommitAddBook
+  /\ \/ CommitChangeStatus \/ CommitMarkBought \/ CommitReadAgain
+     \/ CommitAddBook
      \/ CommitDeleteWish \/ CommitReorder \/ CommitSaveScatter
      \/ CommitClearScatter \/ CommitResetOrder
      \/ FetchPile \/ FetchDesk \/ FetchScatter
@@ -312,7 +328,7 @@ PileCubitActs ==
 OtherScreensAct ==
   \/ \E b \in Books, to \in {"reading", "finished", "dnf", "dong"} : DetailChangeStatus(b, to)
   \/ \E b \in Books, p \in Piles : AddBook(b, p)
-  \/ \E b \in Books : MarkBought(b) \/ DeleteWish(b)
+  \/ \E b \in Books : MarkBought(b) \/ ReadAgain(b) \/ DeleteWish(b)
 
 StreamsDeliver == PileChanged \/ DeskChanged \/ ScatterChanged
 
@@ -350,6 +366,7 @@ LegalStep(from, to) ==
   \/ CanTransitionTo(from, to)
   \/ from = "none" /\ to \in {"wish", "dong"}
   \/ from = "wish" /\ to = "deleted"
+  \/ from = "finished" /\ to = "dong"
 
 LegalTransitions == [][\A b \in Books : LegalStep(status[b], status'[b])]_vars
 
