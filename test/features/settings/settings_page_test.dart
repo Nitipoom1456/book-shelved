@@ -131,6 +131,19 @@ void main() {
     expect(find.text('Thailand'), findsOneWidget);
   });
 
+  testWidgets('the store region row fits large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpSettings(tester, locale: const Locale('th'));
+    await tester.scrollUntilVisible(
+      find.widgetWithText(ListTile, 'ภูมิภาคร้านหนังสือ'),
+      200,
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('plays the gong on request', (tester) async {
     await pumpSettings(tester);
 
