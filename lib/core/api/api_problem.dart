@@ -28,11 +28,16 @@ class ApiProblem extends Equatable implements Exception {
   }
 
   static const blank = 'about:blank';
+  static const unreachable = 0;
 
   final int status;
   final String type;
   final String? detail;
   final String? requestId;
+
+  bool get isUnreachable => status == unreachable;
+
+  bool get isUnauthorized => status == 401;
 
   @override
   List<Object?> get props => [status, type, detail, requestId];

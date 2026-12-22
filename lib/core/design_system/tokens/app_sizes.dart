@@ -56,6 +56,9 @@ abstract final class AppSizes {
   static const spineShutter = 76.0;
   static const spineResultWidth = 120.0;
   static const spineResultHeight = 440.0;
+  static const signInButtonHeight = 48.0;
+  static const signInButtonMaxHeight = 60.0;
+  static const googleMark = 20.0;
   static const spineCornerDot = 20.0;
   static const spineThumbWidth = 28.0;
   static const spineThumbHeight = 96.0;

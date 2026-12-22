@@ -60,6 +60,7 @@ Prefer the ticket, then this file, then the repo docs, then the Design System an
 - **Finishing a book rings the gong** (YEY-72): sound, haptic and a celebration. It is the app's signature reward. Then a skippable sheet takes stars and a note, and the book flies up to the **finished shelf** (YEY-85).
 - **Finished shelf:** the last page of the pile swipe. One wooden row per year finished, newest on top; DNF books lie at the end of their year's row. No free-tier limit.
 - **Notifications are local** (YEY-68): scheduled on the device, asked for at first launch, with per-type settings, caps and quiet hours. Server push is paid and comes later (YEY-74).
+- **Accounts** (YEY-40): Sign in with Apple and Google, no passwords. Only paid features need one, so the paywall is the only place that offers sign-in, and Settings shows Account only while signed in. Deleting the account erases it on the server and never touches the local library. Only a 401 from `/v1/auth/refresh` signs a person out: a rate limit, a server error or no connection keeps the session. The refresh token is in secure storage, the access token only in memory. Without `API_BASE_URL` the app has no accounts at all (README › Accounts).
 - **Language:** TH/EN, EN default. Thai titles must render correctly everywhere.
  
 ## Architecture
@@ -67,20 +68,21 @@ Prefer the ticket, then this file, then the repo docs, then the Design System an
 ```
 lib/
   core/
-    api/             # ApiProblem + models generated from the server's contract
+    api/             # ApiProblem, ApiClient + models generated from the server's contract
+    auth/            # AuthRepository: accounts, sessions, tokens
     data/            # repository interfaces + Drift implementation + Google Books client
     design_system/   # tokens (ThemeExtension), AppMotion, GlassSurface, platform/ helpers
     routing/         # go_router config
     l10n/            # ARB files
   features/
-    pile/  piles/  shelf/  desk/  book_detail/  add_book/  wrapped/  notifications/  settings/  splash/  explore/  spine_photo/
+    pile/  piles/  shelf/  desk/  book_detail/  add_book/  wrapped/  notifications/  settings/  splash/  explore/  spine_photo/  account/
 ```
  
 - **State:** `flutter_bloc`. **Cubit by default.** Full `Bloc` only where a ticket asks (book search, for debounce/restartable).
 - **DI:** `RepositoryProvider` at the app root. No get_it.
-- **Routing:** `go_router`. Routes: `/` pile, `/book/:id` detail, `/add` add-book sheet, `/explore` book cards to swipe, `/spine` spine camera (pops the photo's name), `/piles` pile manager, `/settings`, `/month/:month` monthly summary sheet (`yyyy-mm`, opened from its notification), `/wrapped` Wrapped archive (from Settings), `/wrapped/:year` a year's Wrapped story (the December pill in the pile header), `/paywall` (Lifetime placeholder until M6).
+- **Routing:** `go_router`. Routes: `/` pile, `/book/:id` detail, `/add` add-book sheet, `/explore` book cards to swipe, `/spine` spine camera (pops the photo's name), `/piles` pile manager, `/settings`, `/month/:month` monthly summary sheet (`yyyy-mm`, opened from its notification), `/wrapped` Wrapped archive (from Settings), `/wrapped/:year` a year's Wrapped story (the December pill in the pile header), `/paywall` (Lifetime placeholder until M6), `/sign-in` sign-in sheet (pops `true`; only the paywall opens it).
 - **Data:** Drift (SQLite), local-first. UI depends only on repository **interfaces** with no Drift types, so a Go backend can replace them later.
-- **API:** the contract is `openapi.yaml` in the public repo `gong-book-api`, pinned by tag in `api_spec_version`. After changing the tag run `make api-models`; never edit `lib/core/api/generated/`. Those types stay inside the data layer: repository interfaces map them to domain models. The HTTP client is written by hand, and a failed call throws `ApiProblem`.
+- **API:** the contract is `openapi.yaml` in the public repo `gong-book-api`, pinned by tag in `api_spec_version`. After changing the tag run `make api-models`; never edit `lib/core/api/generated/`. Those types stay inside the data layer: repository interfaces map them to domain models. `ApiClient` is written by hand over dio, and a failed call throws `ApiProblem` (`unreachable` when the server never answered).
 - **Platform differences** (scroll physics, back gesture, haptics, transitions, pickers) live only in `core/design_system/platform/`. Feature code never checks `Platform.isIOS`.
 - **No comments.** Names, types and tests carry the meaning, so hand-written files have no comments: Dart (doc comments too; `public_member_api_docs` is off), the Makefile and workflow YAML. Generated files are exempt.
  
@@ -94,7 +96,7 @@ lib/
 - `color/brand/ci` and `color/brand/on-ci` are for the logo, the splash and brand graphics only (about 3:1), never for small text.
 - Fonts: **Fraunces** (display, numbers, book titles) + **Anuphan** (UI text, Thai + Latin).
 - Glass = `GlassSurface` widget only. It must support the no-blur fallback via `GlassQuality`.
-- Spine colors come from data (book covers), not tokens. That's the one allowed exception.
+- Spine colors come from data (book covers), not tokens. The other exception is the Apple and Google sign-in buttons, whose colors and logos follow each company's brand rules.
 - Respect reduce-motion: every signature animation has a calm fallback.
  
 ## Motion

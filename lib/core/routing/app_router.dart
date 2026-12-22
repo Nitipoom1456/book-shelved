@@ -2,6 +2,7 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/gallery/dev_gallery_page.dart';
 import 'package:book_shelved/core/design_system/platform/over_page.dart';
 import 'package:book_shelved/core/routing/sheet_page.dart';
+import 'package:book_shelved/features/account/sign_in_sheet.dart';
 import 'package:book_shelved/features/add_book/add_book_page.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
 import 'package:book_shelved/features/explore/explore_page.dart';
@@ -59,6 +60,14 @@ GoRouter createAppRouter() {
           GoRoute(
             path: 'paywall',
             builder: (context, state) => const PaywallPage(),
+          ),
+          GoRoute(
+            path: 'sign-in',
+            pageBuilder: (context, state) => SheetPage<bool>(
+              key: state.pageKey,
+              name: state.name,
+              child: const SignInSheet(),
+            ),
           ),
           GoRoute(
             path: 'settings',
