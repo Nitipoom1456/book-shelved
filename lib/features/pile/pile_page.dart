@@ -324,6 +324,7 @@ class _PileScreenState extends State<_PileScreen>
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
           content: Text(l10n.shelfShelved(book.title)),
           action: SnackBarAction(
             label: l10n.shelfSee,

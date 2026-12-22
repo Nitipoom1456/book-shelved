@@ -533,8 +533,14 @@ void main() {
     ) async {
       when(() => deps.books.rate('dune', 4))
           .thenAnswer((_) async => finished(rating: 4));
-      when(() => deps.books.saveNotes('dune', 'Loved the worms'))
-          .thenAnswer((_) async => finished(rating: 4));
+      when(() => deps.books.saveNotes('dune', 'Loved the worms')).thenAnswer(
+        (_) async => _book(
+          status: BookStatus.finished,
+          finishedAt: DateTime.now(),
+          rating: 4,
+          notes: 'Loved the worms',
+        ),
+      );
       final result = await openOverAPage(tester);
       await finishIt(tester);
 
@@ -551,6 +557,7 @@ void main() {
 
       verify(() => deps.books.rate('dune', 4)).called(1);
       verify(() => deps.books.saveNotes('dune', 'Loved the worms')).called(1);
+      verifyNever(() => deps.books.saveNotes('dune', ''));
       expect(result()?.status, BookStatus.finished);
     });
 

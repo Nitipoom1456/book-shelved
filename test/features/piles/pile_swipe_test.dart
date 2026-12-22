@@ -316,6 +316,13 @@ void main() {
     );
     await pumpPilePage(tester, deps, pile: pileBooks(3));
 
+    final link = tester.getSemantics(find.text('2 finished ›'));
+    expect(link.label, '2 finished ›');
+    expect(
+      link.rect.height,
+      lessThan(tester.getSize(find.text('2 finished ›')).height * 2),
+    );
+
     await tester.tap(find.text('2 finished ›'));
     await tester.pumpAndSettle();
 

@@ -71,6 +71,7 @@ class _ShelfHeader extends StatelessWidget {
     final typography = AppTypography.of(context);
     final year = '${state.firstYear}';
     return Semantics(
+      container: true,
       header: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,15 +168,16 @@ class ShelfRowView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: margin),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Expanded(
-                child: Semantics(
-                  header: true,
+        Semantics(
+          container: true,
+          header: true,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: margin),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(
                   child: Text(
                     '${row.year}',
                     style: typography.bookTitle.copyWith(
@@ -183,15 +185,15 @@ class ShelfRowView extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-              if (row.finished.isNotEmpty)
-                Text(
-                  l10n.shelfFinishedCount(row.finished.length),
-                  style: typography.bodySecondary.copyWith(
-                    color: colors.textSecondary,
+                if (row.finished.isNotEmpty)
+                  Text(
+                    l10n.shelfFinishedCount(row.finished.length),
+                    style: typography.bodySecondary.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         SizedBox(height: spacing.md),

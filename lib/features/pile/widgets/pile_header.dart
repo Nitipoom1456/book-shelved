@@ -126,6 +126,7 @@ class _CounterLines extends StatelessWidget {
             ),
             if (finished > 0)
               Semantics(
+                container: true,
                 button: true,
                 hint: context.l10n.shelfOpen,
                 child: GestureDetector(

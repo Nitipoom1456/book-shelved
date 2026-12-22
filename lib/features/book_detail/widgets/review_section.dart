@@ -110,6 +110,14 @@ class _NotesFieldState extends State<NotesField> {
   }
 
   @override
+  void didUpdateWidget(NotesField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.notes != oldWidget.notes && !_focus.hasFocus) {
+      _controller.text = widget.notes ?? '';
+    }
+  }
+
+  @override
   void dispose() {
     _cubit.saveNotes(_controller.text).ignore();
     _focus

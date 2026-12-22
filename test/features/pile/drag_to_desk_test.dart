@@ -605,6 +605,24 @@ void main() {
       expect(find.text('Book r1 is on the shelf'), findsOneWidget);
     });
 
+    testWidgets('the toast leaves on its own after four seconds', (
+      tester,
+    ) async {
+      await pumpPile(
+        tester,
+        desk: [_book('r1', status: BookStatus.reading)],
+        disableAnimations: true,
+      );
+      await finishOnDetail(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Book r1 is on the shelf'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Book r1 is on the shelf'), findsNothing);
+    });
+
     testWidgets('a book that leaves the detail still reading stays put', (
       tester,
     ) async {
