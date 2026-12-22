@@ -72,10 +72,11 @@ void main() {
       );
     });
 
-    test('only scatter positions and the Explore stash stay on the device', () {
+    test('scatter, the Explore stash and sync cursors stay on the device', () {
       expect(database.localOnlyTables, {
         database.pileScatter,
         database.exploreStash,
+        database.syncState,
       });
     });
   });

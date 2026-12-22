@@ -5,6 +5,7 @@ import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/account/account_cubit.dart';
 import 'package:book_shelved/features/account/provider_name.dart';
+import 'package:book_shelved/features/account/sync_tile.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,6 +36,7 @@ class AccountSection extends StatelessWidget {
             ListTile(
               title: Text(l10n.accountSignedInWith(user.provider.label)),
             ),
+            const SyncTile(),
             ListTile(
               enabled: !state.busy,
               title: Text(l10n.accountSignOut),

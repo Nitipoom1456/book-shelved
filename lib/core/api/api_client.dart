@@ -19,12 +19,27 @@ class ApiClient {
 
   final Dio _dio;
 
+  Future<T> get<T>(
+    String path, {
+    required T Function(Map<String, Object?> json) read,
+  }) async {
+    final response = await _send('GET', path);
+    return await _read(response, read);
+  }
+
   Future<T> post<T>(
     String path,
-    Map<String, Object?> body, {
+    Object body, {
     required T Function(Map<String, Object?> json) read,
   }) async {
     final response = await _send('POST', path, body);
+    return await _read(response, read);
+  }
+
+  static Future<T> _read<T>(
+    Response<String> response,
+    T Function(Map<String, Object?> json) read,
+  ) async {
     try {
       return read(jsonDecode(response.data!) as Map<String, Object?>);
     } on Object {
@@ -40,7 +55,7 @@ class ApiClient {
   Future<Response<String>> _send(
     String method,
     String path, [
-    Map<String, Object?>? body,
+    Object? body,
   ]) async {
     try {
       return await _dio.request<String>(

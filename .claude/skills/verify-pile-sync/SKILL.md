@@ -13,6 +13,8 @@ description: Model-check the pile's database rules and the PileCubit's async wri
 
 TLC explores every order in which these steps can happen, within the bounds below.
 
+The model covers one device. It does not cover account sync (`lib/core/sync/`): rows a pull writes, soft deletes, or two devices together breaking `DeskLimit`. `test/core/sync/` tests those.
+
 ## What it promises
 
 Each property is checked on every reachable state.

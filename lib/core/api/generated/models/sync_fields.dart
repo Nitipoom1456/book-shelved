@@ -8,7 +8,7 @@ class SyncFields {
     /// Made on the device and unique for one user. A UUID, except the default piles `main` and `wishlist`.
     required this.id,
 
-    /// RFC 3339, UTC, millisecond precision.
+    /// When the row was last edited, by the clock of the device. Always later than the value it replaces, even when that clock runs behind.
     required this.updatedAt,
     required this.deletedAt,
     this.additionalProperties = const {},
@@ -37,7 +37,7 @@ class SyncFields {
   /// Made on the device and unique for one user. A UUID, except the default piles `main` and `wishlist`.
   final String id;
 
-  /// RFC 3339, UTC, millisecond precision.
+  /// When the row was last edited, by the clock of the device. Always later than the value it replaces, even when that clock runs behind.
   final Timestamp updatedAt;
 
   final Timestamp? deletedAt;

@@ -17,7 +17,7 @@ typedef _Saved = ({Account user, String refreshToken});
 class ApiAuthRepository implements AuthRepository {
   new _(this._config, this._plugins, this._storage, HttpClientAdapter? adapter)
     : _public = ApiClient(_config.api ?? Uri(), adapter: adapter) {
-    _private = ApiClient(
+    api = ApiClient(
       _config.api ?? Uri(),
       adapter: adapter,
       accessToken: accessToken,
@@ -51,7 +51,7 @@ class ApiAuthRepository implements AuthRepository {
   final SignInPlugins _plugins;
   final FlutterSecureStorage _storage;
   final ApiClient _public;
-  late final ApiClient _private;
+  late final ApiClient api;
   final _changes = StreamController<Account?>.broadcast();
 
   _Saved? _session;
@@ -106,7 +106,7 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<void> deleteAccount() async {
-    await _private.delete('/v1/me');
+    await api.delete('/v1/me');
     unawaited(_quietly(_plugins.forget));
     await _end();
   }

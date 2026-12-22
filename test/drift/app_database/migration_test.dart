@@ -14,6 +14,7 @@ import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
+import 'generated/schema_v5.dart' as v5;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -285,6 +286,70 @@ void main() {
     expect(kept?.sizeClass, isNull);
     expect(kept?.spinePhoto, isNull);
     expect(kept?.size.source, SizeSource.estimate);
+    await database.close();
+  });
+
+  test('v5 to v6 keeps the library and queues all of it for sync', () async {
+    final schema = await verifier.schemaAt(5);
+    final old = v5.DatabaseAtV5(schema.newConnection());
+    final at = DateTime.utc(2026).toIso8601String();
+    await old.batch(
+      (batch) => batch
+        ..insertAll(old.piles, [
+          for (final (order, id) in [
+            Pile.defaultId,
+            Pile.defaultWishId,
+            'trip',
+          ].indexed)
+            v5.PilesCompanion.insert(
+              id: id,
+              name: id,
+              sortOrder: order,
+              createdAt: at,
+            ),
+        ])
+        ..insert(
+          old.books,
+          v5.BooksCompanion.insert(
+            id: 'kept',
+            title: 'Kept',
+            authors: 'A',
+            status: 'dong',
+            pileId: 'trip',
+            addedAt: at,
+            spinePhoto: const Value('spine.png'),
+          ),
+        )
+        ..insert(
+          old.pileScatter,
+          v5.PileScatterCompanion.insert(
+            pileId: 'trip',
+            bookId: 'kept',
+            x: 0.1,
+            y: 0.2,
+            angle: 0.3,
+          ),
+        ),
+    );
+    await old.close();
+    final database = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(database, database.schemaVersion);
+
+    final kept = await DriftBookRepository(database).getBook('kept');
+    expect(kept?.pileId, 'trip');
+    expect(kept?.spinePhoto, 'spine.png');
+    final piles = DriftPileRepository(database);
+    expect((await piles.watchPiles().first).map((pile) => pile.id), [
+      Pile.defaultId,
+      Pile.defaultWishId,
+      'trip',
+    ]);
+    expect(await piles.watchScatter('trip').first, hasLength(1));
+    final book = await database.select(database.books).getSingle();
+    expect((book.unsent, book.updatedAt, book.deletedAt), (true, 0, null));
+    for (final pile in await database.select(database.piles).get()) {
+      expect((pile.unsent, pile.updatedAt, pile.deletedAt), (true, 0, null));
+    }
     await database.close();
   });
 }

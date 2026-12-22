@@ -115,6 +115,7 @@ class _PileViewState extends State<PileView>
   late final _physics = PileFloorPhysics(
     floor: () => _landsAt,
     onFloor: _hitFloor,
+    parent: const AlwaysScrollableScrollPhysics(),
   );
   double _landsAt = 0;
   final _focused = ValueNotifier<Book?>(null);

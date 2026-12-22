@@ -6,8 +6,14 @@ import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:drift/drift.dart';
 
+mixin Synced on Table {
+  IntColumn get updatedAt => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAt => integer().nullable()();
+  BoolColumn get unsent => boolean().withDefault(const Constant(true))();
+}
+
 @DataClassName('PileRow')
-class Piles extends Table {
+class Piles extends Table with Synced {
   TextColumn get id => text()();
   TextColumn get name => text()();
   IntColumn get sortOrder => integer()();
@@ -28,7 +34,7 @@ class Piles extends Table {
   columns: {#pileId, #status, #addedAt},
 )
 @TableIndex(name: 'books_isbn', columns: {#isbn})
-class Books extends Table {
+class Books extends Table with Synced {
   TextColumn get id => text()();
   TextColumn get title => text()();
   TextColumn get authors => text().map(const StringListConverter())();
@@ -38,7 +44,7 @@ class Books extends Table {
   TextColumn get isbn => text().nullable()();
   TextColumn get googleBooksId => text().nullable()();
   TextColumn get status => textEnum<BookStatus>()();
-  TextColumn get pileId => text().references(Piles, #id)();
+  TextColumn get pileId => text()();
   RealColumn get pricePaid => real().nullable()();
   DateTimeColumn get purchasedAt => dateTime().nullable()();
   DateTimeColumn get addedAt => dateTime()();
@@ -58,6 +64,7 @@ class Books extends Table {
   RealColumn get thicknessMm => real().nullable()();
   TextColumn get sizeClass => textEnum<SizeClass>().nullable()();
   TextColumn get spinePhoto => text().nullable()();
+  TextColumn get spinePhotoKey => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -86,9 +93,33 @@ class ExploreSwipes extends Table {
   TextColumn get direction => textEnum<SwipeDirection>()();
   DateTimeColumn get at => dateTime()();
   TextColumn get reason => text().nullable()();
+  IntColumn get deletedAt => integer().nullable()();
+  BoolColumn get unsent => boolean().withDefault(const Constant(true))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('StatusEventRow')
+class StatusEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get bookId => text()();
+  TextColumn get fromStatus => textEnum<BookStatus>().nullable()();
+  TextColumn get toStatus => textEnum<BookStatus>()();
+  DateTimeColumn get at => dateTime()();
+  BoolColumn get unsent => boolean().withDefault(const Constant(true))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('SyncStateRow')
+class SyncState extends Table {
+  TextColumn get name => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {name};
 }
 
 @DataClassName('StashRow')

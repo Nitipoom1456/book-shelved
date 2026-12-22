@@ -58,6 +58,10 @@ cp ios/Flutter/Accounts.example.xcconfig ios/Flutter/Accounts.xcconfig
 
 Put the reversed iOS client ID in it. **Without the right one, tapping Sign in with Google closes the app.** The file also turns on the Sign in with Apple capability, which needs a paid Apple Developer team: with a free personal team, device builds stop signing. That is why it is opt-in and git-ignored.
 
+## Sync
+
+With Lifetime and an account, the library syncs between phones. To try it locally, run the server (`task up`, `task dev` in gong-book-api), set `API_BASE_URL` and `"DEV_ENTITLEMENT": "lifetime"` in `config/dev.json`, sign in, and give the account Lifetime on the server too (its README › Switch a test account between free and paid). Settings › Account shows the status, and pulling the pile down syncs at once.
+
 ## Check
 
 ```sh
