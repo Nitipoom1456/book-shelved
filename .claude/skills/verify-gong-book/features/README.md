@@ -37,3 +37,4 @@ This folder is the maintained source for verifying what a Gong Book user can do 
 | [Add a book](./add-book.md) | Manual entry, Google Books search, ISBN scan | manual only |
 | [Arrange the pile](./arrange.md) | Shuffle, Default, Re-arrange, Smash, gathering from the floor | Shuffle and Smash |
 | [Notifications](./notifications.md) | The first-launch ask, Settings permission card, reminder switches | all but delivery (2026-12-15) |
+| [Buy online](./buy-online.md) | The store list on a wish, Buy again / as a gift on other books, the store region in Settings | yes (2026-12-22) |
