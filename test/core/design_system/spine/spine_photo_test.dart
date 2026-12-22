@@ -36,11 +36,13 @@ Future<Color Function(Offset)> _painted(
     final image = await picture.toImage(size.width.ceil(), size.height.ceil());
     return (await image.toByteData())!;
   });
-  return (Offset at) {
+  Color colorAt(Offset at) {
     final i = (at.dy.floor() * size.width.ceil() + at.dx.floor()) * 4;
     final rgba = pixels!.getUint32(i);
     return Color((rgba >> 8) | (rgba & 0xff) << 24);
-  };
+  }
+
+  return colorAt;
 }
 
 Future<BoundSpinePainter> _pumped(
