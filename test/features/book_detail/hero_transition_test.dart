@@ -289,7 +289,7 @@ void main() {
       await swipeTo(tester, 0.2);
       final opacity = pageOpacity(tester);
       final cover = coverDy(tester);
-      expect(opacity, inExclusiveRange(0.5, 1));
+      expect(opacity, inExclusiveRange(0.5, 0.95));
 
       await back(tester, 'updateBackGestureProgress', 0.35);
       expect(pageOpacity(tester), inExclusiveRange(0, opacity));
