@@ -95,7 +95,7 @@ class AccountMessages extends StatelessWidget {
           state.outcome != null && before.outcome != state.outcome,
       listener: (context, state) {
         final l10n = context.l10n;
-        final other = state.linkable.firstOrNull?.label ?? '';
+        final other = state.linking?.label ?? '';
         if (state.outcome == AccountOutcome.signInTaken) {
           showDialog<void>(
             context: context,

@@ -323,6 +323,7 @@ final class FakeAuth implements AuthRepository {
   Exception? error;
   final signIns = <SignInProvider>[];
   final links = <SignInProvider>[];
+  Account? linkedElsewhere;
   final _changes = StreamController<Account?>.broadcast();
 
   void show(Account? account) {
@@ -344,6 +345,7 @@ final class FakeAuth implements AuthRepository {
   @override
   Future<bool> link(SignInProvider provider) async {
     links.add(provider);
+    if (linkedElsewhere case final account?) show(account);
     if (error case final error?) throw error;
     show(Account(id: user!.id, providers: {...user!.providers, provider}));
     return true;

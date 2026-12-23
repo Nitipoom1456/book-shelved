@@ -137,14 +137,34 @@ void main() {
       find.text('Your Google sign-in already has its own account'),
       findsOneWidget,
     );
-    expect(
-      find.textContaining('Keep the one with your books or Lifetime'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Keep the one with Lifetime'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(find.byType(SignInTakenDialog), findsNothing);
     expect(deps.auth.user, _account);
+  });
+
+  testWidgets('another phone was first with a different Google', (
+    tester,
+  ) async {
+    deps.auth
+      ..providers = SignInProvider.values.toSet()
+      ..user = _account
+      ..linkedElsewhere = Account(
+        id: 'u1',
+        providers: SignInProvider.values.toSet(),
+      )
+      ..error = const ApiProblem(status: 409, type: ApiProblem.alreadyLinked);
+    await open(tester, '/settings');
+    await reveal(tester, 'Add Google');
+    await tester.tap(find.text('Add Google'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('This account already has a different Google sign-in.'),
+      findsOneWidget,
+    );
+    expect(find.text('Add Google'), findsNothing);
   });
 
   testWidgets('deleting the account asks first', (tester) async {

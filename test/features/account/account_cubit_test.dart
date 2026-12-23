@@ -8,11 +8,16 @@ import '../../helpers/app_dependencies.dart';
 
 const _account = Account(id: 'u1', providers: {SignInProvider.google});
 
-Matcher _shows({AccountTask? task, AccountOutcome? outcome, Object? user}) =>
-    isA<AccountState>()
-        .having((s) => s.task, 'task', task)
-        .having((s) => s.outcome, 'outcome', outcome)
-        .having((s) => s.user, 'user', user);
+Matcher _shows({
+  AccountTask? task,
+  AccountOutcome? outcome,
+  Object? user,
+  SignInProvider? linking,
+}) => isA<AccountState>()
+    .having((s) => s.task, 'task', task)
+    .having((s) => s.outcome, 'outcome', outcome)
+    .having((s) => s.user, 'user', user)
+    .having((s) => s.linking, 'linking', linking);
 
 void main() {
   late FakeAuth auth;
@@ -97,8 +102,12 @@ void main() {
       build: () => AccountCubit(auth),
       act: (cubit) => cubit.link(SignInProvider.apple),
       expect: () => [
-        _shows(task: AccountTask.link, user: _account),
-        _shows(outcome: outcome, user: _account),
+        _shows(
+          task: AccountTask.link,
+          user: _account,
+          linking: SignInProvider.apple,
+        ),
+        _shows(outcome: outcome, user: _account, linking: SignInProvider.apple),
       ],
     );
   }
