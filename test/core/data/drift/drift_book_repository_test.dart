@@ -1412,6 +1412,7 @@ void main() {
       final finished = await repository.addBook(
         const NewBook(title: 'Finished since'),
       );
+      final read = await repository.addBook(const NewBook(title: 'Read since'));
       final returned = await repository.addBook(
         const NewBook(title: 'Was on the desk'),
       );
@@ -1424,6 +1425,8 @@ void main() {
       await repository.changeStatus(again.id, BookStatus.finished);
       final moment = await later();
 
+      await repository.changeStatus(read.id, BookStatus.reading);
+      await repository.changeStatus(read.id, BookStatus.finished);
       await repository.changeStatus(finished.id, BookStatus.reading);
       await repository.changeStatus(finished.id, BookStatus.finished);
       await repository.readAgain(finished.id);
@@ -1435,7 +1438,7 @@ void main() {
         NewBook(title: 'Bought long ago', purchasedAt: DateTime.utc(2020)),
       );
 
-      expect(await titles(at: moment), {'Finished since'});
+      expect(await titles(at: moment), {'Finished since', 'Read since'});
       expect(await titles(), {
         'Was on the desk',
         'Was a wish',

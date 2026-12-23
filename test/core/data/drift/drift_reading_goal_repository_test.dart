@@ -73,6 +73,17 @@ void main() {
     expect((await goals.watchGoal().first)!.id, 'newer');
   });
 
+  test('a new goal deletes every older one', () async {
+    await hold('older', DateTime.utc(2026, 5));
+    await hold('newer', DateTime.utc(2026, 6));
+
+    await goals.setGoal(byJune);
+
+    final live = database.select(database.goals)
+      ..where((goal) => goal.deletedAt.isNull());
+    expect((await live.getSingle()).createdAt, clock);
+  });
+
   test('removing a goal never brings an older one back', () async {
     await hold('older', DateTime.utc(2026, 5));
     await hold('newer', DateTime.utc(2026, 6));

@@ -3,6 +3,7 @@ import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_santa.dart';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_snow_cap.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
+import 'package:book_shelved/features/pile/widgets/height_counter.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
 import 'package:book_shelved/features/reading_goal/widgets/goal_ring.dart';
 import 'package:flutter/services.dart';
@@ -95,6 +96,11 @@ void main() {
           );
           final rect = tester.getRect(santa);
 
+          final height = find.descendant(
+            of: find.byType(PileCounter),
+            matching: find.byType(HeightCounter),
+          );
+          expect(tester.getRect(height).size, tester.getSize(height));
           expect(header, findsWidgets);
           for (final text in header.evaluate()) {
             expect(

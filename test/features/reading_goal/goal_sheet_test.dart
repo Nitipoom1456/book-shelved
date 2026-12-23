@@ -5,6 +5,7 @@ import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/reading_goal.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/features/paywall/paywall_page.dart';
+import 'package:book_shelved/features/pile/widgets/height_counter.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
 import 'package:book_shelved/features/reading_goal/goal_sheet.dart';
 import 'package:book_shelved/features/reading_goal/widgets/goal_chart.dart';
@@ -352,6 +353,25 @@ void main() {
     expect(bottom(), placeholder.dy);
     expect(tester.getSize(find.byType(GoalRing)), const Size.square(44));
   });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('the height stops before the ring at text ${scale}x', (
+      tester,
+    ) async {
+      deps.season = WrappedSeason(now: () => DateTime(2026, 11, 20));
+      await openApp(tester, size: const Size(360, 800), textScale: scale);
+      final height = find.descendant(
+        of: find.byWidgetPredicate(
+          (widget) => widget is PileCounter && widget.kind == PileKind.dong,
+        ),
+        matching: find.byType(HeightCounter),
+      );
+      final shown = tester.getRect(height);
+
+      expect(shown.right, lessThan(tester.getRect(find.byType(GoalRing)).left));
+      expect(shown.height, lessThanOrEqualTo(tester.getSize(height).height));
+    });
+  }
 
   for (final locale in const [Locale('en'), Locale('th')]) {
     for (final stage in GoalStageCase.values) {
