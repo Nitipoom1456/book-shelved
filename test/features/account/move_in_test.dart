@@ -72,9 +72,11 @@ void main() {
       connection = SyncConnection(server);
       deps.auth.providers = SignInProvider.values.toSet();
       deps.entitlements.setForDevelopment(Entitlement.lifetime);
+      final api = ApiClient(Uri.parse('https://api.test'), adapter: connection);
       sync = ApiSyncService(
         database: database,
-        api: ApiClient(Uri.parse('https://api.test'), adapter: connection),
+        api: api,
+        photos: server.photoSync(database, api),
         auth: deps.auth,
         entitlements: deps.entitlements,
       );

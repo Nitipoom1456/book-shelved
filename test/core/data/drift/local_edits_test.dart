@@ -129,6 +129,11 @@ void main() {
           {'dong'},
           0,
         ),
+        'setSpinePhoto': (
+          (id) => books.setSpinePhoto(id('dong'), 'spine.png'),
+          {'dong'},
+          0,
+        ),
         'setSizeClass': (
           (id) => books.setSizeClass(id('dong'), SizeClass.a5),
           {'dong'},
@@ -205,7 +210,6 @@ void main() {
     await piles.saveScatter(ids['trip']!, [
       ScatterPosition(bookId: ids['packed']!, x: 0.1, y: 0.2, angle: 0),
     ]);
-    await books.setSpinePhoto(ids['dong']!, 'spine.png');
     expect(await unsent(), isEmpty);
   });
 

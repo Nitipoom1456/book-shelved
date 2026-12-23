@@ -16,6 +16,7 @@ import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
+import 'generated/schema_v7.dart' as v7;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -374,6 +375,33 @@ void main() {
     await verifier.migrateAndValidate(database, database.schemaVersion);
 
     expect(await DriftBookRepository(database).getBook('kept'), isNotNull);
+    await database.close();
+  });
+
+  test('v7 to v8 keeps the photos, which wait to be uploaded', () async {
+    final schema = await verifier.schemaAt(7);
+    final old = v7.DatabaseAtV7(schema.newConnection());
+    await old
+        .into(old.books)
+        .insert(
+          v7.BooksCompanion.insert(
+            id: 'kept',
+            title: 'Kept',
+            authors: 'A',
+            status: 'dong',
+            pileId: Pile.defaultId,
+            addedAt: '2026-01-01T00:00:00.000Z',
+            coverPath: const Value('cover.jpg'),
+            spinePhoto: const Value('spine.png'),
+          ),
+        );
+    await old.close();
+    final database = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(database, database.schemaVersion);
+
+    final book = await database.select(database.books).getSingle();
+    expect((book.coverPath, book.coverPhotoKey), ('cover.jpg', null));
+    expect((book.spinePhoto, book.spinePhotoKey), ('spine.png', null));
     await database.close();
   });
 }

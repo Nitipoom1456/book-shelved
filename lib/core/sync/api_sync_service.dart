@@ -9,6 +9,7 @@ import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/pile_queries.dart';
 import 'package:book_shelved/core/data/watch_value.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
+import 'package:book_shelved/core/sync/photo_sync.dart';
 import 'package:book_shelved/core/sync/sync_service.dart';
 import 'package:book_shelved/core/sync/sync_tables.dart';
 import 'package:drift/drift.dart';
@@ -27,6 +28,7 @@ class ApiSyncService implements SyncService {
     required this._api,
     required this._auth,
     required this._entitlements,
+    required this._photos,
   }) : _tables = SyncTable.of(_database);
 
   static const settle = Duration(seconds: 3);
@@ -41,6 +43,7 @@ class ApiSyncService implements SyncService {
   final ApiClient _api;
   final AuthRepository _auth;
   final EntitlementService _entitlements;
+  final PhotoSync _photos;
   final List<SyncTable> _tables;
   final _refused = <(String, String), int>{};
   final _changes = StreamController<SyncStatus>.broadcast();
@@ -56,6 +59,8 @@ class ApiSyncService implements SyncService {
   SyncStatus _status = SyncStatus.off;
   MoveIn? _moveIn;
   bool? _merge;
+
+  SyncTable get _books => _tables.firstWhere((table) => table is BooksSync);
 
   String? get _account => _entitlements.canSync ? _auth.user?.id : null;
 
@@ -129,6 +134,7 @@ class ApiSyncService implements SyncService {
 
   @override
   Future<void> bringBack() => _database.transaction(() async {
+    await _photos.forgetKeys(aside: true);
     await _database
         .update(_database.piles)
         .write(const PilesCompanion(aside: Value(false)));
@@ -209,6 +215,7 @@ class ApiSyncService implements SyncService {
         await _push(table, account);
         await _pull(table, account);
       }
+      await _movePhotos(account);
       return _refused.isEmpty ? SyncStatus.synced : SyncStatus.failed;
     } on _AccountChanged {
       _again = _account != null;
@@ -238,6 +245,7 @@ class ApiSyncService implements SyncService {
         await table.markAllUnsent();
         if (!merge) await table.setAside();
       }
+      await _photos.forgetKeys(aside: false);
       if (!merge) await _database.deleteStrayScatter();
       await _save(_accountKey, account);
     });
@@ -254,11 +262,10 @@ class ApiSyncService implements SyncService {
   }
 
   Future<bool> _hasBooksOnline(String account) async {
-    final books = _tables.firstWhere((table) => table is BooksSync);
     var cursor = 0;
     while (true) {
       _stillFor(account);
-      final page = await _fetch(books, cursor);
+      final page = await _fetch(_books, cursor);
       if (page.anyLive) return true;
       if (!page.hasMore) return false;
       cursor = page.cursor;
@@ -327,6 +334,19 @@ class ApiSyncService implements SyncService {
       }
       cursor = page.cursor;
       hasMore = page.hasMore;
+    }
+  }
+
+  Future<void> _movePhotos(String account) async {
+    void stillAllowed() => _stillFor(account);
+    bool pausing() => _again;
+    try {
+      if (await _photos.upload(stillAllowed: stillAllowed, pausing: pausing)) {
+        await _push(_books, account);
+      }
+      await _photos.download(stillAllowed: stillAllowed, pausing: pausing);
+    } on ApiProblem catch (problem) {
+      if (problem.status != 503) rethrow;
     }
   }
 

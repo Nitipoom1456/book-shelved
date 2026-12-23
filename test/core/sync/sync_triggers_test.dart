@@ -163,11 +163,16 @@ class _Phone {
   int lost = 0;
   late final connection = SyncConnection(server);
   late final books = DriftBookRepository(database);
+  late final api = ApiClient(
+    Uri.parse('https://api.test'),
+    adapter: connection,
+  );
   late final sync = ApiSyncService(
     database: database,
-    api: ApiClient(Uri.parse('https://api.test'), adapter: connection),
+    api: api,
     auth: auth,
     entitlements: LocalEntitlementService(initial: Entitlement.lifetime),
+    photos: server.photoSync(database, api),
   );
 
   int get runs => server.calls.where((call) => call == _firstCall).length;

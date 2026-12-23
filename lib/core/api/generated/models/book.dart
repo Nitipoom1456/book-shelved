@@ -27,6 +27,9 @@ class Book {
     required this.pageCount,
     required this.coverUrl,
 
+    /// The `key` of an uploaded photo of the cover. It is shown instead of `coverUrl`.
+    required this.coverPhotoKey,
+
     /// In Thai baht.
     required this.pricePaid,
     required this.purchasedAt,
@@ -50,6 +53,8 @@ class Book {
 
     /// ARGB in 32 bits.
     required this.spineColor,
+
+    /// The `key` of an uploaded photo of the spine.
     required this.spinePhotoKey,
     this.additionalProperties = const {},
   });
@@ -72,6 +77,9 @@ class Book {
     }
     if (!json.containsKey("coverUrl")) {
       throw ArgumentError("Missing required property: coverUrl");
+    }
+    if (!json.containsKey("coverPhotoKey")) {
+      throw ArgumentError("Missing required property: coverPhotoKey");
     }
     if (!json.containsKey("pricePaid")) {
       throw ArgumentError("Missing required property: pricePaid");
@@ -134,6 +142,7 @@ class Book {
       googleBooksId: json["googleBooksId"] as String?,
       pageCount: json["pageCount"] as int?,
       coverUrl: json["coverUrl"] as String?,
+      coverPhotoKey: json["coverPhotoKey"] as String?,
       pricePaid: json["pricePaid"] as num?,
       purchasedAt: json["purchasedAt"] == null
           ? null
@@ -192,6 +201,9 @@ class Book {
 
   final String? coverUrl;
 
+  /// The `key` of an uploaded photo of the cover. It is shown instead of `coverUrl`.
+  final String? coverPhotoKey;
+
   /// In Thai baht.
   final num? pricePaid;
 
@@ -225,6 +237,7 @@ class Book {
   /// ARGB in 32 bits.
   final int? spineColor;
 
+  /// The `key` of an uploaded photo of the spine.
   final String? spinePhotoKey;
 
   static const _knownKeys = <String>{
@@ -240,6 +253,7 @@ class Book {
     "googleBooksId",
     "pageCount",
     "coverUrl",
+    "coverPhotoKey",
     "pricePaid",
     "purchasedAt",
     "addedAt",
@@ -274,6 +288,7 @@ class Book {
     "googleBooksId": this.googleBooksId,
     "pageCount": this.pageCount,
     "coverUrl": this.coverUrl,
+    "coverPhotoKey": this.coverPhotoKey,
     "pricePaid": this.pricePaid,
     "purchasedAt": this.purchasedAt?.toJson(),
     "addedAt": this.addedAt.toJson(),
