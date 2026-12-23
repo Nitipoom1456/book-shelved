@@ -14,7 +14,7 @@ final class ReadableBackground extends BackgroundPainter {
   new(this.scene, {this.leastVeil = 0});
 
   static const minContrast = 4.5;
-  static const _target = minContrast + 0.05;
+  static const double _target = minContrast + 0.05;
   static const _step = 0.05;
 
   final BackgroundPainter scene;
