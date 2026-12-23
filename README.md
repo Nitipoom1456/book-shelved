@@ -58,6 +58,19 @@ cp ios/Flutter/Accounts.example.xcconfig ios/Flutter/Accounts.xcconfig
 
 Put the reversed iOS client ID in it. **Without the right one, tapping Sign in with Google closes the app.** The file also turns on the Sign in with Apple capability, which needs a paid Apple Developer team: with a free personal team, device builds stop signing. That is why it is opt-in and git-ignored.
 
+## Purchases
+
+Lifetime is sold through RevenueCat, and only to a signed-in account. Without a key for the system the app runs on, or without accounts, nothing is for sale and the paywall says "Coming soon". Each value goes in `config/dev.json`:
+
+| Value | From |
+| --- | --- |
+| `REVENUECAT_IOS_KEY`, `REVENUECAT_ANDROID_KEY` | RevenueCat › API keys, the **public** SDK key of each store. Never the secret one: that belongs to the server |
+| `TERMS_URL`, `PRIVACY_URL` | the pages the paywall links to. A link without an address is hidden |
+
+In RevenueCat, the current offering needs a package of the type **Lifetime** whose product unlocks the entitlement `lifetime`. The price comes from the store. The rest of the setup is in the server's README › Purchases. For iOS, also turn on the In-App Purchase capability in Xcode.
+
+To work on paid features without buying, set `"DEV_ENTITLEMENT": "lifetime"` or `"free"`: a debug build then ignores the store and shows the Lifetime switch in Settings. RevenueCat's Test Store key works in debug builds only, and closes a release build on purpose.
+
 ## Sync
 
 With Lifetime and an account, the library syncs between phones. To try it locally, run the server (`task up`, `task dev` in gong-book-api), set `API_BASE_URL` and `"DEV_ENTITLEMENT": "lifetime"` in `config/dev.json`, sign in, and give the account Lifetime on the server too (its README › Switch a test account between free and paid). Settings › Account shows the status, and pulling the pile down syncs at once.

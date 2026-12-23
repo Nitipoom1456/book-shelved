@@ -14,7 +14,9 @@ import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/data/spine/spine_photo_store.dart';
 import 'package:book_shelved/core/data/watch_value.dart';
+import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
+import 'package:book_shelved/core/entitlement/lifetime_shop.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:book_shelved/core/motion/shake.dart';
 import 'package:book_shelved/core/motion/tilt.dart';
@@ -348,6 +350,43 @@ final class FakeAuth implements AuthRepository {
   }
 }
 
+class FakeShop implements LifetimeShop {
+  new(this._entitlements);
+
+  final LocalEntitlementService _entitlements;
+  String? priceText = '฿399.00';
+  PurchaseOutcome outcome = PurchaseOutcome.owned;
+  Future<void>? working;
+  int buys = 0;
+  int restores = 0;
+
+  @override
+  bool isOpen = false;
+
+  @override
+  Future<String?> price() async => priceText;
+
+  @override
+  Future<PurchaseOutcome> buy() {
+    buys++;
+    return _answer();
+  }
+
+  @override
+  Future<PurchaseOutcome> restore() {
+    restores++;
+    return _answer();
+  }
+
+  Future<PurchaseOutcome> _answer() async {
+    await working;
+    if (outcome == PurchaseOutcome.owned) {
+      _entitlements.setForDevelopment(Entitlement.lifetime);
+    }
+    return outcome;
+  }
+}
+
 final class FakeSync implements SyncService {
   @override
   SyncStatus status = SyncStatus.off;
@@ -445,6 +484,7 @@ class AppDependencies {
   final coverCache = FakeCoverCache();
   final spinePhotos = FakeSpinePhotoStore();
   final entitlements = LocalEntitlementService();
+  late final shop = FakeShop(entitlements);
   final auth = FakeAuth();
   final sync = FakeSync();
   final gong = FakeGong();
@@ -466,6 +506,7 @@ class AppDependencies {
     RepositoryProvider<SpineColorService>.value(value: spineColors),
     RepositoryProvider<SpinePhotoStore>.value(value: spinePhotos),
     RepositoryProvider<EntitlementService>.value(value: entitlements),
+    RepositoryProvider<LifetimeShop>.value(value: shop),
     RepositoryProvider<AuthRepository>.value(value: auth),
     RepositoryProvider<SyncService>.value(value: sync),
     RepositoryProvider<Gong>.value(value: gong),

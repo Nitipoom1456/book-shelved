@@ -25,7 +25,9 @@ import 'package:book_shelved/core/data/spine/spine_photo_store.dart';
 import 'package:book_shelved/core/design_system/glass/auto_glass_quality.dart';
 import 'package:book_shelved/core/design_system/glass/glass_quality.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
+import 'package:book_shelved/core/entitlement/lifetime_shop.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
+import 'package:book_shelved/core/entitlement/revenue_cat_entitlement_service.dart';
 import 'package:book_shelved/core/motion/sensor_shake.dart';
 import 'package:book_shelved/core/motion/sensor_tilt.dart';
 import 'package:book_shelved/core/motion/shake.dart';
@@ -107,7 +109,8 @@ Future<void> bootstrap({
   );
   await coverPhotos.clearUnused(await books.coverPhotos());
   final auth = await ApiAuthRepository.load(AuthConfig.fromEnvironment());
-  final entitlements = LocalEntitlementService.fromEnvironment();
+  final revenueCat = await _revenueCat(auth);
+  final entitlements = revenueCat ?? LocalEntitlementService.fromEnvironment();
   final sync = ApiSyncService(
     database: db,
     api: auth.api,
@@ -141,6 +144,9 @@ Future<void> bootstrap({
         ),
         RepositoryProvider<CoverPhotoStore>.value(value: coverPhotos),
         RepositoryProvider<EntitlementService>.value(value: entitlements),
+        RepositoryProvider<LifetimeShop>.value(
+          value: revenueCat ?? const ClosedLifetimeShop(),
+        ),
         RepositoryProvider<AuthRepository>.value(value: auth),
         RepositoryProvider<SyncService>.value(value: sync),
         RepositoryProvider<Gong>.value(value: gong),
@@ -154,6 +160,14 @@ Future<void> bootstrap({
       ],
     ),
   );
+}
+
+Future<RevenueCatEntitlementService?> _revenueCat(AuthRepository auth) async {
+  final apiKey = RevenueCatEntitlementService.keyFromEnvironment();
+  if (apiKey.isEmpty || auth.providers.isEmpty) return null;
+  if (kDebugMode && LocalEntitlementService.requested.isNotEmpty) return null;
+  final service = await RevenueCatEntitlementService.load(auth, apiKey: apiKey);
+  return service..start();
 }
 
 ValueListenable<GlassQuality> _glass(SplashCubit splash) {

@@ -902,15 +902,15 @@
   },
   "paywallTitle": "Gong Book Lifetime",
   "@paywallTitle": {
-    "description": "Title of the Lifetime paywall placeholder."
+    "description": "Title of the Lifetime paywall, and of its row in Settings."
   },
-  "paywallBody": "One payment, yours for good: as many piles as you like, piles as tall as you like, and every theme.",
+  "paywallBody": "One payment, yours for good. No subscription.",
   "@paywallBody": {
-    "description": "What Lifetime gives, on the paywall placeholder."
+    "description": "Under the title of the paywall: Lifetime is a single payment."
   },
   "paywallSoon": "Coming soon",
   "@paywallSoon": {
-    "description": "Disabled buy button on the paywall placeholder until real purchases exist."
+    "description": "Disabled buy button on the paywall of a build that sells nothing."
   },
   "devLifetime": "Lifetime (debug)",
   "@devLifetime": {
@@ -1585,5 +1585,49 @@
   "signInBusy": "Signing in",
   "@signInBusy": {"description": "Screen reader label of the spinner while signing in."},
   "signInFailed": "Sign-in didn’t work. Try again in a moment.",
-  "@signInFailed": {"description": "Shown on the sign-in sheet when signing in fails."}
+  "@signInFailed": {"description": "Shown on the sign-in sheet when signing in fails."},
+  "paywallSync": "Your books on every phone",
+  "@paywallSync": {"description": "Benefit on the paywall: sync."},
+  "paywallSyncHint": "Sign in, and your piles are there.",
+  "@paywallSyncHint": {"description": "Hint under the sync benefit."},
+  "paywallPiles": "As many piles as you like",
+  "@paywallPiles": {"description": "Benefit on the paywall: no limit on piles or their height."},
+  "paywallPilesHint": "However tall, none on the floor.",
+  "@paywallPilesHint": {"description": "Hint under the piles benefit."},
+  "paywallThemes": "Seasonal themes all year",
+  "@paywallThemes": {"description": "Benefit on the paywall: seasonal themes outside their season."},
+  "paywallThemesHint": "Christmas in July, if you like.",
+  "@paywallThemesHint": {"description": "Hint under the themes benefit."},
+  "paywallExplore": "Unlimited swipes in Explore",
+  "@paywallExplore": {"description": "Benefit on the paywall: no daily limit in Explore."},
+  "paywallExploreHint": "Swipe until you find your next book.",
+  "@paywallExploreHint": {"description": "Hint under the Explore benefit."},
+  "paywallBuy": "Get Lifetime · {price}",
+  "@paywallBuy": {"description": "Buy button on the paywall. The price is the store's own text, with its currency.", "placeholders": {"price": {"type": "String"}}},
+  "paywallRetry": "Try again",
+  "@paywallRetry": {"description": "Button on the paywall that asks the store for the price again."},
+  "paywallNoPrice": "The store didn’t answer, so we can’t show the price.",
+  "@paywallNoPrice": {"description": "Shown above the button on the paywall when the price could not be loaded."},
+  "paywallBusy": "Talking to the store",
+  "@paywallBusy": {"description": "Screen reader label of the spinner on the paywall button."},
+  "paywallOwned": "You have Lifetime",
+  "@paywallOwned": {"description": "Disabled button on the paywall when Lifetime is already bought."},
+  "paywallThanks": "Lifetime is yours. Thank you!",
+  "@paywallThanks": {"description": "Message after buying or restoring Lifetime."},
+  "paywallPending": "The payment is waiting for approval. Lifetime turns on by itself once it goes through.",
+  "@paywallPending": {"description": "Shown on the paywall when the store reports a pending payment."},
+  "paywallOffline": "Can’t reach the store. Check the internet and try again.",
+  "@paywallOffline": {"description": "Shown on the paywall when the store cannot be reached."},
+  "paywallFailed": "The purchase didn’t go through. If you were charged, tap Restore purchase.",
+  "@paywallFailed": {"description": "Shown on the paywall when buying fails."},
+  "paywallRestore": "Restore purchase",
+  "@paywallRestore": {"description": "Link on the paywall that restores an earlier purchase."},
+  "paywallNothingToRestore": "No Lifetime purchase was found for this store account.",
+  "@paywallNothingToRestore": {"description": "Shown on the paywall when there is nothing to restore."},
+  "paywallRestoreFailed": "Couldn’t restore the purchase. Try again in a moment.",
+  "@paywallRestoreFailed": {"description": "Shown on the paywall when restoring fails."},
+  "paywallTerms": "Terms",
+  "@paywallTerms": {"description": "Link on the paywall to the terms of use."},
+  "paywallPrivacy": "Privacy",
+  "@paywallPrivacy": {"description": "Link on the paywall to the privacy policy."}
 }

@@ -3,7 +3,8 @@ import 'dart:math';
 
 import 'package:book_shelved/core/api/api_client.dart';
 import 'package:book_shelved/core/api/api_problem.dart';
-import 'package:book_shelved/core/api/generated/exports.dart' show PushResult;
+import 'package:book_shelved/core/api/generated/exports.dart'
+    show Entitlements, PushResult;
 import 'package:book_shelved/core/auth/auth_repository.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/pile_queries.dart';
@@ -38,6 +39,7 @@ class ApiSyncService implements SyncService {
   static const pushSize = 200;
   static const pullSize = 500;
   static const mostRefused = 10;
+  static const entitlementCheck = '/v1/me/entitlements/refresh';
   static const _accountKey = 'account';
 
   final AppDatabase _database;
@@ -211,13 +213,14 @@ class ApiSyncService implements SyncService {
   Future<SyncStatus> _run(String account) async {
     _show(SyncStatus.syncing);
     try {
-      if (!await _belongTo(account)) return SyncStatus.waiting;
-      for (final table in _tables) {
-        await _push(table, account);
-        await _pull(table, account);
+      try {
+        return await _syncAll(account);
+      } on ApiProblem catch (problem) {
+        if (problem.type != ApiProblem.paidOnly || !await _serverSeesPaid()) {
+          rethrow;
+        }
+        return await _syncAll(account);
       }
-      await _movePhotos(account);
-      return _refused.isEmpty ? SyncStatus.synced : SyncStatus.failed;
     } on _AccountChanged {
       _again = _account != null;
       return SyncStatus.off;
@@ -230,6 +233,25 @@ class ApiSyncService implements SyncService {
       );
       return SyncStatus.failed;
     }
+  }
+
+  Future<SyncStatus> _syncAll(String account) async {
+    if (!await _belongTo(account)) return SyncStatus.waiting;
+    for (final table in _tables) {
+      await _push(table, account);
+      await _pull(table, account);
+    }
+    await _movePhotos(account);
+    return _refused.isEmpty ? SyncStatus.synced : SyncStatus.failed;
+  }
+
+  Future<bool> _serverSeesPaid() async {
+    final seen = await _api.post(
+      entitlementCheck,
+      const <String, Object?>{},
+      read: Entitlements.fromJson,
+    );
+    return seen.lifetime;
   }
 
   Future<bool> _belongTo(String account) async {

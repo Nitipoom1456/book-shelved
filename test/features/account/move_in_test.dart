@@ -43,6 +43,7 @@ void main() {
   Future<void> signIn(WidgetTester tester) async {
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/paywall');
     await frames(tester);
+    await tester.ensureVisible(find.text('Already have an account? Sign in'));
     await tester.tap(find.text('Already have an account? Sign in'));
     await frames(tester);
     await tester.tap(find.text('Sign in with Google'));

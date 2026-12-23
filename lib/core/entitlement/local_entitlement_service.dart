@@ -8,12 +8,13 @@ final class LocalEntitlementService extends EntitlementService {
   new({Entitlement initial = Entitlement.free}) : _current = initial;
 
   factory fromEnvironment() {
-    const requested = String.fromEnvironment('DEV_ENTITLEMENT');
     final initial = kDebugMode
         ? Entitlement.values.asNameMap()[requested] ?? Entitlement.free
         : Entitlement.free;
     return LocalEntitlementService(initial: initial);
   }
+
+  static const requested = String.fromEnvironment('DEV_ENTITLEMENT');
 
   Entitlement _current;
   final _changes = StreamController<Entitlement>.broadcast();

@@ -6,6 +6,7 @@ export 'models/book_page.dart';
 export 'models/book_read.dart';
 export 'models/book_status.dart';
 export 'models/download_link.dart';
+export 'models/entitlements.dart';
 export 'models/explore_swipe.dart';
 export 'models/explore_swipe_page.dart';
 export 'models/goal.dart';
