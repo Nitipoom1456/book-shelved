@@ -3,7 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:book_shelved/core/api/api_client.dart';
+import 'package:book_shelved/core/data/drift/app_database.dart';
+import 'package:book_shelved/core/data/photos/photo_folder.dart';
+import 'package:book_shelved/core/sync/photo_sync.dart';
 import 'package:dio/dio.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 typedef Row = Map<String, Object?>;
 
@@ -14,6 +20,10 @@ class FakeSyncServer {
   final calls = <String>[];
   int _version = 0;
   bool paid = true;
+  bool hasStorage = true;
+  bool refusesPhotos = false;
+  final photos = <String, Uint8List>{};
+  final _announced = <String, ({String type, int size})>{};
   bool Function(String table, Row row) refuses = (_, _) => false;
 
   List<Row> rows(String table) => [
@@ -49,6 +59,7 @@ class FakeSyncServer {
         'sizeClass',
         'spineColor',
         'spinePhotoKey',
+        'coverPhotoKey',
       ])
         empty: null,
       for (final list in ['authors', 'categories', 'pastReads'])
@@ -59,11 +70,69 @@ class FakeSyncServer {
   ({int status, Object? body}) handle(String method, Uri uri, String sent) {
     calls.add('$method ${uri.path}');
     if (!paid) return (status: 403, body: {'type': 'entitlements/required'});
+    if (uri.path == PhotoSync.path) {
+      return _photoLink(method, uri.queryParameters['key'], sent);
+    }
     final table = uri.path.substring(_prefix.length);
     return method == 'GET'
         ? _pull(table, uri.queryParameters)
         : _push(table, (jsonDecode(sent) as List<Object?>).cast<Row>());
   }
+
+  ({int status, Object? body}) _photoLink(
+    String method,
+    String? asked,
+    String sent,
+  ) {
+    if (!hasStorage) return (status: 503, body: {'type': 'about:blank'});
+    final key = asked ?? 'reader/${_announced.length}.jpg';
+    if (method == 'POST') {
+      final photo = jsonDecode(sent) as Row;
+      _announced[key] = (
+        type: photo['contentType']! as String,
+        size: photo['size']! as int,
+      );
+    }
+    return (
+      status: 200,
+      body: {
+        'key': key,
+        'url': 'https://storage.test/$key',
+        'expiresAt': '2026-12-23T09:05:00.000Z',
+      },
+    );
+  }
+
+  late final http.Client storage = MockClient((request) async {
+    final key = request.url.path.substring(1);
+    calls.add('${request.method} $key');
+    if (request.headers.containsKey('authorization')) {
+      return http.Response('', 400);
+    }
+    if (request.method == 'GET') {
+      final photo = photos[key];
+      return photo == null
+          ? http.Response('', 404)
+          : http.Response.bytes(photo, 200);
+    }
+    final announced = _announced[key];
+    if (refusesPhotos ||
+        announced?.type != request.headers['content-type'] ||
+        announced?.size != request.bodyBytes.length) {
+      return http.Response('', 403);
+    }
+    photos[key] = request.bodyBytes;
+    return http.Response('', 200);
+  });
+
+  PhotoSync photoSync(AppDatabase database, ApiClient api, {String? folder}) =>
+      PhotoSync(
+        database: database,
+        api: api,
+        storage: storage,
+        covers: PhotoFolder(Directory('$folder/covers')),
+        spines: PhotoFolder(Directory('$folder/spines')),
+      );
 
   ({int status, Object? body}) _push(String table, List<Row> pushed) {
     if (pushed.length > 500 || pushed.any((row) => refuses(table, row))) {

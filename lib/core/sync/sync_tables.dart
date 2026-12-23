@@ -215,7 +215,16 @@ class BooksSync extends SyncTable {
             thicknessMm: Value(item.thicknessMm?.toDouble()),
             sizeClass: Value(SizeClass.values.asNameMap()[item.sizeClass]),
             spineColor: Value(item.spineColor ?? local?.spineColor),
+            spinePhoto: item.spinePhotoKey == local?.spinePhotoKey
+                ? const Value.absent()
+                : const Value(null),
             spinePhotoKey: Value(item.spinePhotoKey),
+            coverPath:
+                item.coverPhotoKey == local?.coverPhotoKey ||
+                    item.coverPhotoKey == null
+                ? const Value.absent()
+                : const Value(null),
+            coverPhotoKey: Value(item.coverPhotoKey),
             updatedAt: Value(item.updatedAt.ms),
             deletedAt: Value(item.deletedAt?.ms),
             unsent: const Value(false),
@@ -259,6 +268,7 @@ class BooksSync extends SyncTable {
     sizeClass: row.sizeClass?.name,
     spineColor: row.spineColor,
     spinePhotoKey: row.spinePhotoKey,
+    coverPhotoKey: row.coverPhotoKey,
   ).toJson();
 }
 

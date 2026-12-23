@@ -16,6 +16,7 @@ class ApiClient {
 
   static const _connectTimeout = Duration(seconds: 10);
   static const _receiveTimeout = Duration(seconds: 20);
+  static const _deleteTimeout = Duration(seconds: 60);
 
   final Dio _dio;
 
@@ -32,7 +33,7 @@ class ApiClient {
     Object body, {
     required T Function(Map<String, Object?> json) read,
   }) async {
-    final response = await _send('POST', path, body);
+    final response = await _send('POST', path, body: body);
     return await _read(response, read);
   }
 
@@ -48,20 +49,22 @@ class ApiClient {
   }
 
   Future<void> postOnly(String path, Map<String, Object?> body) =>
-      _send('POST', path, body);
+      _send('POST', path, body: body);
 
-  Future<void> delete(String path) => _send('DELETE', path);
+  Future<void> delete(String path) =>
+      _send('DELETE', path, timeout: _deleteTimeout);
 
   Future<Response<String>> _send(
     String method,
-    String path, [
+    String path, {
     Object? body,
-  ]) async {
+    Duration? timeout,
+  }) async {
     try {
       return await _dio.request<String>(
         path,
         data: body,
-        options: Options(method: method),
+        options: Options(method: method, receiveTimeout: timeout),
       );
     } on DioException catch (error) {
       throw switch (error) {

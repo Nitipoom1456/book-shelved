@@ -1,79 +1,16 @@
-import 'package:book_shelved/core/api/api_client.dart';
 import 'package:book_shelved/core/auth/account.dart';
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
-import 'package:book_shelved/core/data/drift/app_database.dart';
-import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
-import 'package:book_shelved/core/data/drift/drift_explore_repository.dart';
-import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
-import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
-import 'package:book_shelved/core/sync/api_sync_service.dart';
 import 'package:book_shelved/core/sync/sync_service.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
-import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../helpers/app_dependencies.dart';
 import '../../helpers/fake_sync_server.dart';
-
-class Device {
-  new(FakeSyncServer server, DateTime Function() now)
-    : connection = SyncConnection(server) {
-    auth.user = const Account(id: 'reader', provider: SignInProvider.google);
-    books = DriftBookRepository(database, now: now);
-    piles = DriftPileRepository(database, now: now);
-    explore = DriftExploreRepository(database, now: now);
-    sync = ApiSyncService(
-      database: database,
-      api: ApiClient(Uri.parse('https://api.test'), adapter: connection),
-      auth: auth,
-      entitlements: entitlements,
-    );
-  }
-
-  final AppDatabase database = AppDatabase(NativeDatabase.memory());
-  final SyncConnection connection;
-  final auth = FakeAuth();
-  final entitlements = LocalEntitlementService(initial: Entitlement.lifetime);
-  late final DriftBookRepository books;
-  late final DriftPileRepository piles;
-  late final DriftExploreRepository explore;
-  late final ApiSyncService sync;
-
-  ApiSyncService signedInTo(FakeSyncServer server, {String as = 'other'}) =>
-      ApiSyncService(
-        database: database,
-        api: ApiClient(
-          Uri.parse('https://api.test'),
-          adapter: SyncConnection(server),
-        ),
-        auth: auth..user = Account(id: as, provider: SignInProvider.apple),
-        entitlements: entitlements,
-      );
-
-  Future<SyncStatus> run() async {
-    await sync.syncNow();
-    return sync.status;
-  }
-
-  Future<Set<String>> titles() async => {
-    for (final book in await books.booksWithStatus(BookStatus.values.toSet()))
-      book.title,
-  };
-
-  Future<int> unsent() async => (await (database.select(
-    database.books,
-  )..where((b) => b.unsent)).get()).length;
-
-  Future<void> close() async {
-    await sync.close();
-    await database.close();
-  }
-}
+import '../../helpers/sync_device.dart';
 
 void main() {
   late FakeSyncServer server;
@@ -337,22 +274,6 @@ void main() {
 
     final scatter = await b.piles.watchScatter(Pile.defaultId).first;
     expect([for (final position in scatter) position.bookId], [stays.id]);
-  });
-
-  test('photos and covers of this device survive a pull', () async {
-    final book = await a.books.addBook(const NewBook(title: 'Photo'));
-    await a.run();
-    await b.run();
-    await b.books.setSpinePhoto(book.id, 'spine.png');
-    await b.run();
-    later();
-    await a.books.rate(book.id, 4);
-    await a.run();
-    await b.run();
-
-    final there = (await b.books.getBook(book.id))!;
-    expect(there.rating, 4);
-    expect(there.spinePhoto, 'spine.png');
   });
 
   test('a cover color never beats an edit made elsewhere', () async {

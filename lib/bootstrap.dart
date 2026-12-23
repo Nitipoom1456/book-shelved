@@ -18,6 +18,7 @@ import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_explore_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
 import 'package:book_shelved/core/data/explore/explore_repository.dart';
+import 'package:book_shelved/core/data/photos/photo_folder.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/data/spine/spine_photo_store.dart';
@@ -39,6 +40,7 @@ import 'package:book_shelved/core/sound/gong.dart';
 import 'package:book_shelved/core/stores/bookstores.dart';
 import 'package:book_shelved/core/stores/launcher_bookstores.dart';
 import 'package:book_shelved/core/sync/api_sync_service.dart';
+import 'package:book_shelved/core/sync/photo_sync.dart';
 import 'package:book_shelved/core/sync/sync_service.dart';
 import 'package:book_shelved/core/themes/prefs_theme_store.dart';
 import 'package:book_shelved/core/themes/theme_store.dart';
@@ -69,10 +71,9 @@ Future<void> bootstrap({
   final splash = SplashCubit();
   final db = database ?? AppDatabase(driftDatabase(name: 'book_shelved'));
   final appDocuments = documents ?? await getApplicationDocumentsDirectory();
-  final books = DriftBookRepository(
-    db,
-    coverFolder: '${appDocuments.path}/${ImagePickerCoverPhotoStore.folder}',
-  );
+  final coverPhotoFolder =
+      '${appDocuments.path}/${ImagePickerCoverPhotoStore.folder}';
+  final books = DriftBookRepository(db, coverFolder: coverPhotoFolder);
   final piles = DriftPileRepository(db);
   if (seedDemoData) await DemoSeeder(books).seedIfEmpty();
   final gong = await AudioGong.load();
@@ -112,6 +113,13 @@ Future<void> bootstrap({
     api: auth.api,
     auth: auth,
     entitlements: entitlements,
+    photos: PhotoSync(
+      database: db,
+      api: auth.api,
+      storage: web,
+      covers: PhotoFolder(Directory(coverPhotoFolder)),
+      spines: spines.folder,
+    ),
   )..start();
   runApp(
     App(

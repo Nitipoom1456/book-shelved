@@ -66,6 +66,7 @@ class Books extends Table with Synced {
   TextColumn get sizeClass => textEnum<SizeClass>().nullable()();
   TextColumn get spinePhoto => text().nullable()();
   TextColumn get spinePhotoKey => text().nullable()();
+  TextColumn get coverPhotoKey => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

@@ -451,11 +451,9 @@ class DriftBookRepository implements BookRepository {
       _update(bookId, BooksCompanion(sizeClass: Value(sizeClass)));
 
   @override
-  Future<Book> setSpinePhoto(String bookId, String? photo) => _change(
+  Future<Book> setSpinePhoto(String bookId, String? photo) => _update(
     bookId,
-    () => (_database.update(_books)..where((b) => b.id.equals(bookId))).write(
-      BooksCompanion(spinePhoto: Value(photo)),
-    ),
+    BooksCompanion(spinePhoto: Value(photo), spinePhotoKey: const Value(null)),
   );
 
   @override

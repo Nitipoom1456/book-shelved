@@ -62,6 +62,8 @@ Put the reversed iOS client ID in it. **Without the right one, tapping Sign in w
 
 With Lifetime and an account, the library syncs between phones. To try it locally, run the server (`task up`, `task dev` in gong-book-api), set `API_BASE_URL` and `"DEV_ENTITLEMENT": "lifetime"` in `config/dev.json`, sign in, and give the account Lifetime on the server too (its README › Switch a test account between free and paid). Settings › Account shows the status, and pulling the pile down syncs at once.
 
+Photos of covers and spines go to object storage through links the server signs. The server's local storage signs links to `localhost:9000`, so an Android emulator needs `adb reverse tcp:9000 tcp:9000` to reach it.
+
 The first sign-in uploads the library with a progress sheet. To see the merge question, sign in to the same account from a second emulator, or after `make reset-app`, with books on that device.
 
 ## Check

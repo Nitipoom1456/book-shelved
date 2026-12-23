@@ -943,6 +943,17 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _coverPhotoKeyMeta = const VerificationMeta(
+    'coverPhotoKey',
+  );
+  @override
+  late final GeneratedColumn<String> coverPhotoKey = GeneratedColumn<String>(
+    'cover_photo_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     updatedAt,
@@ -976,6 +987,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     sizeClass,
     spinePhoto,
     spinePhotoKey,
+    coverPhotoKey,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1162,6 +1174,15 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
         ),
       );
     }
+    if (data.containsKey('cover_photo_key')) {
+      context.handle(
+        _coverPhotoKeyMeta,
+        coverPhotoKey.isAcceptableOrUnknown(
+          data['cover_photo_key']!,
+          _coverPhotoKeyMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1305,6 +1326,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
         DriftSqlType.string,
         data['${effectivePrefix}spine_photo_key'],
       ),
+      coverPhotoKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cover_photo_key'],
+      ),
     );
   }
 
@@ -1359,6 +1384,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
   final SizeClass? sizeClass;
   final String? spinePhoto;
   final String? spinePhotoKey;
+  final String? coverPhotoKey;
   const BookRow({
     required this.updatedAt,
     this.deletedAt,
@@ -1391,6 +1417,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     this.sizeClass,
     this.spinePhoto,
     this.spinePhotoKey,
+    this.coverPhotoKey,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1484,6 +1511,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     if (!nullToAbsent || spinePhotoKey != null) {
       map['spine_photo_key'] = Variable<String>(spinePhotoKey);
     }
+    if (!nullToAbsent || coverPhotoKey != null) {
+      map['cover_photo_key'] = Variable<String>(coverPhotoKey);
+    }
     return map;
   }
 
@@ -1558,6 +1588,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       spinePhotoKey: spinePhotoKey == null && nullToAbsent
           ? const Value.absent()
           : Value(spinePhotoKey),
+      coverPhotoKey: coverPhotoKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverPhotoKey),
     );
   }
 
@@ -1602,6 +1635,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       ),
       spinePhoto: serializer.fromJson<String?>(json['spinePhoto']),
       spinePhotoKey: serializer.fromJson<String?>(json['spinePhotoKey']),
+      coverPhotoKey: serializer.fromJson<String?>(json['coverPhotoKey']),
     );
   }
   @override
@@ -1643,6 +1677,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       ),
       'spinePhoto': serializer.toJson<String?>(spinePhoto),
       'spinePhotoKey': serializer.toJson<String?>(spinePhotoKey),
+      'coverPhotoKey': serializer.toJson<String?>(coverPhotoKey),
     };
   }
 
@@ -1678,6 +1713,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     Value<SizeClass?> sizeClass = const Value.absent(),
     Value<String?> spinePhoto = const Value.absent(),
     Value<String?> spinePhotoKey = const Value.absent(),
+    Value<String?> coverPhotoKey = const Value.absent(),
   }) => BookRow(
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -1714,6 +1750,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     spinePhotoKey: spinePhotoKey.present
         ? spinePhotoKey.value
         : this.spinePhotoKey,
+    coverPhotoKey: coverPhotoKey.present
+        ? coverPhotoKey.value
+        : this.coverPhotoKey,
   );
   BookRow copyWithCompanion(BooksCompanion data) {
     return BookRow(
@@ -1764,6 +1803,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       spinePhotoKey: data.spinePhotoKey.present
           ? data.spinePhotoKey.value
           : this.spinePhotoKey,
+      coverPhotoKey: data.coverPhotoKey.present
+          ? data.coverPhotoKey.value
+          : this.coverPhotoKey,
     );
   }
 
@@ -1800,7 +1842,8 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ..write('thicknessMm: $thicknessMm, ')
           ..write('sizeClass: $sizeClass, ')
           ..write('spinePhoto: $spinePhoto, ')
-          ..write('spinePhotoKey: $spinePhotoKey')
+          ..write('spinePhotoKey: $spinePhotoKey, ')
+          ..write('coverPhotoKey: $coverPhotoKey')
           ..write(')'))
         .toString();
   }
@@ -1838,6 +1881,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     sizeClass,
     spinePhoto,
     spinePhotoKey,
+    coverPhotoKey,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1873,7 +1917,8 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           other.thicknessMm == this.thicknessMm &&
           other.sizeClass == this.sizeClass &&
           other.spinePhoto == this.spinePhoto &&
-          other.spinePhotoKey == this.spinePhotoKey);
+          other.spinePhotoKey == this.spinePhotoKey &&
+          other.coverPhotoKey == this.coverPhotoKey);
 }
 
 class BooksCompanion extends UpdateCompanion<BookRow> {
@@ -1908,6 +1953,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
   final Value<SizeClass?> sizeClass;
   final Value<String?> spinePhoto;
   final Value<String?> spinePhotoKey;
+  final Value<String?> coverPhotoKey;
   final Value<int> rowid;
   const BooksCompanion({
     this.updatedAt = const Value.absent(),
@@ -1941,6 +1987,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.sizeClass = const Value.absent(),
     this.spinePhoto = const Value.absent(),
     this.spinePhotoKey = const Value.absent(),
+    this.coverPhotoKey = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BooksCompanion.insert({
@@ -1975,6 +2022,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.sizeClass = const Value.absent(),
     this.spinePhoto = const Value.absent(),
     this.spinePhotoKey = const Value.absent(),
+    this.coverPhotoKey = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -2014,6 +2062,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Expression<String>? sizeClass,
     Expression<String>? spinePhoto,
     Expression<String>? spinePhotoKey,
+    Expression<String>? coverPhotoKey,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2048,6 +2097,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       if (sizeClass != null) 'size_class': sizeClass,
       if (spinePhoto != null) 'spine_photo': spinePhoto,
       if (spinePhotoKey != null) 'spine_photo_key': spinePhotoKey,
+      if (coverPhotoKey != null) 'cover_photo_key': coverPhotoKey,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2084,6 +2134,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Value<SizeClass?>? sizeClass,
     Value<String?>? spinePhoto,
     Value<String?>? spinePhotoKey,
+    Value<String?>? coverPhotoKey,
     Value<int>? rowid,
   }) {
     return BooksCompanion(
@@ -2118,6 +2169,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       sizeClass: sizeClass ?? this.sizeClass,
       spinePhoto: spinePhoto ?? this.spinePhoto,
       spinePhotoKey: spinePhotoKey ?? this.spinePhotoKey,
+      coverPhotoKey: coverPhotoKey ?? this.coverPhotoKey,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2228,6 +2280,9 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     if (spinePhotoKey.present) {
       map['spine_photo_key'] = Variable<String>(spinePhotoKey.value);
     }
+    if (coverPhotoKey.present) {
+      map['cover_photo_key'] = Variable<String>(coverPhotoKey.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2268,6 +2323,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
           ..write('sizeClass: $sizeClass, ')
           ..write('spinePhoto: $spinePhoto, ')
           ..write('spinePhotoKey: $spinePhotoKey, ')
+          ..write('coverPhotoKey: $coverPhotoKey, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4494,6 +4550,7 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<SizeClass?> sizeClass,
   Value<String?> spinePhoto,
   Value<String?> spinePhotoKey,
+  Value<String?> coverPhotoKey,
   Value<int> rowid,
 });
 typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
@@ -4528,6 +4585,7 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<SizeClass?> sizeClass,
   Value<String?> spinePhoto,
   Value<String?> spinePhotoKey,
+  Value<String?> coverPhotoKey,
   Value<int> rowid,
 });
 
@@ -4722,6 +4780,11 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get coverPhotoKey => $composableBuilder(
+    column: $table.coverPhotoKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> pileScatterRefs(
     Expression<bool> Function($$PileScatterTableFilterComposer f) f,
   ) {
@@ -4911,6 +4974,11 @@ class $$BooksTableOrderingComposer
     column: $table.spinePhotoKey,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get coverPhotoKey => $composableBuilder(
+    column: $table.coverPhotoKey,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BooksTableAnnotationComposer
@@ -5032,6 +5100,11 @@ class $$BooksTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get coverPhotoKey => $composableBuilder(
+    column: $table.coverPhotoKey,
+    builder: (column) => column,
+  );
+
   Expression<T> pileScatterRefs<T extends Object>(
     Expression<T> Function($$PileScatterTableAnnotationComposer a) f,
   ) {
@@ -5117,6 +5190,7 @@ class $$BooksTableTableManager
                 Value<SizeClass?> sizeClass = const Value.absent(),
                 Value<String?> spinePhoto = const Value.absent(),
                 Value<String?> spinePhotoKey = const Value.absent(),
+                Value<String?> coverPhotoKey = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion(
                 updatedAt: updatedAt,
@@ -5150,6 +5224,7 @@ class $$BooksTableTableManager
                 sizeClass: sizeClass,
                 spinePhoto: spinePhoto,
                 spinePhotoKey: spinePhotoKey,
+                coverPhotoKey: coverPhotoKey,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5185,6 +5260,7 @@ class $$BooksTableTableManager
                 Value<SizeClass?> sizeClass = const Value.absent(),
                 Value<String?> spinePhoto = const Value.absent(),
                 Value<String?> spinePhotoKey = const Value.absent(),
+                Value<String?> coverPhotoKey = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion.insert(
                 updatedAt: updatedAt,
@@ -5218,6 +5294,7 @@ class $$BooksTableTableManager
                 sizeClass: sizeClass,
                 spinePhoto: spinePhoto,
                 spinePhotoKey: spinePhotoKey,
+                coverPhotoKey: coverPhotoKey,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
