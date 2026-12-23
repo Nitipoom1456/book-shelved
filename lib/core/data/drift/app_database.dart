@@ -5,6 +5,7 @@ import 'package:book_shelved/core/data/drift/tables.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/isbn.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/reading_goal.dart';
 import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:drift/drift.dart';
 
@@ -18,6 +19,8 @@ part 'app_database.g.dart';
     ExploreSwipes,
     ExploreStash,
     StatusEvents,
+    Goals,
+    PileSnapshots,
     SyncState,
   ],
 )
@@ -28,11 +31,12 @@ class AppDatabase extends _$AppDatabase {
   static final String wishPileName = PileKind.wish.defaultPileName;
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   Set<TableInfo<Table, Object?>> get localOnlyTables => {
     pileScatter,
     exploreStash,
+    pileSnapshots,
     syncState,
   };
 
@@ -110,6 +114,11 @@ class AppDatabase extends _$AppDatabase {
       from8To9: (m, schema) async {
         await m.addColumn(schema.piles, schema.piles.spineFinish);
         await m.addColumn(schema.books, schema.books.spineFinish);
+      },
+      from9To10: (m, schema) async {
+        await m.createTable(schema.goals);
+        await m.createTable(schema.pileSnapshots);
+        await m.createIndex(schema.statusEventsBookAt);
       },
     ),
     beforeOpen: (details) async {

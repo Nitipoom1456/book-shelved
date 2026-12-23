@@ -47,6 +47,7 @@ import 'package:book_shelved/features/pile/widgets/season_theme_card.dart';
 import 'package:book_shelved/features/pile/zoom/pile_zoom.dart';
 import 'package:book_shelved/features/piles/pile_label.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
+import 'package:book_shelved/features/reading_goal/widgets/goal_ring.dart';
 import 'package:book_shelved/features/shelf/shelf_cubit.dart';
 import 'package:book_shelved/features/shelf/shelf_flight.dart';
 import 'package:book_shelved/features/shelf/widgets/shelf_flight_layer.dart';
@@ -567,9 +568,10 @@ class _PileScreenState extends State<_PileScreen>
                           showWhenUnlinked: false,
                           targetAnchor: Alignment.topRight,
                           offset: Offset(
-                            -ChristmasSanta.fromRight *
-                                (MediaQuery.sizeOf(context).width -
-                                    margin.horizontal),
+                            -ChristmasSanta.fromRight(
+                              MediaQuery.sizeOf(context).width -
+                                  margin.horizontal,
+                            ),
                             -ChristmasSanta.edge,
                           ),
                           child: _ZoomChrome(
@@ -839,12 +841,26 @@ class _PilePaneState extends State<_PilePane> with TickerProviderStateMixin {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: _ZoomGrow(
-                        hidden: hidden,
-                        lifted: DeskDragScope.maybeOf(context)?.hidden,
-                        child: SplashChrome(
-                          child: PileCounter(kind: widget.pile.kind),
-                        ),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          _ZoomGrow(
+                            hidden: hidden,
+                            lifted: DeskDragScope.maybeOf(context)?.hidden,
+                            child: SplashChrome(
+                              child: PileCounter(kind: widget.pile.kind),
+                            ),
+                          ),
+                          if (widget.pile.kind == PileKind.dong)
+                            PositionedDirectional(
+                              top: 0,
+                              end: 0,
+                              child: _ZoomChrome(
+                                zoom: PileZoomScope.maybeOf(context),
+                                child: const SplashChrome(child: GoalRing()),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                     if (widget.pile.kind == PileKind.wish)

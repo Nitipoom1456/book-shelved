@@ -7,6 +7,7 @@ import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_explore_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
+import 'package:book_shelved/core/data/drift/drift_reading_goal_repository.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:book_shelved/core/sync/api_sync_service.dart';
@@ -27,6 +28,7 @@ class Device {
     );
     piles = DriftPileRepository(database, now: now);
     explore = DriftExploreRepository(database, now: now);
+    goals = DriftReadingGoalRepository(database, now: now);
     final api = ApiClient(Uri.parse('https://api.test'), adapter: connection);
     sync = ApiSyncService(
       database: database,
@@ -45,6 +47,7 @@ class Device {
   late final DriftBookRepository books;
   late final DriftPileRepository piles;
   late final DriftExploreRepository explore;
+  late final DriftReadingGoalRepository goals;
   late final ApiSyncService sync;
 
   ApiSyncService signedInTo(FakeSyncServer server, {String as = 'other'}) {

@@ -4,6 +4,7 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/reading_goal.dart';
 import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:drift/drift.dart';
 
@@ -106,6 +107,7 @@ class ExploreSwipes extends Table {
 }
 
 @DataClassName('StatusEventRow')
+@TableIndex(name: 'status_events_book_at', columns: {#bookId, #at})
 class StatusEvents extends Table {
   TextColumn get id => text()();
   TextColumn get bookId => text()();
@@ -116,6 +118,28 @@ class StatusEvents extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('GoalRow')
+class Goals extends Table with Synced {
+  TextColumn get id => text()();
+  TextColumn get targetKind => textEnum<GoalKind>()();
+  RealColumn get targetValue => real()();
+  TextColumn get dueOn => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('PileSnapshotRow')
+class PileSnapshots extends Table {
+  TextColumn get day => text()();
+  IntColumn get books => integer()();
+  RealColumn get centimeters => real()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {day};
 }
 
 @DataClassName('SyncStateRow')

@@ -2,6 +2,7 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/reading_goal.dart';
 import 'package:book_shelved/core/sync/sync_service.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
@@ -49,14 +50,19 @@ void main() {
     final gone = await add(home, 'Gone');
     final rated = await home.books.addBook(const NewBook(title: 'Rated'));
     final swipe = await home.explore.record(card, SwipeDirection.skip);
+    await home.goals.setGoal(
+      GoalPlan(kind: GoalKind.books, target: 1, dueOn: DateTime(2027)),
+    );
     await home.run();
     await away.run();
     expect(await away.titles(), {'Gone', 'Rated'});
+    expect(await away.goals.watchGoal().first, isNotNull);
 
     await forTwoHundredDays(() async {
       await home.books.deleteWish(gone.id);
       await home.piles.deletePile(trip.id);
       await home.explore.takeBack(swipe.id);
+      await home.goals.removeGoal();
       await add(home, 'Bought at home');
     });
     await away.books.rate(rated.id, 5);
@@ -68,6 +74,7 @@ void main() {
     expect((await away.books.getBook(rated.id))!.rating, 5);
     expect(await pileNames(away), ['Main', 'Wishlist']);
     expect(await away.explore.swipes(), isEmpty);
+    expect(await away.goals.watchGoal().first, isNull);
     expect(await away.books.watchPile(Pile.defaultWishId).first, hasLength(2));
 
     await home.run();
@@ -76,7 +83,7 @@ void main() {
 
     server.calls.clear();
     expect(await away.run(), SyncStatus.synced);
-    expect(server.calls.where((call) => call.contains('sync')), hasLength(4));
+    expect(server.calls.where((call) => call.contains('sync')), hasLength(5));
   });
 
   test('a connection that drops half-way starts the pull over', () async {

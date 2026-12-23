@@ -91,6 +91,7 @@ class ApiSyncService implements SyncService {
               _database.books,
               _database.statusEvents,
               _database.exploreSwipes,
+              _database.goals,
             ]),
           )
           .listen((_) => _edited()),
@@ -144,6 +145,9 @@ class ApiSyncService implements SyncService {
     await _database
         .update(_database.books)
         .write(const BooksCompanion(aside: Value(false)));
+    await _database
+        .update(_database.goals)
+        .write(const GoalsCompanion(aside: Value(false)));
     for (final table in _tables) {
       await table.markAllUnsent();
     }

@@ -3,6 +3,8 @@ import 'package:book_shelved/core/auth/account.dart';
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
+import 'package:book_shelved/core/data/drift/drift_reading_goal_repository.dart';
+import 'package:book_shelved/core/data/reading_goal.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:book_shelved/core/sync/api_sync_service.dart';
@@ -83,6 +85,19 @@ void main() {
       time.elapse(ApiSyncService.settle * 5);
       expect(phone.runs, 2);
       expect(phone.server.rows('books'), hasLength(4));
+    });
+  });
+
+  test('sends a new goal by itself', () {
+    inTime((time, phone) {
+      time.elapse(ApiSyncService.settle);
+      DriftReadingGoalRepository(phone.database)
+          .setGoal(
+            GoalPlan(kind: GoalKind.books, target: 1, dueOn: DateTime(2027)),
+          )
+          .ignore();
+      time.elapse(ApiSyncService.settle * 2);
+      expect(phone.server.rows('goals'), hasLength(1));
     });
   });
 

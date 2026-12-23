@@ -13,6 +13,8 @@ abstract interface class BookRepository {
 
   Stream<void> watchLibrary();
 
+  Stream<List<Book>> watchUnread({DateTime? at});
+
   Stream<Set<String>> watchCoverUrls();
 
   Future<Book?> getBook(String id);

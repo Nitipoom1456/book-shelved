@@ -4,6 +4,7 @@ import 'package:book_shelved/core/design_system/themes/christmas/christmas_santa
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_snow_cap.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
+import 'package:book_shelved/features/reading_goal/widgets/goal_ring.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,6 +29,7 @@ void main() {
 
   final christmas = AppTheme.christmas.data(Brightness.dark);
   final santa = find.byType(ChristmasSanta);
+  const hatRight = 77.5;
 
   Future<void> frames(WidgetTester tester, [int count = 30]) async {
     for (var i = 0; i < count; i++) {
@@ -105,6 +107,30 @@ void main() {
           }
         },
       );
+    }
+
+    for (final width in [320.0, 360.0, 393.0]) {
+      testWidgets('keeps his hat off the goal ring at ${width.toInt()} wide', (
+        tester,
+      ) async {
+        when(deps.books.watchUnread)
+            .thenAnswer((_) => Stream.value(pileBooks(50)));
+        await pumpPilePage(
+          tester,
+          deps,
+          pile: pileBooks(50),
+          theme: christmas,
+          disableAnimations: true,
+          size: Size(width, 700),
+        );
+        final ring = tester.getRect(find.byType(GoalRing));
+
+        expect(ring.size, const Size.square(44));
+        expect(
+          tester.getRect(santa).left + hatRight,
+          lessThanOrEqualTo(ring.left),
+        );
+      });
     }
 
     testWidgets('waves back when his head is tapped', (tester) async {

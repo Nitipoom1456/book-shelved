@@ -81,6 +81,9 @@ class PileCounter extends StatelessWidget {
           PileKind.wish => l10n.pileWishCount(count),
         },
         finished: finished,
+        inset: kind == PileKind.dong
+            ? AppSizes.glassIconButton + AppSpacing.of(context).sm
+            : 0,
       ),
     );
   }
@@ -91,25 +94,40 @@ class _CounterLines extends StatelessWidget {
     required this.centimeters,
     required this.count,
     this.finished = 0,
+    this.inset = 0,
   });
 
   final double centimeters;
   final String count;
   final int finished;
+  final double inset;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final typography = AppTypography.of(context);
+    final title = typography.displayTitle;
     final secondary = typography.bodySecondary.copyWith(
       color: colors.textSecondary,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          container: true,
-          child: HeightCounter(centimeters: centimeters),
+        Container(
+          width: double.infinity,
+          height:
+              (MediaQuery.textScalerOf(context).scale(title.fontSize!) *
+                      title.height!)
+                  .roundToDouble(),
+          padding: EdgeInsetsDirectional.only(end: inset),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Semantics(
+              container: true,
+              child: HeightCounter(centimeters: centimeters),
+            ),
+          ),
         ),
         Wrap(
           children: [

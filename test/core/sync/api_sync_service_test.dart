@@ -4,6 +4,7 @@ import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/reading_goal.dart';
 import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/sync/sync_service.dart';
@@ -603,5 +604,62 @@ void main() {
     await a.books.addBook(const NewBook(title: 'Private'));
     expect(await a.run(), SyncStatus.off);
     expect(server.calls, isEmpty);
+  });
+
+  group('goals', () {
+    final plan = GoalPlan(
+      kind: GoalKind.height,
+      target: 40,
+      dueOn: DateTime(2027, 6, 30),
+    );
+
+    test('a goal reaches the other device, and so does removing it', () async {
+      await a.goals.setGoal(plan);
+      expect(await a.run(), SyncStatus.synced);
+      expect(server.rows('goals').single, containsPair('dueOn', '2027-06-30'));
+      expect(
+        server.rows('goals').single,
+        containsPair('targetKind', 'height_cm'),
+      );
+      expect(await b.run(), SyncStatus.synced);
+      expect((await b.goals.watchGoal().first)?.plan, plan);
+
+      await b.goals.removeGoal();
+      await b.run();
+      await a.run();
+      expect(await a.goals.watchGoal().first, isNull);
+    });
+
+    test('an account that synced before goals existed gets them', () async {
+      await b.books.addBook(const NewBook(title: 'Mine'));
+      expect(await b.run(), SyncStatus.synced);
+      await (b.database.delete(
+        b.database.syncState,
+      )..where((s) => s.name.equals('cursor/goals'))).go();
+      await a.goals.setGoal(plan);
+      await a.run();
+      server.calls.clear();
+
+      expect(await b.run(), SyncStatus.synced);
+      expect(server.calls.where((call) => call.startsWith('POST')), isEmpty);
+      expect((await b.goals.watchGoal().first)?.plan, plan);
+    });
+
+    test('is put aside with the books, and comes back with them', () async {
+      await a.books.addBook(const NewBook(title: 'Account'));
+      await a.run();
+      await b.books.addBook(const NewBook(title: 'Phone'));
+      await b.goals.setGoal(plan);
+      expect(await b.run(), SyncStatus.waiting);
+
+      await b.sync.answer(merge: false);
+      expect(await b.goals.watchGoal().first, isNull);
+      expect(server.rows('goals'), isEmpty);
+
+      await b.sync.bringBack();
+      expect((await b.goals.watchGoal().first)?.plan, plan);
+      await b.run();
+      expect(server.rows('goals'), hasLength(1));
+    });
   });
 }

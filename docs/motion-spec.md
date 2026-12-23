@@ -524,6 +524,20 @@ A spine with the gold foil finish (YEY-46) catches the light. Nothing plays by i
 
 In code: `SpineShine`, `SpineFinishPainter`, `AppMotion.foilShine*`, `AppMotion.finishTiltDegrees`.
 
+### 27. Reading goal: the ring and the chart
+
+The ring beside the pile's height and the chart on its sheet (YEY-47). No design canvas frame yet.
+
+| Property | Value |
+| -- | -- |
+| Ring | the arc rolls to its new share over `goalRing` (`counterRoll`, the same as the height counter) on `standard`, so the number and the ring move together when a book leaves the pile |
+| Zoomed out | the ring fades with the desk and the buttons; only the counter grows |
+| Chart | the line and its fill are drawn from left to right over `goalChart` (`slow`) on `goalChartCurve` (`emphasizedCurve`); then the dot of today appears |
+| Finger on the chart | a tap or a sideways drag picks the nearest week: a hairline and the dot jump to it, and the text above says the week and the amount. No easing, so it keeps up with the finger |
+| Reduce motion | the ring and the chart show their last state at once |
+
+In code: `GoalRing`, `GoalChart` (`lib/features/reading_goal/widgets/`), `AppMotion.goalRing`, `AppMotion.goalChart*`.
+
 ## Checking motion in code
 
 - Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.

@@ -1387,4 +1387,79 @@ void main() {
       'Science fiction',
     ]);
   });
+
+  group('watchUnread', () {
+    Future<Set<String>> titles({DateTime? at}) async => {
+      for (final book in await repository.watchUnread(at: at).first) book.title,
+    };
+
+    Future<DateTime> later() async => now();
+
+    test('is every unread book, whichever pile it lies in', () async {
+      await insertPile('trip');
+      await repository.addBook(const NewBook(title: 'Main'));
+      await repository.addBook(const NewBook(title: 'Trip', pileId: 'trip'));
+      await repository.addBook(
+        const NewBook(title: 'Wish', pileId: Pile.defaultWishId),
+      );
+      final read = await repository.addBook(const NewBook(title: 'Read'));
+      await repository.changeStatus(read.id, BookStatus.reading);
+
+      expect(await titles(), {'Main', 'Trip'});
+    });
+
+    test('goes back to a moment, whatever happened since', () async {
+      final finished = await repository.addBook(
+        const NewBook(title: 'Finished since'),
+      );
+      final returned = await repository.addBook(
+        const NewBook(title: 'Was on the desk'),
+      );
+      await repository.changeStatus(returned.id, BookStatus.reading);
+      final wish = await repository.addBook(
+        const NewBook(title: 'Was a wish', pileId: Pile.defaultWishId),
+      );
+      final again = await repository.addBook(const NewBook(title: 'Again'));
+      await repository.changeStatus(again.id, BookStatus.reading);
+      await repository.changeStatus(again.id, BookStatus.finished);
+      final moment = await later();
+
+      await repository.changeStatus(finished.id, BookStatus.reading);
+      await repository.changeStatus(finished.id, BookStatus.finished);
+      await repository.readAgain(finished.id);
+      await repository.changeStatus(finished.id, BookStatus.reading);
+      await repository.changeStatus(returned.id, BookStatus.dong);
+      await repository.markBought(wish.id, purchasedAt: DateTime.utc(2020));
+      await repository.readAgain(again.id);
+      await repository.addBook(
+        NewBook(title: 'Bought long ago', purchasedAt: DateTime.utc(2020)),
+      );
+
+      expect(await titles(at: moment), {'Finished since'});
+      expect(await titles(), {
+        'Was on the desk',
+        'Was a wish',
+        'Again',
+        'Bought long ago',
+      });
+    });
+
+    test('is what the header counts when there is one pile', () async {
+      for (var i = 0; i < 55; i++) {
+        await repository.addBook(NewBook(title: '$i', pageCount: 100 + i));
+      }
+      final header = await repository.watchPile(Pile.defaultId).first;
+      final unread = await repository.watchUnread().first;
+
+      expect({for (final book in unread) book}, {...header});
+    });
+
+    test('a book taken back was never in the pile', () async {
+      final book = await repository.addBook(const NewBook(title: 'Oops'));
+      final moment = await later();
+      await repository.undoAdd(book.id);
+
+      expect(await titles(at: moment), isEmpty);
+    });
+  });
 }

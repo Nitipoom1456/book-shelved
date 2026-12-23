@@ -72,13 +72,17 @@ void main() {
       );
     });
 
-    test('scatter, the Explore stash and sync cursors stay on the device', () {
-      expect(database.localOnlyTables, {
-        database.pileScatter,
-        database.exploreStash,
-        database.syncState,
-      });
-    });
+    test(
+      'scatter, the Explore stash, heights and cursors stay on the device',
+      () {
+        expect(database.localOnlyTables, {
+          database.pileScatter,
+          database.exploreStash,
+          database.pileSnapshots,
+          database.syncState,
+        });
+      },
+    );
   });
 
   group('shuffle', () {

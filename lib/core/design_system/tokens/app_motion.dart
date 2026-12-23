@@ -238,6 +238,10 @@ abstract final class AppMotion {
   static const foundRing = Duration(milliseconds: 1200);
   static const foundRingPulses = 1.5;
 
+  static const Duration goalRing = counterRoll;
+  static const Duration goalChart = slow;
+  static const Curve goalChartCurve = emphasizedCurve;
+
   static const wrappedSlide = Duration(seconds: 6);
   static const Duration wrappedCount = slow;
   static const Curve wrappedCountCurve = emphasizedCurve;
