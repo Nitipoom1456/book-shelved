@@ -11,9 +11,8 @@ class HeightCounter extends StatelessWidget {
 
   final double centimeters;
 
-  static String label(BuildContext context, double centimeters) {
-    final l10n = context.l10n;
-    final locale = Localizations.localeOf(context).toLanguageTag();
+  static String text(AppLocalizations l10n, double centimeters) {
+    final locale = l10n.localeName;
     return switch (PileHeight.unitFor(centimeters)) {
       HeightUnit.centimeters => l10n.pileHeightCentimeters(
         NumberFormat.decimalPattern(locale).format(centimeters.round()),
@@ -32,7 +31,7 @@ class HeightCounter extends StatelessWidget {
     final style = AppTypography.of(context).displayTitle
         .copyWith(color: AppColors.of(context).textPrimary);
     return Semantics(
-      label: label(context, centimeters),
+      label: text(context.l10n, centimeters),
       excludeSemantics: true,
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: centimeters),
@@ -41,7 +40,7 @@ class HeightCounter extends StatelessWidget {
             : AppMotion.counterRoll,
         curve: AppMotion.standardCurve,
         builder: (context, value, _) =>
-            Text(label(context, value), style: style),
+            Text(text(context.l10n, value), style: style),
       ),
     );
   }

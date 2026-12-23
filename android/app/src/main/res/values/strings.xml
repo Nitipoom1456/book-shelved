@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Gong Book</string>
+    <string name="widget_book_name">Longest wait</string>
+    <string name="widget_book_description">The book that has waited in your pile the longest.</string>
+    <string name="widget_pile_name">Your pile</string>
+    <string name="widget_pile_description">Your unread books, stacked up.</string>
+    <string name="widget_unopened">Open Gong Book to see your pile here.</string>
 </resources>

@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">กองบุ๊ค</string>
+    <string name="widget_book_name">เล่มที่ดองนานสุด</string>
+    <string name="widget_book_description">เล่มที่รออยู่ในกองนานที่สุด</string>
+    <string name="widget_pile_name">กองของคุณ</string>
+    <string name="widget_pile_description">หนังสือที่ยังไม่ได้อ่านทั้งกอง</string>
+    <string name="widget_unopened">เปิดกองบุ๊คเพื่อดูกองของคุณที่นี่</string>
 </resources>

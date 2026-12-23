@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#E0703A</color>
+    <color name="widget_canvas">#FBF8F3</color>
+    <color name="widget_ink">#1C1A17</color>
+    <color name="widget_ink_secondary">#6E675D</color>
 </resources>

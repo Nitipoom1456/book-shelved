@@ -124,6 +124,23 @@ void main() {
     expect(page(tester), 1);
   });
 
+  testWidgets('tapping the pile on the home screen turns back to Main', (
+    tester,
+  ) async {
+    await pumpPilePage(tester, deps, pile: pileBooks(3));
+    await tester.tap(tab('Work'));
+    await tester.pumpAndSettle();
+    expect(page(tester), 1);
+
+    deps.homeWidgets.tap('/book/dune');
+    await tester.pumpAndSettle();
+    expect(page(tester), 1);
+
+    deps.homeWidgets.tap('/');
+    await tester.pumpAndSettle();
+    expect(page(tester), 0);
+  });
+
   testWidgets('on the second pile, hold and drag still puts a book on the '
       'desk', (tester) async {
     final library = await pumpPilePage(tester, deps, pile: pileBooks(3));

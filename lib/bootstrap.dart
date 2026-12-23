@@ -31,6 +31,8 @@ import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/lifetime_shop.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/revenue_cat_entitlement_service.dart';
+import 'package:book_shelved/core/home_widget/home_widgets.dart';
+import 'package:book_shelved/core/home_widget/plugin_home_widgets.dart';
 import 'package:book_shelved/core/motion/sensor_shake.dart';
 import 'package:book_shelved/core/motion/sensor_tilt.dart';
 import 'package:book_shelved/core/motion/shake.dart';
@@ -49,6 +51,7 @@ import 'package:book_shelved/core/sync/photo_sync.dart';
 import 'package:book_shelved/core/sync/sync_service.dart';
 import 'package:book_shelved/core/themes/prefs_theme_store.dart';
 import 'package:book_shelved/core/themes/theme_store.dart';
+import 'package:book_shelved/features/home_widget/pile_widget_publisher.dart';
 import 'package:book_shelved/features/monthly_summary/monthly_reminders.dart';
 import 'package:book_shelved/features/reading_goal/pile_recorder.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
@@ -124,6 +127,14 @@ Future<void> bootstrap({
   final auth = await ApiAuthRepository.load(authConfig);
   final revenueCat = await _revenueCat(auth);
   final entitlements = revenueCat ?? LocalEntitlementService.fromEnvironment();
+  final homeWidgets = PluginHomeWidgets();
+  PileWidgetPublisher(
+    books: books,
+    piles: piles,
+    entitlements: entitlements,
+    photos: spines,
+    widgets: homeWidgets,
+  ).start();
   final sync = ApiSyncService(
     database: db,
     api: auth.api,
@@ -169,6 +180,7 @@ Future<void> bootstrap({
         RepositoryProvider<Shake>.value(value: shake),
         RepositoryProvider<Bookstores>.value(value: stores),
         RepositoryProvider<Notifications>.value(value: notifications),
+        RepositoryProvider<HomeWidgets>.value(value: homeWidgets),
         RepositoryProvider<WrappedSeason>.value(value: const WrappedSeason()),
         RepositoryProvider<ImageShare>.value(value: SystemImageShare()),
       ],

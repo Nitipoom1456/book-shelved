@@ -20,6 +20,7 @@ import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/entitlement/lifetime_shop.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
+import 'package:book_shelved/core/home_widget/home_widgets.dart';
 import 'package:book_shelved/core/motion/shake.dart';
 import 'package:book_shelved/core/motion/tilt.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
@@ -126,6 +127,33 @@ final class FakeTilt extends Tilt {
 
   @override
   Stream<TiltSample> samples() => _samples.stream;
+}
+
+class FakeHomeWidgets implements HomeWidgets {
+  String? launchRoute;
+  final shown = <Map<String, Object?>>[];
+  final pictures = <Uint8List?>[];
+  bool fails = false;
+  final _taps = StreamController<String>.broadcast();
+
+  void tap(String route) => _taps.add(route);
+
+  @override
+  Future<void> show(Map<String, Object?> card, {Uint8List? picture}) async {
+    if (fails) throw StateError('no widgets');
+    shown.add(card);
+    pictures.add(picture);
+  }
+
+  @override
+  Stream<String> get taps => _taps.stream;
+
+  @override
+  Future<String?> takeLaunchRoute() async {
+    final route = launchRoute;
+    launchRoute = null;
+    return route;
+  }
 }
 
 final class FakeShake extends Shake {
@@ -560,6 +588,7 @@ class AppDependencies {
   final sync = FakeSync();
   final gong = FakeGong();
   final notifications = FakeNotifications();
+  final homeWidgets = FakeHomeWidgets();
   final themes = FakeThemeStore();
   final tilt = FakeTilt();
   final shake = FakeShake();
@@ -583,6 +612,7 @@ class AppDependencies {
     RepositoryProvider<SyncService>.value(value: sync),
     RepositoryProvider<Gong>.value(value: gong),
     RepositoryProvider<Notifications>.value(value: notifications),
+    RepositoryProvider<HomeWidgets>.value(value: homeWidgets),
     RepositoryProvider<ThemeStore>.value(value: themes),
     RepositoryProvider<Tilt>.value(value: tilt),
     RepositoryProvider<Shake>.value(value: shake),

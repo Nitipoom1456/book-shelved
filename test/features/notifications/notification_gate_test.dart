@@ -2,6 +2,7 @@ import 'package:book_shelved/app.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
 import 'package:book_shelved/features/notifications/notification_sheet.dart';
+import 'package:book_shelved/features/paywall/paywall_page.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -101,6 +102,26 @@ void main() {
     await pumpApp(tester);
 
     expect(find.byType(BookDetailPage), findsOneWidget);
+    expect(find.byType(NotificationSheet), findsNothing);
+  });
+
+  testWidgets('a tapped home screen widget opens its book', (tester) async {
+    await pumpApp(tester);
+
+    deps.homeWidgets.tap('/book/dune');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BookDetailPage), findsOneWidget);
+  });
+
+  testWidgets('a widget that launched the app wins over the sheet', (
+    tester,
+  ) async {
+    deps.notifications.ask = true;
+    deps.homeWidgets.launchRoute = '/paywall';
+    await pumpApp(tester);
+
+    expect(find.byType(PaywallPage), findsOneWidget);
     expect(find.byType(NotificationSheet), findsNothing);
   });
 }

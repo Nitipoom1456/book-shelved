@@ -78,4 +78,8 @@ abstract final class AppSizes {
   static const goalChartLine = 2.0;
   static const goalChartTarget = 1.5;
   static const goalChartDot = 5.0;
+  static const widgetPile = 160.0;
+  static const widgetPileDensity = 3.0;
+  static const widgetPileHeadroom = 4.0;
+  static const widgetPileMinScale = 0.2;
 }

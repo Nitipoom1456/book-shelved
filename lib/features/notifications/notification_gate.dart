@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:book_shelved/core/home_widget/home_widgets.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/features/notifications/notification_sheet.dart';
 import 'package:book_shelved/features/splash/splash_scope.dart';
@@ -17,7 +18,7 @@ class NotificationGate extends StatefulWidget {
 }
 
 class _NotificationGateState extends State<NotificationGate> {
-  StreamSubscription<String>? _taps;
+  List<StreamSubscription<String>> _taps = const [];
   bool _started = false;
 
   @override
@@ -26,13 +27,21 @@ class _NotificationGateState extends State<NotificationGate> {
     if (_started) return;
     _started = true;
     final notifications = context.read<Notifications>();
-    _taps = notifications.taps.listen(_open);
-    unawaited(_afterSplash(notifications));
+    final widgets = context.read<HomeWidgets>();
+    _taps = [
+      for (final taps in [notifications.taps, widgets.taps]) taps.listen(_open),
+    ];
+    unawaited(_afterSplash(notifications, widgets));
   }
 
-  Future<void> _afterSplash(Notifications notifications) async {
+  Future<void> _afterSplash(
+    Notifications notifications,
+    HomeWidgets widgets,
+  ) async {
     await SplashScope.over(context);
-    final route = await notifications.takeLaunchRoute();
+    final route =
+        await widgets.takeLaunchRoute() ??
+        await notifications.takeLaunchRoute();
     if (!mounted) return;
     if (route != null) return _open(route);
     if (!await notifications.shouldAsk() || !mounted) return;
@@ -46,7 +55,9 @@ class _NotificationGateState extends State<NotificationGate> {
 
   @override
   void dispose() {
-    unawaited(_taps?.cancel());
+    for (final taps in _taps) {
+      unawaited(taps.cancel());
+    }
     super.dispose();
   }
 

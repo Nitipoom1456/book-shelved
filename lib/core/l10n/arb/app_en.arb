@@ -1805,5 +1805,11 @@
   "paywallGoals": "A goal for your pile",
   "@paywallGoals": {"description": "Benefit on the paywall: reading goals."},
   "paywallGoalsHint": "Watch it get shorter, week by week.",
-  "@paywallGoalsHint": {"description": "Hint under the goals benefit."}
+  "@paywallGoalsHint": {"description": "Hint under the goals benefit."},
+  "widgetLocked": "Unlock with Lifetime",
+  "@widgetLocked": {"description": "On the home screen widget of a free user. A tap opens the paywall."},
+  "paywallWidget": "Your pile on the home screen",
+  "@paywallWidget": {"description": "Benefit on the paywall: the home screen widgets."},
+  "paywallWidgetHint": "A widget with the pile, or the book that has waited longest.",
+  "@paywallWidgetHint": {"description": "Hint under the home screen widget benefit."}
 }
