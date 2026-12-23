@@ -22,6 +22,40 @@ class FakeSyncServer {
 
   Row row(String table, String id) => _rows[table]![id]!.row;
 
+  void holdBook(String title) => _push('books', [
+    {
+      'id': title,
+      'updatedAt': '2026-01-01T00:00:00.000Z',
+      'addedAt': '2026-01-01T00:00:00.000Z',
+      'pileId': 'main',
+      'title': title,
+      'status': 'dong',
+      for (final empty in const [
+        'deletedAt',
+        'isbn',
+        'googleBooksId',
+        'pageCount',
+        'coverUrl',
+        'pricePaid',
+        'purchasedAt',
+        'startedAt',
+        'finishedAt',
+        'rating',
+        'note',
+        'sortOrder',
+        'heightMm',
+        'widthMm',
+        'thicknessMm',
+        'sizeClass',
+        'spineColor',
+        'spinePhotoKey',
+      ])
+        empty: null,
+      for (final list in ['authors', 'categories', 'pastReads'])
+        list: <Object?>[],
+    },
+  ]);
+
   ({int status, Object? body}) handle(String method, Uri uri, String sent) {
     calls.add('$method ${uri.path}');
     if (!paid) return (status: 403, body: {'type': 'entitlements/required'});

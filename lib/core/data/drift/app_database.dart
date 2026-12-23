@@ -27,7 +27,7 @@ class AppDatabase extends _$AppDatabase {
   static final String wishPileName = PileKind.wish.defaultPileName;
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   Set<TableInfo<Table, Object?>> get localOnlyTables => {
     pileScatter,
@@ -98,6 +98,10 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.exploreSwipes, schema.exploreSwipes.unsent);
         await m.createTable(schema.statusEvents);
         await m.createTable(schema.syncState);
+      },
+      from6To7: (m, schema) async {
+        await m.addColumn(schema.piles, schema.piles.aside);
+        await m.addColumn(schema.books, schema.books.aside);
       },
     ),
     beforeOpen: (details) async {

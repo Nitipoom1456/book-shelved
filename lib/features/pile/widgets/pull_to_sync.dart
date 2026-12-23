@@ -19,7 +19,10 @@ class PullToSync extends StatelessWidget {
     final problem = switch (sync.status) {
       SyncStatus.offline => l10n.syncOffline,
       SyncStatus.failed => l10n.syncFailed,
-      SyncStatus.off || SyncStatus.syncing || SyncStatus.synced => null,
+      SyncStatus.off ||
+      SyncStatus.waiting ||
+      SyncStatus.syncing ||
+      SyncStatus.synced => null,
     };
     if (problem == null) return;
     messenger

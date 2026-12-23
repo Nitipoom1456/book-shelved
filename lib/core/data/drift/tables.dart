@@ -10,6 +10,7 @@ mixin Synced on Table {
   IntColumn get updatedAt => integer().withDefault(const Constant(0))();
   IntColumn get deletedAt => integer().nullable()();
   BoolColumn get unsent => boolean().withDefault(const Constant(true))();
+  BoolColumn get aside => boolean().withDefault(const Constant(false))();
 }
 
 @DataClassName('PileRow')

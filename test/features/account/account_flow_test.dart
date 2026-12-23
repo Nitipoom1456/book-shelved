@@ -150,4 +150,17 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('books put aside come back from Settings, signed out too', (
+    tester,
+  ) async {
+    deps.sync.aside = 2;
+    await open(tester, '/settings');
+    await reveal(tester, '2 books put aside');
+    await tester.tap(find.text('2 books put aside'));
+    await tester.pumpAndSettle();
+
+    expect(deps.sync.aside, 0);
+    expect(find.textContaining('put aside'), findsNothing);
+  });
 }

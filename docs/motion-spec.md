@@ -491,6 +491,22 @@ Cards of suggested books, opened from a wish pile (YEY-87). Design canvas frame:
 
 In code: `ExploreStack` (`lib/features/explore/widgets/explore_stack.dart`), `SwipeIntent` (`lib/features/explore/swipe_intent.dart`), `AppMotion.explore*`.
 
+### 25. Moving in: the pile goes up to the cloud
+
+The first upload after signing in (YEY-42). No design canvas frame yet.
+
+| Property | Value |
+| -- | -- |
+| Sheet | a glass sheet rises with the standard sheet motion (moment 7) once the pile page is on top. When the account already has books it opens with the merge question, and Merge turns the same sheet into the progress sheet. |
+| Picture | up to five of the person's own spines lie under a `color/accent/pickle` cloud, each `moveInRestOffset` = 8 px off centre at most, seeded by book id. |
+| Progress | the picture and the bar follow the rows sent. A jump plays over `moveIn` = 1.6 s, so an upload that is one request still shows the whole flight. |
+| Flight | the books leave from the top. Each takes `moveInBookSpan` = 45 % of the progress, with starts spread evenly: up to the cloud on `moveInCurve` (`standardCurve`), scaling 1 → `moveInScale` = 0.2, leaning up to `moveInTiltDegrees` = 10° on the way and fading out from `moveInFadeFrom` = 70 % of its flight. |
+| Done | the cloud gets a check mark and glides to the middle of the picture over `emphasized` on `emphasizedCurve`, the text changes, and the sheet's height follows over `standard`. The sheet stays until it is closed. |
+| Offline or failed | the books stop where they are and the text says it carries on by itself. |
+| Reduce motion | no flight and no played jump: the books fade out where they lie as the bar fills, and the cloud and the sheet jump to their last place. |
+
+In code: `MoveInGate`, `MoveInSheet`, `MoveInStage` (`lib/features/account/`), `AppMotion.moveIn*`.
+
 ## Checking motion in code
 
 - Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.

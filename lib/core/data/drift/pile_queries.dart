@@ -6,9 +6,13 @@ import 'package:drift/drift.dart';
 const List<BookStatus> stackedStatuses = [BookStatus.dong, BookStatus.wish];
 
 extension PileQueries on AppDatabase {
-  Expression<bool> get isLiveBook => books.deletedAt.isNull();
+  Expression<bool> get isLiveBook =>
+      books.deletedAt.isNull() & books.aside.not();
 
-  Expression<bool> get isLivePile => piles.deletedAt.isNull();
+  Expression<bool> get isLivePile =>
+      piles.deletedAt.isNull() & piles.aside.not();
+
+  Expression<bool> get isAsideBook => books.deletedAt.isNull() & books.aside;
 
   Expression<bool> get isStacked =>
       isLiveBook & books.status.isInValues(stackedStatuses);

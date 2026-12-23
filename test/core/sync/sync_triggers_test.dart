@@ -120,6 +120,33 @@ void main() {
       );
     });
   });
+
+  test('an unanswered question is not asked again by itself', () {
+    inTime(user: null, (time, phone) {
+      phone.server.holdBook('Account');
+      phone.books.addBook(const NewBook(title: 'Mine')).ignore();
+      time.elapse(ApiSyncService.settle);
+      phone.server.calls.clear();
+      phone.auth.show(_reader);
+      time.elapse(ApiSyncService.settle);
+      expect(phone.sync.status, SyncStatus.waiting);
+      expect(phone.server.calls, ['GET /v1/sync/books']);
+
+      binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      phone.books.addBook(const NewBook(title: 'Another')).ignore();
+      time.elapse(ApiSyncService.longestRetry);
+      expect(phone.server.calls, hasLength(1));
+
+      phone.auth.show(null);
+      time.flushMicrotasks();
+      expect(phone.sync.status, SyncStatus.off);
+      phone.auth.show(_reader);
+      time.elapse(ApiSyncService.settle);
+      expect(phone.sync.status, SyncStatus.waiting);
+    });
+  });
 }
 
 class _Phone {

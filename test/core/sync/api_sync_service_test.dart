@@ -44,6 +44,17 @@ class Device {
   late final DriftExploreRepository explore;
   late final ApiSyncService sync;
 
+  ApiSyncService signedInTo(FakeSyncServer server, {String as = 'other'}) =>
+      ApiSyncService(
+        database: database,
+        api: ApiClient(
+          Uri.parse('https://api.test'),
+          adapter: SyncConnection(server),
+        ),
+        auth: auth..user = Account(id: as, provider: SignInProvider.apple),
+        entitlements: entitlements,
+      );
+
   Future<SyncStatus> run() async {
     await sync.syncNow();
     return sync.status;
@@ -195,6 +206,7 @@ void main() {
   });
 
   test('a connection that drops at any point loses nothing', () async {
+    await a.run();
     for (var i = 0; i < 3; i++) {
       await b.books.addBook(NewBook(title: 'B$i'));
     }
@@ -418,19 +430,196 @@ void main() {
     await a.run();
 
     final other = FakeSyncServer();
-    final moved = SyncConnection(other);
-    final sync = ApiSyncService(
-      database: a.database,
-      api: ApiClient(Uri.parse('https://api.test'), adapter: moved),
-      auth: a.auth
-        ..user = const Account(id: 'other', provider: SignInProvider.apple),
-      entitlements: a.entitlements,
-    );
+    final sync = a.signedInTo(other);
     await sync.syncNow();
     await sync.close();
 
     expect(other.rows('books'), hasLength(1));
     expect(other.rows('piles'), hasLength(2));
+  });
+
+  group('a device with its own books signs in to an account with books', () {
+    late Pile trip;
+    late Book mine;
+
+    setUp(() async {
+      await a.books.addBook(const NewBook(title: 'Account'));
+      await a.piles.renamePile(Pile.defaultId, 'Home');
+      await a.run();
+      later();
+      trip = await b.piles.createPile('Trip', PileKind.dong);
+      await b.piles.renamePile(Pile.defaultId, 'Phone');
+      mine = await b.books.addBook(NewBook(title: 'Phone', pileId: trip.id));
+      await b.explore.record(
+        const CatalogBook(title: 'Card', isbn: '9780306406157'),
+        SwipeDirection.skip,
+      );
+      server.calls.clear();
+    });
+
+    Future<List<String>> pileNames(Device device) async => [
+      for (final pile in await device.piles.watchPiles().first) pile.name,
+    ];
+
+    test('nothing moves until the question is answered', () async {
+      expect(await b.run(), SyncStatus.waiting);
+      expect(await b.run(), SyncStatus.waiting);
+
+      expect(server.calls.toSet(), {'GET /v1/sync/books'});
+      expect(await b.titles(), {'Phone'});
+      expect(b.sync.moveIn, isNull);
+    });
+
+    test('Merge puts both libraries in both places', () async {
+      await b.run();
+      await b.sync.answer(merge: true);
+      await a.run();
+
+      expect(b.sync.status, SyncStatus.synced);
+      expect(b.sync.moveIn!.sent, b.sync.moveIn!.total);
+      for (final device in [a, b]) {
+        expect(await device.titles(), {'Account', 'Phone'});
+        expect(await pileNames(device), ['Phone', 'Wishlist', 'Trip']);
+      }
+      expect(await a.explore.swipes(), hasLength(1));
+    });
+
+    test('Keep account only sends nothing and hides, not deletes', () async {
+      await b.run();
+      await b.sync.answer(merge: false);
+
+      expect(b.sync.status, SyncStatus.synced);
+      expect(b.sync.moveIn, isNull);
+      expect(server.calls.where((call) => call.startsWith('POST')), isEmpty);
+      expect(await b.titles(), {'Account'});
+      expect(await pileNames(b), ['Home', 'Wishlist']);
+      expect(await b.sync.watchAside().first, 1);
+      expect(await b.database.select(b.database.books).get(), hasLength(2));
+    });
+
+    test('an answer given offline holds', () async {
+      await b.run();
+      b.connection.online = false;
+      await b.sync.answer(merge: false);
+      expect(b.sync.status, SyncStatus.offline);
+      expect(await b.titles(), isEmpty);
+
+      b.connection.online = true;
+      expect(await b.run(), SyncStatus.synced);
+      expect(await b.titles(), {'Account'});
+    });
+
+    test('bringing the books back sends them too', () async {
+      await b.run();
+      await b.sync.answer(merge: false);
+      await b.sync.bringBack();
+
+      expect(await b.sync.watchAside().first, 0);
+      expect(await b.titles(), {'Account', 'Phone'});
+      expect((await b.books.getBook(mine.id))!.pileId, trip.id);
+
+      await b.run();
+      await a.run();
+      expect(await a.titles(), {'Account', 'Phone'});
+      expect(server.rows('status-events'), hasLength(2));
+      expect(server.rows('explore-swipes'), hasLength(1));
+    });
+
+    test('books put aside stay out of the next account too', () async {
+      await b.run();
+      await b.sync.answer(merge: false);
+      final other = FakeSyncServer();
+      final sync = b.signedInTo(other);
+      await sync.syncNow();
+      await sync.close();
+
+      expect(
+        [for (final book in other.rows('books')) book['title']],
+        ['Account'],
+      );
+      expect(other.rows('status-events'), hasLength(1));
+      expect(
+        [for (final pile in other.rows('piles')) pile['name']],
+        ['Home', 'Wishlist'],
+      );
+    });
+
+    test('photos of books put aside are still in use', () async {
+      await b.books.setSpinePhoto(mine.id, 'spine.png');
+      await b.run();
+      await b.sync.answer(merge: false);
+
+      expect(await b.books.spinePhotos(), {'spine.png'});
+    });
+  });
+
+  test('a book put aside returns when its account does, edits kept', () async {
+    final same = await a.books.addBook(const NewBook(title: 'Same'));
+    final edited = await a.books.addBook(const NewBook(title: 'Edited'));
+    await a.run();
+    later();
+    await a.books.rate(edited.id, 5);
+
+    final other = FakeSyncServer();
+    final helper = Device(other, () => clock);
+    addTearDown(helper.close);
+    await helper.books.addBook(const NewBook(title: 'Other'));
+    await helper.run();
+    final sync = a.signedInTo(other);
+    await sync.syncNow();
+    await sync.answer(merge: false);
+    await sync.close();
+    expect(await a.titles(), {'Other'});
+
+    a.auth.user = const Account(id: 'reader', provider: SignInProvider.google);
+    expect(await a.run(), SyncStatus.waiting);
+    await a.sync.answer(merge: false);
+    await a.run();
+
+    expect(await a.titles(), {'Same', 'Edited'});
+    expect(await a.books.getBook(same.id), isNotNull);
+    expect(server.row('books', edited.id)['rating'], 5);
+  });
+
+  test('an account whose books are all deleted asks nothing', () async {
+    final wish = await a.books.addBook(
+      const NewBook(title: 'Wish', pileId: Pile.defaultWishId),
+    );
+    await a.run();
+    later();
+    await a.books.deleteWish(wish.id);
+    await a.run();
+
+    await b.books.addBook(const NewBook(title: 'Mine'));
+    expect(await b.run(), SyncStatus.synced);
+    expect(b.sync.moveIn, isNotNull);
+  });
+
+  test('an interrupted first upload goes on after a restart', () async {
+    for (var i = 0; i < 450; i++) {
+      await a.books.addBook(NewBook(title: 'Book $i'));
+    }
+    var posts = 0;
+    a.connection.before = (call) {
+      if (call != 'POST /v1/sync/books') return;
+      a.connection.online = ++posts < 2;
+    };
+    expect(await a.run(), SyncStatus.offline);
+    expect(a.sync.moveIn, (sent: 202, total: 902));
+    expect(await a.unsent(), 250);
+
+    a.connection
+      ..before = null
+      ..online = true;
+    server.calls.clear();
+    final restarted = a.signedInTo(server, as: 'reader');
+    await restarted.syncNow();
+    await restarted.close();
+
+    expect(restarted.status, SyncStatus.synced);
+    expect(server.calls.where((c) => c == 'POST /v1/sync/books').length, 2);
+    expect(server.rows('books'), hasLength(450));
+    expect(await a.titles(), hasLength(450));
   });
 
   test('signing out in the middle stops before the next request', () async {
@@ -439,7 +628,11 @@ void main() {
       if (call == 'GET /v1/sync/piles') a.auth.show(null);
     };
     expect(await a.run(), SyncStatus.off);
-    expect(server.calls, ['POST /v1/sync/piles', 'GET /v1/sync/piles']);
+    expect(server.calls, [
+      'GET /v1/sync/books',
+      'POST /v1/sync/piles',
+      'GET /v1/sync/piles',
+    ]);
     expect(await a.unsent(), 1);
   });
 

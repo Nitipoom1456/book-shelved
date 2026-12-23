@@ -64,4 +64,7 @@ abstract final class AppSizes {
   static const spineThumbHeight = 96.0;
   static const spineDetailHeight = 150.0;
   static const sizeChipHeight = 44.0;
+  static const moveInStage = 200.0;
+  static const moveInCloud = 72.0;
+  static const moveInSpine = 150.0;
 }

@@ -1,6 +1,7 @@
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
+import 'package:book_shelved/core/entitlement/entitlement_service.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/account/account_cubit.dart';
 import 'package:book_shelved/features/account/provider_name.dart';
@@ -22,6 +23,12 @@ class PaywallPage extends StatelessWidget {
 
 class _Paywall extends StatelessWidget {
   const new();
+
+  Future<void> _signIn(BuildContext context) async {
+    final entitlements = context.read<EntitlementService>();
+    final signedIn = await context.push<bool>('/sign-in') ?? false;
+    if (signedIn && entitlements.canSync && context.mounted) context.go('/');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +71,7 @@ class _Paywall extends StatelessWidget {
                 ),
               if (account.canSignIn)
                 TextButton(
-                  onPressed: () => context.push<bool>('/sign-in'),
+                  onPressed: () => _signIn(context),
                   child: Text(l10n.paywallSignIn),
                 ),
               TextButton(

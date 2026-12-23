@@ -44,6 +44,19 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _asideMeta = const VerificationMeta('aside');
+  @override
+  late final GeneratedColumn<bool> aside = GeneratedColumn<bool>(
+    'aside',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("aside" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -109,6 +122,7 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
     updatedAt,
     deletedAt,
     unsent,
+    aside,
     id,
     name,
     sortOrder,
@@ -144,6 +158,12 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
       context.handle(
         _unsentMeta,
         unsent.isAcceptableOrUnknown(data['unsent']!, _unsentMeta),
+      );
+    }
+    if (data.containsKey('aside')) {
+      context.handle(
+        _asideMeta,
+        aside.isAcceptableOrUnknown(data['aside']!, _asideMeta),
       );
     }
     if (data.containsKey('id')) {
@@ -196,6 +216,10 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}unsent'],
       )!,
+      aside: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}aside'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -242,6 +266,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
   final int updatedAt;
   final int? deletedAt;
   final bool unsent;
+  final bool aside;
   final String id;
   final String name;
   final int sortOrder;
@@ -252,6 +277,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
     required this.updatedAt,
     this.deletedAt,
     required this.unsent,
+    required this.aside,
     required this.id,
     required this.name,
     required this.sortOrder,
@@ -267,6 +293,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
       map['deleted_at'] = Variable<int>(deletedAt);
     }
     map['unsent'] = Variable<bool>(unsent);
+    map['aside'] = Variable<bool>(aside);
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['sort_order'] = Variable<int>(sortOrder);
@@ -289,6 +316,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
           ? const Value.absent()
           : Value(deletedAt),
       unsent: Value(unsent),
+      aside: Value(aside),
       id: Value(id),
       name: Value(name),
       sortOrder: Value(sortOrder),
@@ -307,6 +335,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
       deletedAt: serializer.fromJson<int?>(json['deletedAt']),
       unsent: serializer.fromJson<bool>(json['unsent']),
+      aside: serializer.fromJson<bool>(json['aside']),
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
@@ -326,6 +355,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
       'updatedAt': serializer.toJson<int>(updatedAt),
       'deletedAt': serializer.toJson<int?>(deletedAt),
       'unsent': serializer.toJson<bool>(unsent),
+      'aside': serializer.toJson<bool>(aside),
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'sortOrder': serializer.toJson<int>(sortOrder),
@@ -343,6 +373,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
     int? updatedAt,
     Value<int?> deletedAt = const Value.absent(),
     bool? unsent,
+    bool? aside,
     String? id,
     String? name,
     int? sortOrder,
@@ -353,6 +384,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     unsent: unsent ?? this.unsent,
+    aside: aside ?? this.aside,
     id: id ?? this.id,
     name: name ?? this.name,
     sortOrder: sortOrder ?? this.sortOrder,
@@ -365,6 +397,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
       unsent: data.unsent.present ? data.unsent.value : this.unsent,
+      aside: data.aside.present ? data.aside.value : this.aside,
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
@@ -380,6 +413,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('unsent: $unsent, ')
+          ..write('aside: $aside, ')
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('sortOrder: $sortOrder, ')
@@ -395,6 +429,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
     updatedAt,
     deletedAt,
     unsent,
+    aside,
     id,
     name,
     sortOrder,
@@ -409,6 +444,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
           other.unsent == this.unsent &&
+          other.aside == this.aside &&
           other.id == this.id &&
           other.name == this.name &&
           other.sortOrder == this.sortOrder &&
@@ -421,6 +457,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
   final Value<int> updatedAt;
   final Value<int?> deletedAt;
   final Value<bool> unsent;
+  final Value<bool> aside;
   final Value<String> id;
   final Value<String> name;
   final Value<int> sortOrder;
@@ -432,6 +469,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.unsent = const Value.absent(),
+    this.aside = const Value.absent(),
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.sortOrder = const Value.absent(),
@@ -444,6 +482,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.unsent = const Value.absent(),
+    this.aside = const Value.absent(),
     required String id,
     required String name,
     required int sortOrder,
@@ -459,6 +498,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     Expression<int>? updatedAt,
     Expression<int>? deletedAt,
     Expression<bool>? unsent,
+    Expression<bool>? aside,
     Expression<String>? id,
     Expression<String>? name,
     Expression<int>? sortOrder,
@@ -471,6 +511,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (unsent != null) 'unsent': unsent,
+      if (aside != null) 'aside': aside,
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (sortOrder != null) 'sort_order': sortOrder,
@@ -485,6 +526,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     Value<int>? updatedAt,
     Value<int?>? deletedAt,
     Value<bool>? unsent,
+    Value<bool>? aside,
     Value<String>? id,
     Value<String>? name,
     Value<int>? sortOrder,
@@ -497,6 +539,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
       unsent: unsent ?? this.unsent,
+      aside: aside ?? this.aside,
       id: id ?? this.id,
       name: name ?? this.name,
       sortOrder: sortOrder ?? this.sortOrder,
@@ -518,6 +561,9 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     }
     if (unsent.present) {
       map['unsent'] = Variable<bool>(unsent.value);
+    }
+    if (aside.present) {
+      map['aside'] = Variable<bool>(aside.value);
     }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
@@ -553,6 +599,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('unsent: $unsent, ')
+          ..write('aside: $aside, ')
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('sortOrder: $sortOrder, ')
@@ -605,6 +652,19 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
       'CHECK ("unsent" IN (0, 1))',
     ),
     defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _asideMeta = const VerificationMeta('aside');
+  @override
+  late final GeneratedColumn<bool> aside = GeneratedColumn<bool>(
+    'aside',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("aside" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
@@ -888,6 +948,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     updatedAt,
     deletedAt,
     unsent,
+    aside,
     id,
     title,
     authors,
@@ -944,6 +1005,12 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
       context.handle(
         _unsentMeta,
         unsent.isAcceptableOrUnknown(data['unsent']!, _unsentMeta),
+      );
+    }
+    if (data.containsKey('aside')) {
+      context.handle(
+        _asideMeta,
+        aside.isAcceptableOrUnknown(data['aside']!, _asideMeta),
       );
     }
     if (data.containsKey('id')) {
@@ -1116,6 +1183,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}unsent'],
       )!,
+      aside: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}aside'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -1260,6 +1331,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
   final int updatedAt;
   final int? deletedAt;
   final bool unsent;
+  final bool aside;
   final String id;
   final String title;
   final List<String> authors;
@@ -1291,6 +1363,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     required this.updatedAt,
     this.deletedAt,
     required this.unsent,
+    required this.aside,
     required this.id,
     required this.title,
     required this.authors,
@@ -1327,6 +1400,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       map['deleted_at'] = Variable<int>(deletedAt);
     }
     map['unsent'] = Variable<bool>(unsent);
+    map['aside'] = Variable<bool>(aside);
     map['id'] = Variable<String>(id);
     map['title'] = Variable<String>(title);
     {
@@ -1420,6 +1494,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ? const Value.absent()
           : Value(deletedAt),
       unsent: Value(unsent),
+      aside: Value(aside),
       id: Value(id),
       title: Value(title),
       authors: Value(authors),
@@ -1495,6 +1570,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
       deletedAt: serializer.fromJson<int?>(json['deletedAt']),
       unsent: serializer.fromJson<bool>(json['unsent']),
+      aside: serializer.fromJson<bool>(json['aside']),
       id: serializer.fromJson<String>(json['id']),
       title: serializer.fromJson<String>(json['title']),
       authors: serializer.fromJson<List<String>>(json['authors']),
@@ -1535,6 +1611,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       'updatedAt': serializer.toJson<int>(updatedAt),
       'deletedAt': serializer.toJson<int?>(deletedAt),
       'unsent': serializer.toJson<bool>(unsent),
+      'aside': serializer.toJson<bool>(aside),
       'id': serializer.toJson<String>(id),
       'title': serializer.toJson<String>(title),
       'authors': serializer.toJson<List<String>>(authors),
@@ -1573,6 +1650,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     int? updatedAt,
     Value<int?> deletedAt = const Value.absent(),
     bool? unsent,
+    bool? aside,
     String? id,
     String? title,
     List<String>? authors,
@@ -1604,6 +1682,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     unsent: unsent ?? this.unsent,
+    aside: aside ?? this.aside,
     id: id ?? this.id,
     title: title ?? this.title,
     authors: authors ?? this.authors,
@@ -1641,6 +1720,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
       unsent: data.unsent.present ? data.unsent.value : this.unsent,
+      aside: data.aside.present ? data.aside.value : this.aside,
       id: data.id.present ? data.id.value : this.id,
       title: data.title.present ? data.title.value : this.title,
       authors: data.authors.present ? data.authors.value : this.authors,
@@ -1693,6 +1773,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('unsent: $unsent, ')
+          ..write('aside: $aside, ')
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('authors: $authors, ')
@@ -1729,6 +1810,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     updatedAt,
     deletedAt,
     unsent,
+    aside,
     id,
     title,
     authors,
@@ -1764,6 +1846,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
           other.unsent == this.unsent &&
+          other.aside == this.aside &&
           other.id == this.id &&
           other.title == this.title &&
           other.authors == this.authors &&
@@ -1797,6 +1880,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
   final Value<int> updatedAt;
   final Value<int?> deletedAt;
   final Value<bool> unsent;
+  final Value<bool> aside;
   final Value<String> id;
   final Value<String> title;
   final Value<List<String>> authors;
@@ -1829,6 +1913,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.unsent = const Value.absent(),
+    this.aside = const Value.absent(),
     this.id = const Value.absent(),
     this.title = const Value.absent(),
     this.authors = const Value.absent(),
@@ -1862,6 +1947,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.unsent = const Value.absent(),
+    this.aside = const Value.absent(),
     required String id,
     required String title,
     required List<String> authors,
@@ -1900,6 +1986,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Expression<int>? updatedAt,
     Expression<int>? deletedAt,
     Expression<bool>? unsent,
+    Expression<bool>? aside,
     Expression<String>? id,
     Expression<String>? title,
     Expression<String>? authors,
@@ -1933,6 +2020,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (unsent != null) 'unsent': unsent,
+      if (aside != null) 'aside': aside,
       if (id != null) 'id': id,
       if (title != null) 'title': title,
       if (authors != null) 'authors': authors,
@@ -1968,6 +2056,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Value<int>? updatedAt,
     Value<int?>? deletedAt,
     Value<bool>? unsent,
+    Value<bool>? aside,
     Value<String>? id,
     Value<String>? title,
     Value<List<String>>? authors,
@@ -2001,6 +2090,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
       unsent: unsent ?? this.unsent,
+      aside: aside ?? this.aside,
       id: id ?? this.id,
       title: title ?? this.title,
       authors: authors ?? this.authors,
@@ -2043,6 +2133,9 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     }
     if (unsent.present) {
       map['unsent'] = Variable<bool>(unsent.value);
+    }
+    if (aside.present) {
+      map['aside'] = Variable<bool>(aside.value);
     }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
@@ -2147,6 +2240,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('unsent: $unsent, ')
+          ..write('aside: $aside, ')
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('authors: $authors, ')
@@ -3980,6 +4074,7 @@ typedef $$PilesTableCreateCompanionBuilder = PilesCompanion Function({
   Value<int> updatedAt,
   Value<int?> deletedAt,
   Value<bool> unsent,
+  Value<bool> aside,
   required String id,
   required String name,
   required int sortOrder,
@@ -3992,6 +4087,7 @@ typedef $$PilesTableUpdateCompanionBuilder = PilesCompanion Function({
   Value<int> updatedAt,
   Value<int?> deletedAt,
   Value<bool> unsent,
+  Value<bool> aside,
   Value<String> id,
   Value<String> name,
   Value<int> sortOrder,
@@ -4044,6 +4140,11 @@ class $$PilesTableFilterComposer extends Composer<_$AppDatabase, $PilesTable> {
 
   ColumnFilters<bool> get unsent => $composableBuilder(
     column: $table.unsent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get aside => $composableBuilder(
+    column: $table.aside,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4129,6 +4230,11 @@ class $$PilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get aside => $composableBuilder(
+    column: $table.aside,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -4177,6 +4283,9 @@ class $$PilesTableAnnotationComposer
 
   GeneratedColumn<bool> get unsent =>
       $composableBuilder(column: $table.unsent, builder: (column) => column);
+
+  GeneratedColumn<bool> get aside =>
+      $composableBuilder(column: $table.aside, builder: (column) => column);
 
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -4253,6 +4362,7 @@ class $$PilesTableTableManager
                 Value<int> updatedAt = const Value.absent(),
                 Value<int?> deletedAt = const Value.absent(),
                 Value<bool> unsent = const Value.absent(),
+                Value<bool> aside = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
@@ -4264,6 +4374,7 @@ class $$PilesTableTableManager
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
                 unsent: unsent,
+                aside: aside,
                 id: id,
                 name: name,
                 sortOrder: sortOrder,
@@ -4277,6 +4388,7 @@ class $$PilesTableTableManager
                 Value<int> updatedAt = const Value.absent(),
                 Value<int?> deletedAt = const Value.absent(),
                 Value<bool> unsent = const Value.absent(),
+                Value<bool> aside = const Value.absent(),
                 required String id,
                 required String name,
                 required int sortOrder,
@@ -4288,6 +4400,7 @@ class $$PilesTableTableManager
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
                 unsent: unsent,
+                aside: aside,
                 id: id,
                 name: name,
                 sortOrder: sortOrder,
@@ -4353,6 +4466,7 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<int> updatedAt,
   Value<int?> deletedAt,
   Value<bool> unsent,
+  Value<bool> aside,
   required String id,
   required String title,
   required List<String> authors,
@@ -4386,6 +4500,7 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<int> updatedAt,
   Value<int?> deletedAt,
   Value<bool> unsent,
+  Value<bool> aside,
   Value<String> id,
   Value<String> title,
   Value<List<String>> authors,
@@ -4459,6 +4574,11 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
 
   ColumnFilters<bool> get unsent => $composableBuilder(
     column: $table.unsent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get aside => $composableBuilder(
+    column: $table.aside,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4652,6 +4772,11 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get aside => $composableBuilder(
+    column: $table.aside,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -4805,6 +4930,9 @@ class $$BooksTableAnnotationComposer
 
   GeneratedColumn<bool> get unsent =>
       $composableBuilder(column: $table.unsent, builder: (column) => column);
+
+  GeneratedColumn<bool> get aside =>
+      $composableBuilder(column: $table.aside, builder: (column) => column);
 
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -4961,6 +5089,7 @@ class $$BooksTableTableManager
                 Value<int> updatedAt = const Value.absent(),
                 Value<int?> deletedAt = const Value.absent(),
                 Value<bool> unsent = const Value.absent(),
+                Value<bool> aside = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<List<String>> authors = const Value.absent(),
@@ -4993,6 +5122,7 @@ class $$BooksTableTableManager
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
                 unsent: unsent,
+                aside: aside,
                 id: id,
                 title: title,
                 authors: authors,
@@ -5027,6 +5157,7 @@ class $$BooksTableTableManager
                 Value<int> updatedAt = const Value.absent(),
                 Value<int?> deletedAt = const Value.absent(),
                 Value<bool> unsent = const Value.absent(),
+                Value<bool> aside = const Value.absent(),
                 required String id,
                 required String title,
                 required List<String> authors,
@@ -5059,6 +5190,7 @@ class $$BooksTableTableManager
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
                 unsent: unsent,
+                aside: aside,
                 id: id,
                 title: title,
                 authors: authors,
