@@ -14,6 +14,7 @@ import '../../../helpers/spine_photo.dart';
 
 final bool _goldensOnlyOnLinux = !Platform.isLinux;
 const _spineKey = Key('golden-spine');
+const _finishWidth = 756.0;
 
 Book _book(
   String id, {
@@ -172,6 +173,18 @@ void main() {
       ]) {
         testWidgets(caseName, skip: _goldensOnlyOnLinux, (tester) async {
           final photos = SpinePhotos((_) async => titledSpine());
+          final spine = Builder(
+            builder: (context) => ColoredBox(
+              color: AppColors.of(context).bgCanvas,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: SpinePhotoScope(
+                  photos: photos,
+                  child: BookSpine(book: book, age: age, finish: finish),
+                ),
+              ),
+            ),
+          );
           await tester.pumpWidget(
             MaterialApp(
               debugShowCheckedModeBanner: false,
@@ -179,22 +192,12 @@ void main() {
               home: Center(
                 child: RepaintBoundary(
                   key: _spineKey,
-                  child: Builder(
-                    builder: (context) => ColoredBox(
-                      color: AppColors.of(context).bgCanvas,
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: SpinePhotoScope(
-                          photos: photos,
-                          child: BookSpine(
-                            book: book,
-                            age: age,
-                            finish: finish,
-                          ),
+                  child: finish == SpineFinish.plain
+                      ? spine
+                      : SizedBox(
+                          width: _finishWidth,
+                          child: FittedBox(child: spine),
                         ),
-                      ),
-                    ),
-                  ),
                 ),
               ),
             ),
