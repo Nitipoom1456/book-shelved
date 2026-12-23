@@ -32,6 +32,8 @@ abstract class SyncTable {
 
   Future<void> setAside();
 
+  Future<void> dropSentExcept(Set<String> ids);
+
   Future<void> Function() read(Map<String, Object?> json);
 }
 
@@ -39,6 +41,10 @@ class PilesSync extends SyncTable {
   const new(super.database);
 
   $PilesTable get _piles => database.piles;
+
+  static final List<String> _defaults = [
+    for (final kind in PileKind.values) kind.defaultPileId,
+  ];
 
   @override
   String get name => 'piles';
@@ -66,13 +72,25 @@ class PilesSync extends SyncTable {
 
   @override
   Future<void> setAside() async {
-    final defaults = [for (final kind in PileKind.values) kind.defaultPileId];
-    await (database.update(_piles)..where((p) => p.id.isNotIn(defaults))).write(
-      const PilesCompanion(aside: Value(true)),
-    );
-    await (database.update(_piles)..where((p) => p.id.isIn(defaults))).write(
+    await (database.update(_piles)..where((p) => p.id.isNotIn(_defaults)))
+        .write(const PilesCompanion(aside: Value(true)));
+    await (database.update(_piles)..where((p) => p.id.isIn(_defaults))).write(
       const PilesCompanion(unsent: Value(false)),
     );
+  }
+
+  @override
+  Future<void> dropSentExcept(Set<String> ids) async {
+    final sent = database.select(_piles)
+      ..where(
+        (p) => p.unsent.not() & p.deletedAt.isNull() & p.id.isNotIn(_defaults),
+      );
+    for (final row in await sent.get()) {
+      if (ids.contains(row.id)) continue;
+      await (database.update(_piles)..where((p) => p.id.equals(row.id))).write(
+        PilesCompanion(deletedAt: Value(row.updatedAt)),
+      );
+    }
   }
 
   @override
@@ -161,6 +179,18 @@ class BooksSync extends SyncTable {
   @override
   Future<void> setAside() =>
       database.update(_books).write(const BooksCompanion(aside: Value(true)));
+
+  @override
+  Future<void> dropSentExcept(Set<String> ids) async {
+    final sent = database.select(_books)
+      ..where((b) => b.unsent.not() & b.deletedAt.isNull());
+    for (final row in await sent.get()) {
+      if (ids.contains(row.id)) continue;
+      await (database.update(_books)..where((b) => b.id.equals(row.id))).write(
+        BooksCompanion(deletedAt: Value(row.updatedAt)),
+      );
+    }
+  }
 
   @override
   Future<void> Function() read(Map<String, Object?> json) {
@@ -321,6 +351,9 @@ class StatusEventsSync extends SyncTable {
   Future<void> setAside() async {}
 
   @override
+  Future<void> dropSentExcept(Set<String> ids) async {}
+
+  @override
   Future<void> Function() read(Map<String, Object?> json) {
     final item = api.StatusEvent.fromJson(json);
     return () => database
@@ -396,6 +429,18 @@ class ExploreSwipesSync extends SyncTable {
   Future<void> setAside() => database
       .update(_swipes)
       .write(const ExploreSwipesCompanion(unsent: Value(false)));
+
+  @override
+  Future<void> dropSentExcept(Set<String> ids) async {
+    final sent = database.select(_swipes)
+      ..where((s) => s.unsent.not() & s.deletedAt.isNull());
+    for (final row in await sent.get()) {
+      if (ids.contains(row.id)) continue;
+      await (database.update(_swipes)..where((s) => s.id.equals(row.id))).write(
+        ExploreSwipesCompanion(deletedAt: Value(row.at.millisecondsSinceEpoch)),
+      );
+    }
+  }
 
   @override
   Future<void> Function() read(Map<String, Object?> json) {

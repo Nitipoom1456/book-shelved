@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:book_shelved/core/api/api_client.dart';
@@ -19,6 +20,7 @@ class FakeSyncServer {
   final _rows = <String, Map<String, ({int version, Row row})>>{};
   final calls = <String>[];
   int _version = 0;
+  int _purgedBefore = 0;
   bool paid = true;
   bool hasStorage = true;
   bool refusesPhotos = false;
@@ -31,6 +33,16 @@ class FakeSyncServer {
   ];
 
   Row row(String table, String id) => _rows[table]![id]!.row;
+
+  void purge() {
+    for (final rows in _rows.values) {
+      rows.removeWhere((_, stored) {
+        final deleted = stored.row['deletedAt'] != null;
+        if (deleted) _purgedBefore = max(_purgedBefore, stored.version);
+        return deleted;
+      });
+    }
+  }
 
   void holdBook(String title) => _push('books', [
     {
@@ -159,9 +171,20 @@ class FakeSyncServer {
     };
   }
 
+  static Row _problem(int status, String type) => {
+    'type': type,
+    'title': '',
+    'status': status,
+    'detail': null,
+    'requestId': '',
+  };
+
   ({int status, Object? body}) _pull(String table, Map<String, String> query) {
     final cursor = int.parse(query['cursor']!);
     final limit = int.parse(query['limit']!);
+    if (cursor > 0 && cursor < _purgedBefore && query['full'] != 'true') {
+      return (status: 410, body: _problem(410, 'sync/cursor-expired'));
+    }
     final newer = [
       for (final stored in (_rows[table] ?? {}).values)
         if (stored.version > cursor) stored,
@@ -171,7 +194,14 @@ class FakeSyncServer {
       status: 200,
       body: {
         'items': [for (final stored in page) stored.row],
-        'nextCursor': page.lastOrNull?.version ?? cursor,
+        'nextCursor': newer.length > page.length
+            ? page.last.version
+            : [
+                cursor,
+                _purgedBefore,
+                for (final rows in _rows.values)
+                  for (final stored in rows.values) stored.version,
+              ].reduce(max),
         'hasMore': newer.length > page.length,
       },
     );
