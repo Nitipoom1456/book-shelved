@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/app_dependencies.dart';
 
-const _account = Account(id: 'u1', provider: SignInProvider.apple);
+const _account = Account(id: 'u1', providers: {SignInProvider.apple});
 
 void main() {
   late AppDependencies deps;
@@ -99,6 +99,54 @@ void main() {
     expect(find.byType(AccountSection), findsNothing);
   });
 
+  testWidgets('settings adds the other sign-in', (tester) async {
+    deps.auth
+      ..providers = SignInProvider.values.toSet()
+      ..user = _account;
+    await open(tester, '/settings');
+    await reveal(tester, 'Add Google');
+
+    await tester.tap(find.text('Add Google'));
+    await tester.pumpAndSettle();
+
+    expect(deps.auth.links, [SignInProvider.google]);
+    expect(find.text('Add Google'), findsNothing);
+    expect(
+      find.text('Apple and Google both open this account'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Added. You can now sign in with either one.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a sign-in with its own account says which one to keep', (
+    tester,
+  ) async {
+    deps.auth
+      ..providers = SignInProvider.values.toSet()
+      ..user = _account
+      ..error = const ApiProblem(status: 409, type: ApiProblem.signInTaken);
+    await open(tester, '/settings');
+    await reveal(tester, 'Add Google');
+    await tester.tap(find.text('Add Google'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Your Google sign-in already has its own account'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Keep the one with your books or Lifetime'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInTakenDialog), findsNothing);
+    expect(deps.auth.user, _account);
+  });
+
   testWidgets('deleting the account asks first', (tester) async {
     deps.auth.user = _account;
     await open(tester, '/settings');
@@ -122,34 +170,39 @@ void main() {
     );
   });
 
-  for (final locale in const [Locale('en'), Locale('th')]) {
-    testWidgets('the sheet fits a small phone with large text ($locale)', (
-      tester,
-    ) async {
-      tester.view
-        ..physicalSize = const Size(320, 568)
-        ..devicePixelRatio = 1;
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
-      deps.auth.providers = SignInProvider.values.toSet();
+  for (final (name, screen) in const [
+    ('sheet', SignInSheet()),
+    ('dialog', SignInTakenDialog('Google')),
+  ]) {
+    for (final locale in const [Locale('en'), Locale('th')]) {
+      testWidgets('the $name fits a small phone with large text ($locale)', (
+        tester,
+      ) async {
+        tester.view
+          ..physicalSize = const Size(320, 568)
+          ..devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        deps.auth.providers = SignInProvider.values.toSet();
 
-      await tester.pumpWidget(
-        MultiRepositoryProvider(
-          providers: deps.providers,
-          child: MaterialApp(
-            theme: AppTheme.light(),
-            locale: locale,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(body: SignInSheet()),
+        await tester.pumpWidget(
+          MultiRepositoryProvider(
+            providers: deps.providers,
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              locale: locale,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Scaffold(body: screen),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-    });
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 
   testWidgets('books put aside come back from Settings, signed out too', (

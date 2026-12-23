@@ -6,11 +6,15 @@ import 'package:book_shelved/core/auth/auth_repository.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-enum AccountTask { signIn, signOut, delete }
+enum AccountTask { signIn, link, signOut, delete }
 
 enum AccountOutcome {
   signedIn,
   signInFailed,
+  linked,
+  linkFailed,
+  signInTaken,
+  alreadyLinked,
   offline,
   deleted,
   deleteUnsure,
@@ -28,6 +32,11 @@ class AccountState extends Equatable {
   bool get busy => task != null;
 
   bool get canSignIn => user == null && providers.isNotEmpty;
+
+  Set<SignInProvider> get linkable => switch (user) {
+    final user? => providers.difference(user.providers),
+    null => const {},
+  };
 
   @override
   List<Object?> get props => [providers, user, task, outcome];
@@ -55,6 +64,22 @@ class AccountCubit extends Cubit<AccountState> {
               : AccountOutcome.signInFailed;
         } on Exception {
           return AccountOutcome.signInFailed;
+        }
+      });
+
+  Future<void> link(SignInProvider provider) =>
+      _run(AccountTask.link, () async {
+        try {
+          return await _auth.link(provider) ? AccountOutcome.linked : null;
+        } on ApiProblem catch (problem) {
+          if (problem.isUnreachable) return AccountOutcome.offline;
+          return switch (problem.type) {
+            ApiProblem.signInTaken => AccountOutcome.signInTaken,
+            ApiProblem.alreadyLinked => AccountOutcome.alreadyLinked,
+            _ => AccountOutcome.linkFailed,
+          };
+        } on Exception {
+          return AccountOutcome.linkFailed;
         }
       });
 

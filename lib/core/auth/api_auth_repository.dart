@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:book_shelved/core/api/api_client.dart';
 import 'package:book_shelved/core/api/api_problem.dart';
 import 'package:book_shelved/core/api/generated/models/session.dart';
+import 'package:book_shelved/core/api/generated/models/user.dart';
 import 'package:book_shelved/core/auth/account.dart';
 import 'package:book_shelved/core/auth/auth_config.dart';
 import 'package:book_shelved/core/auth/auth_repository.dart';
@@ -69,18 +70,13 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<bool> signIn(SignInProvider provider) async {
-    final (path, body) = switch (provider) {
-      SignInProvider.apple => (
-        '/v1/auth/apple',
-        (await _plugins.apple())?.toJson(),
-      ),
-      SignInProvider.google => (
-        '/v1/auth/google',
-        (await _plugins.google())?.toJson(),
-      ),
-    };
+    final body = await _credential(provider);
     if (body == null) return false;
-    final session = await _public.post(path, body, read: Session.fromJson);
+    final session = await _public.post(
+      '/v1/auth/${provider.name}',
+      body,
+      read: Session.fromJson,
+    );
     final saved = _savedFrom(session);
     await _save(saved);
     _session = saved;
@@ -88,6 +84,36 @@ class ApiAuthRepository implements AuthRepository {
     _changes.add(user);
     return true;
   }
+
+  @override
+  Future<bool> link(SignInProvider provider) async {
+    final body = await _credential(provider);
+    if (body == null) return false;
+    final linked = await api.post(
+      '/v1/me/sign-ins/${provider.name}',
+      body,
+      read: User.fromJson,
+    );
+    while (_refreshing != null) {
+      await _quietly(() async => await _refreshing);
+    }
+    final current = _session;
+    if (current == null || current.user.id != linked.id) throw _signedOut;
+    final saved = (
+      user: _accountFrom(linked),
+      refreshToken: current.refreshToken,
+    );
+    _session = saved;
+    _changes.add(user);
+    await _quietly(() => _save(saved));
+    return true;
+  }
+
+  Future<Map<String, Object?>?> _credential(SignInProvider provider) async =>
+      switch (provider) {
+        SignInProvider.apple => (await _plugins.apple())?.toJson(),
+        SignInProvider.google => (await _plugins.google())?.toJson(),
+      };
 
   @override
   Future<void> signOut() async {
@@ -137,7 +163,10 @@ class ApiAuthRepository implements AuthRepository {
       await _save(_session);
       throw _signedOut;
     }
-    if (written) _session = saved;
+    if (written) {
+      _session = saved;
+      if (saved.user != before.user) _changes.add(user);
+    }
     return _access = next.accessToken;
   }
 
@@ -155,7 +184,11 @@ class ApiAuthRepository implements AuthRepository {
     _session = (
       user: Account(
         id: json['id']! as String,
-        provider: SignInProvider.values.byName(json['provider']! as String),
+        providers: {
+          for (final name
+              in json['providers'] as List<Object?>? ?? [json['provider']])
+            SignInProvider.values.byName(name! as String),
+        },
       ),
       refreshToken: json['refreshToken']! as String,
     );
@@ -167,17 +200,22 @@ class ApiAuthRepository implements AuthRepository {
           key: storageKey,
           value: jsonEncode({
             'id': session.user.id,
-            'provider': session.user.provider.name,
+            'providers': [
+              for (final provider in session.user.providers) provider.name,
+            ],
             'refreshToken': session.refreshToken,
           }),
         );
 
-  static _Saved _savedFrom(Session session) => (
-    user: Account(
-      id: session.user.id,
-      provider: SignInProvider.values.byName(session.user.provider.value),
-    ),
-    refreshToken: session.refreshToken,
+  static _Saved _savedFrom(Session session) =>
+      (user: _accountFrom(session.user), refreshToken: session.refreshToken);
+
+  static Account _accountFrom(User user) => Account(
+    id: user.id,
+    providers: {
+      for (final provider in user.providers)
+        SignInProvider.values.byName(provider.value),
+    },
   );
 
   static Future<bool> _quietly(Future<void> Function() action) async {

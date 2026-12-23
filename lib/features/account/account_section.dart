@@ -33,9 +33,17 @@ class AccountSection extends StatelessWidget {
         type: MaterialType.transparency,
         child: Column(
           children: [
-            ListTile(
-              title: Text(l10n.accountSignedInWith(user.provider.label)),
-            ),
+            ListTile(title: Text(user.describe(l10n))),
+            for (final provider in state.linkable)
+              ListTile(
+                enabled: !state.busy,
+                title: Text(l10n.accountLink(provider.label)),
+                subtitle: Text(l10n.accountLinkHint),
+                trailing: state.task == AccountTask.link
+                    ? _Spinner(l10n.accountLinking(provider.label))
+                    : null,
+                onTap: () => context.read<AccountCubit>().link(provider),
+              ),
             const SyncTile(),
             ListTile(
               enabled: !state.busy,
@@ -49,13 +57,7 @@ class AccountSection extends StatelessWidget {
               title: Text(l10n.accountDelete),
               subtitle: Text(l10n.accountDeleteHint),
               trailing: state.task == AccountTask.delete
-                  ? SizedBox.square(
-                      dimension: AppSizes.inlineSpinner,
-                      child: CircularProgressIndicator(
-                        strokeWidth: AppSizes.inlineSpinnerStroke,
-                        semanticsLabel: l10n.accountDeleting,
-                      ),
-                    )
+                  ? _Spinner(l10n.accountDeleting)
                   : null,
               onTap: () => _delete(context),
             ),
@@ -64,6 +66,21 @@ class AccountSection extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Spinner extends StatelessWidget {
+  const new(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: AppSizes.inlineSpinner,
+    child: CircularProgressIndicator(
+      strokeWidth: AppSizes.inlineSpinnerStroke,
+      semanticsLabel: label,
+    ),
+  );
 }
 
 class AccountMessages extends StatelessWidget {
@@ -78,11 +95,22 @@ class AccountMessages extends StatelessWidget {
           state.outcome != null && before.outcome != state.outcome,
       listener: (context, state) {
         final l10n = context.l10n;
+        final other = state.linkable.firstOrNull?.label ?? '';
+        if (state.outcome == AccountOutcome.signInTaken) {
+          showDialog<void>(
+            context: context,
+            builder: (context) => SignInTakenDialog(other),
+          ).ignore();
+          return;
+        }
         final message = switch (state.outcome) {
           AccountOutcome.deleted => l10n.accountDeleted,
           AccountOutcome.deleteUnsure => l10n.accountDeleteUnsure,
           AccountOutcome.sessionEnded => l10n.accountSessionEnded,
           AccountOutcome.offline => l10n.accountOffline,
+          AccountOutcome.linked => l10n.accountLinked,
+          AccountOutcome.linkFailed => l10n.accountLinkFailed,
+          AccountOutcome.alreadyLinked => l10n.accountAlreadyLinked(other),
           _ => null,
         };
         if (message == null) return;
@@ -131,6 +159,28 @@ class DeleteAccountDialog extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+class SignInTakenDialog extends StatelessWidget {
+  const new(this.provider, {super.key});
+
+  final String provider;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      scrollable: true,
+      title: Text(l10n.signInTakenTitle(provider)),
+      content: Text(l10n.signInTakenBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(MaterialLocalizations.of(context).okButtonLabel),
         ),
       ],
     );

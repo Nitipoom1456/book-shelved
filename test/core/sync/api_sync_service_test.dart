@@ -492,7 +492,10 @@ void main() {
     await sync.close();
     expect(await a.titles(), {'Other'});
 
-    a.auth.user = const Account(id: 'reader', provider: SignInProvider.google);
+    a.auth.user = const Account(
+      id: 'reader',
+      providers: {SignInProvider.google},
+    );
     expect(await a.run(), SyncStatus.waiting);
     await a.sync.answer(merge: false);
     await a.run();

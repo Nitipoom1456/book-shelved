@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/app_dependencies.dart';
 
-const _account = Account(id: 'u1', provider: SignInProvider.google);
+const _account = Account(id: 'u1', providers: {SignInProvider.google});
 
 Matcher _shows({AccountTask? task, AccountOutcome? outcome, Object? user}) =>
     isA<AccountState>()
@@ -47,6 +47,58 @@ void main() {
       expect: () => [
         _shows(task: AccountTask.signIn),
         _shows(outcome: outcome),
+      ],
+    );
+  }
+
+  blocTest<AccountCubit, AccountState>(
+    'adds the other sign-in once',
+    setUp: () => auth.user = _account,
+    build: () => AccountCubit(auth),
+    act: (cubit) {
+      expect(cubit.state.linkable, {SignInProvider.apple});
+      return Future.wait([
+        cubit.link(SignInProvider.apple),
+        cubit.link(SignInProvider.apple),
+      ]);
+    },
+    verify: (cubit) {
+      expect(auth.links, [SignInProvider.apple]);
+      expect(cubit.state.outcome, AccountOutcome.linked);
+      expect(cubit.state.linkable, isEmpty);
+    },
+  );
+
+  test('offers only what the app is set up for, and only signed in', () {
+    AccountState state(Account? user) =>
+        AccountState(providers: const {SignInProvider.google}, user: user);
+    expect(state(null).linkable, isEmpty);
+    expect(state(_account).linkable, isEmpty);
+  });
+
+  for (final (error, outcome) in [
+    (const ApiProblem(status: ApiProblem.unreachable), AccountOutcome.offline),
+    (
+      const ApiProblem(status: 409, type: ApiProblem.signInTaken),
+      AccountOutcome.signInTaken,
+    ),
+    (
+      const ApiProblem(status: 409, type: ApiProblem.alreadyLinked),
+      AccountOutcome.alreadyLinked,
+    ),
+    (const ApiProblem(status: 422), AccountOutcome.linkFailed),
+    (const FormatException(), AccountOutcome.linkFailed),
+  ]) {
+    blocTest<AccountCubit, AccountState>(
+      'adding a sign-in that throws $error ends as ${outcome.name}',
+      setUp: () => auth
+        ..user = _account
+        ..error = error,
+      build: () => AccountCubit(auth),
+      act: (cubit) => cubit.link(SignInProvider.apple),
+      expect: () => [
+        _shows(task: AccountTask.link, user: _account),
+        _shows(outcome: outcome, user: _account),
       ],
     );
   }

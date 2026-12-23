@@ -19,7 +19,7 @@ import 'fake_sync_server.dart';
 class Device {
   new(FakeSyncServer server, DateTime Function() now)
     : connection = SyncConnection(server) {
-    auth.user = const Account(id: 'reader', provider: SignInProvider.google);
+    auth.user = const Account(id: 'reader', providers: {SignInProvider.google});
     books = DriftBookRepository(
       database,
       now: now,
@@ -56,7 +56,8 @@ class Device {
       database: database,
       api: api,
       photos: server.photoSync(database, api, folder: folder.path),
-      auth: auth..user = Account(id: as, provider: SignInProvider.apple),
+      auth: auth
+        ..user = Account(id: as, providers: const {SignInProvider.apple}),
       entitlements: entitlements,
     );
   }
