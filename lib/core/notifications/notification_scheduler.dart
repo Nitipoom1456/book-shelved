@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui';
 
 import 'package:book_shelved/core/data/watch_value.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
@@ -20,8 +19,8 @@ final class NotificationScheduler extends Notifications {
     required this._sources,
     required this._libraryChanges,
     this._now = DateTime.now,
-    Locale Function()? locale,
-  }) : _locale = locale ?? _deviceLocale {
+    this._locale = deviceLocale,
+  }) {
     tz_data.initializeTimeZones();
   }
 
@@ -321,12 +320,4 @@ final class NotificationScheduler extends Notifications {
         wall.hour,
         wall.minute,
       );
-
-  static Locale _deviceLocale() {
-    final device = PlatformDispatcher.instance.locale;
-    return AppLocalizations.supportedLocales.firstWhere(
-      (supported) => supported.languageCode == device.languageCode,
-      orElse: () => const Locale('en'),
-    );
-  }
 }

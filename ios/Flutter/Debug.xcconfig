@@ -1,3 +1,4 @@
 #include "Generated.xcconfig"
 GOOGLE_REVERSED_CLIENT_ID = com.filloft.gongbook.google-off
+CODE_SIGN_ENTITLEMENTS = Runner/RunnerFree.entitlements
 #include? "Accounts.xcconfig"

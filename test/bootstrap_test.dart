@@ -73,6 +73,15 @@ void main() {
           const MethodChannel('flutter_timezone'),
           (_) async => {'identifier': 'Asia/Bangkok'},
         );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      ..setMockMethodCallHandler(
+        const MethodChannel('home_widget'),
+        (_) async => null,
+      )
+      ..setMockStreamHandler(
+        const EventChannel('home_widget/updates'),
+        MockStreamHandler.inline(onListen: (_, _) {}),
+      );
   });
 
   tearDown(() => database.close());

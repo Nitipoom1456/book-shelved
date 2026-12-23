@@ -22,6 +22,7 @@ import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/entitlement/entitlement_service.dart';
+import 'package:book_shelved/core/home_widget/home_widgets.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/motion/shake.dart';
 import 'package:book_shelved/core/motion/tilt.dart';
@@ -103,6 +104,7 @@ class _PileScreenState extends State<_PileScreen>
   final _tiltFilter = TiltFilter();
   StreamSubscription<TiltSample>? _tiltSamples;
   StreamSubscription<bool>? _tiltSetting;
+  StreamSubscription<String>? _widgetTaps;
   late final Shake _shake = context.read<Shake>();
   final _shakeDetector = ShakeDetector();
   final _pileShake = PileShake();
@@ -133,6 +135,11 @@ class _PileScreenState extends State<_PileScreen>
     _drag.hidden.addListener(_toggleLayer);
     _lifecycle = AppLifecycleListener(onStateChange: (_) => _syncSensors());
     _tiltSetting = _tilt.watchTiltOn().listen((_) => _syncTilt());
+    _widgetTaps = context
+        .read<HomeWidgets>()
+        .taps
+        .where((route) => route == WidgetLink.pile)
+        .listen((_) => _showDefaultPile());
     final splash = SplashScope.maybeOf(context);
     if (splash != null && splash.state != SplashStage.done) {
       _splash = splash;
@@ -156,6 +163,8 @@ class _PileScreenState extends State<_PileScreen>
     null || AppLifecycleState.resumed => true,
     _ => false,
   };
+
+  void _showDefaultPile() => context.read<PilesCubit>().select(Pile.defaultId);
 
   void _syncSensors() {
     _syncTilt();
@@ -431,6 +440,7 @@ class _PileScreenState extends State<_PileScreen>
     _lifecycle?.dispose();
     _tiltSamples?.cancel().ignore();
     _tiltSetting?.cancel().ignore();
+    _widgetTaps?.cancel().ignore();
     _shakeSamples?.cancel().ignore();
     _pileShake.dispose();
     _turn.dispose();

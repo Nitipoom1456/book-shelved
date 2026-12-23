@@ -549,5 +549,8 @@
   "goalChartTarget": "เป้า {amount}",
   "goalChartSummary": "กราฟกองดองรายสัปดาห์ จาก {start} เมื่อ {from} ถึง {now} วันนี้ เป้าคือ {target} ภายใน {date}",
   "paywallGoals": "ตั้งเป้าลดกองดอง",
-  "paywallGoalsHint": "ดูกองเตี้ยลงทีละสัปดาห์"
+  "paywallGoalsHint": "ดูกองเตี้ยลงทีละสัปดาห์",
+  "widgetLocked": "ปลดล็อกด้วย Lifetime",
+  "paywallWidget": "กองดองบนหน้าจอหลัก",
+  "paywallWidgetHint": "วิดเจ็ตโชว์ทั้งกอง หรือเล่มที่ดองนานสุด"
 }

@@ -13,16 +13,19 @@ class SpinePhotos extends ChangeNotifier {
   factory reading(Future<Uint8List?> Function(String name) read) =>
       SpinePhotos((name) async {
         final bytes = await read(name);
-        if (bytes == null) return null;
-        try {
-          final codec = await ui.instantiateImageCodec(bytes);
-          final frame = await codec.getNextFrame();
-          codec.dispose();
-          return frame.image;
-        } on Exception {
-          return null;
-        }
+        return bytes == null ? null : await decode(bytes);
       });
+
+  static Future<ui.Image?> decode(Uint8List bytes, {int? height}) async {
+    try {
+      final codec = await ui.instantiateImageCodec(bytes, targetHeight: height);
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      return frame.image;
+    } on Exception {
+      return null;
+    }
+  }
 
   final LoadSpinePhoto _load;
   final Map<String, ui.Image?> _images = {};
