@@ -178,7 +178,7 @@ class BoundSpinePainter extends CustomPainter {
   Color? get edgeInk {
     final edge = this.edge;
     if (edge == null || edge.a == 0 || ghost >= 1) return null;
-    if (photo == null && !SpineMetrics.isNearWhite(fadedCover)) return null;
+    if (photo == null && !SpineMetrics.isNearWhite(cover)) return null;
     return edge.withValues(alpha: edge.a * (1 - ghost));
   }
 

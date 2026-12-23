@@ -91,11 +91,17 @@ void main() {
     });
   }
 
-  testWidgets('no coverless color ages into one', (tester) async {
-    for (final color in SpineColors.coverless) {
-      await _pump(tester, _book(color.toARGB32()), age: 1);
-      expect(_paint, isNot(_edge), reason: '$color');
+  testWidgets('aging never adds or removes the edge', (tester) async {
+    for (final color in [
+      for (final color in SpineColors.coverless) color.toARGB32(),
+      0xFFCDCFC9,
+      0xFFC0C0C0,
+    ]) {
+      await _pump(tester, _book(color), age: 1);
+      expect(_paint, isNot(_edge), reason: color.toRadixString(16));
     }
+    await _pump(tester, _book(_white), age: 1);
+    expect(_paint, _edge);
   });
 
   testWidgets('a wish keeps only its dashed outline', (tester) async {
