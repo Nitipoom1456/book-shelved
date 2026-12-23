@@ -14,6 +14,7 @@ final class ReadableBackground extends BackgroundPainter {
   new(this.scene, {this.leastVeil = 0});
 
   static const minContrast = 4.5;
+  static const _target = minContrast + 0.05;
   static const _step = 0.05;
 
   final BackgroundPainter scene;
@@ -80,8 +81,8 @@ final class ReadableBackground extends BackgroundPainter {
     ];
     return grounds.every(
       (ground) =>
-          contrastBetween(colors.textPrimary, ground) >= minContrast &&
-          contrastBetween(colors.textSecondary, ground) >= minContrast,
+          contrastBetween(colors.textPrimary, ground) >= _target &&
+          contrastBetween(colors.textSecondary, ground) >= _target,
     );
   }
 }

@@ -211,7 +211,7 @@ A person with Lifetime can make one theme of their own (YEY-45, `CustomTheme`), 
 
 The slider turns the accent's hue by up to 90° either way. A photo whose main color is almost grey (channels less than 8 % apart) uses `night/950`, `night/900` and `night/800` with the accent `tangerine/300`: grey has no hue, and would come out red. The other tokens follow the dark themes above.
 
-**Contrast.** `ReadableBackground` lays a veil of `bg/canvas` over a made background, in steps of 5 %, until `text/primary` and `text/secondary` reach 4.5:1 on every tone: straight on the background, on `bg/glass` and on `bg/glass-solid`. So a dark palette darkens the background and a light one lightens it. A mix never needs more than half (`test/core/design_system/themes/readable_background_test.dart`). A photo always gets at least 30 %; its tones are the lightest pixels of the blurred picture. The built-in themes have no veil.
+**Contrast.** `ReadableBackground` lays a veil of `bg/canvas` over a made background, in steps of 5 %, until `text/primary` and `text/secondary` reach 4.5:1 (plus 0.05 to spare, for rounding) on every tone: straight on the background, on `bg/glass` and on `bg/glass-solid`. So a dark palette darkens the background and a light one lightens it. A mix never needs more than half (`test/core/design_system/themes/readable_background_test.dart`). A photo always gets at least 30 %; its tones are the lightest pixels of the blurred picture. The built-in themes have no veil.
 
 ### Wrapped
 

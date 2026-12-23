@@ -77,7 +77,10 @@ void main() {
         );
         for (final under in [seen, Color.alphaBlend(colors.bgGlass, seen)]) {
           for (final text in [colors.textPrimary, colors.textSecondary]) {
-            expect(contrastBetween(text, under), greaterThanOrEqualTo(4.45));
+            expect(
+              contrastBetween(text, under),
+              greaterThanOrEqualTo(ReadableBackground.minContrast),
+            );
           }
         }
       }
