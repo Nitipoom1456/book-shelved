@@ -4,22 +4,22 @@ import 'dart:ui' as ui;
 import 'package:book_shelved/core/design_system/themes/background_painter.dart';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_colors.dart';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_shapes.dart';
+import 'package:book_shelved/core/design_system/themes/snowfall.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 final class ChristmasBackground extends BackgroundPainter {
   new();
 
-  static const designWidth = 390.0;
+  static const double designWidth = Snowfall.designWidth;
   static const snowbankHeight = 116.0;
   static const _bulbCount = 15;
   static const _swags = 3;
   static const _lightsDrop = 4.0;
   static const _floorInBank = 14.0;
 
-  final _flakes = Particles(110, seed: 25);
+  final _snowfall = Snowfall();
   final _bokeh = Particles(9, seed: 31);
-  final _dot = Paint();
   final _wire = Paint()
     ..color = ChristmasColors.wire
     ..style = PaintingStyle.stroke;
@@ -44,7 +44,7 @@ final class ChristmasBackground extends BackgroundPainter {
       ..drawPicture(_back!)
       ..save()
       ..clipRect(Rect.fromLTRB(0, safeTop, size.width, size.height));
-    _paintSnow(canvas, size, seconds);
+    _snowfall.paint(canvas, size, seconds, ChristmasColors.snow);
     canvas.drawPicture(_front!);
     _paintLights(canvas, size, seconds, safeTop + _lightsDrop * _unit(size));
     canvas.restore();
@@ -162,36 +162,6 @@ final class ChristmasBackground extends BackgroundPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3 * unit,
       );
-  }
-
-  void _paintSnow(Canvas canvas, Size size, double seconds) {
-    final unit = _unit(size);
-    for (var i = 0; i < _flakes.count; i++) {
-      final kind = _flakes.value(i, 3);
-      final phase = _flakes.value(i, 2) * 2 * pi;
-      final fall = between(0.05, 0.09, _flakes.value(i, 1));
-      final y = wrap(_flakes.value(i, 2) + seconds * fall) * size.height;
-      final sway = sin(
-        seconds * between(0.4, 0.9, _flakes.value(i, 1)) + phase,
-      );
-      final center = Offset(
-        _flakes.value(i, 0) * size.width + sway * between(6, 18, kind) * unit,
-        y,
-      );
-      if (kind > 0.86) {
-        final radius = between(3, 4, kind) * unit;
-        _dot.color = ChristmasColors.snow.withValues(alpha: 0.22);
-        canvas.drawCircle(center, radius * 1.7, _dot);
-        _dot.color = ChristmasColors.snow.withValues(alpha: 0.6);
-        canvas.drawCircle(center, radius, _dot);
-      } else {
-        final radius = (kind > 0.55 ? 2.4 : 1.5) * unit;
-        _dot.color = ChristmasColors.snow.withValues(
-          alpha: between(0.75, 0.95, _flakes.value(i, 1)),
-        );
-        canvas.drawCircle(center, radius, _dot);
-      }
-    }
   }
 
   void _paintLights(Canvas canvas, Size size, double seconds, double top) {

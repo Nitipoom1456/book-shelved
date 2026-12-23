@@ -72,7 +72,7 @@ final class AppTheme {
 
   Season? get season => switch (kind) {
     SeasonalTheme(:final season) => season,
-    PresetTheme() => null,
+    PresetTheme() || CustomThemeKind() => null,
   };
 
   ThemeData data(Brightness brightness) => switch ((palette, brightness)) {

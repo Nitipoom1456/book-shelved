@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 const _paper50 = Color(0xFFFBF8F3);
@@ -37,6 +39,7 @@ const _wine = Color(0xFF2A0A0E);
 const _wine700 = Color(0xFF7A0C1A);
 const _blush200 = Color(0xFFF7E0DA);
 const _blush400 = Color(0xFFCC958C);
+const _photoGreyChroma = 0.08;
 const _frostEdge = Color.from(
   alpha: 0.16,
   red: 255 / 255,
@@ -199,6 +202,33 @@ class AppColors extends ThemeExtension<AppColors> {
         accentPrimary: _paper50,
         textOnAccent: _wine700,
       );
+
+  static const accentNudge = 90.0;
+
+  static AppColors fromPhoto(Color dominant, {double accentShift = 0}) {
+    final channels = [dominant.r, dominant.g, dominant.b];
+    final chroma = channels.reduce(math.max) - channels.reduce(math.min);
+    final photo = HSLColor.fromColor(dominant);
+    final grey = chroma < _photoGreyChroma;
+    Color ground(double lightness, Color plain) => grey
+        ? plain
+        : photo
+              .withSaturation(photo.saturation.clamp(0.15, 0.45))
+              .withLightness(lightness)
+              .toColor();
+    final accent = grey
+        ? HSLColor.fromColor(_tangerine300)
+        : photo
+              .withSaturation(photo.saturation.clamp(0.55, 0.8))
+              .withLightness(0.74);
+    return _darkWith(
+      ground(0.07, _night950),
+      ground(0.12, _night900),
+      ground(0.19, _night800),
+    ).copyWith(
+      accentPrimary: accent.withHue((accent.hue + accentShift) % 360).toColor(),
+    );
+  }
 
   static AppColors _darkWith(Color canvas, Color surface, Color border) =>
       dark.copyWith(

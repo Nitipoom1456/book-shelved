@@ -16,6 +16,7 @@ import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/piles/piles_page.dart';
 import 'package:book_shelved/features/settings/settings_page.dart';
 import 'package:book_shelved/features/spine_photo/spine_capture_page.dart';
+import 'package:book_shelved/features/theme_editor/theme_editor_page.dart';
 import 'package:book_shelved/features/wrapped/wrapped_archive_page.dart';
 import 'package:book_shelved/features/wrapped/wrapped_page.dart';
 import 'package:go_router/go_router.dart';
@@ -74,6 +75,10 @@ GoRouter createAppRouter() {
           GoRoute(
             path: 'settings',
             builder: (context, state) => const SettingsPage(),
+          ),
+          GoRoute(
+            path: 'theme',
+            builder: (context, state) => const ThemeEditorPage(),
           ),
           GoRoute(
             path: 'month/:month',

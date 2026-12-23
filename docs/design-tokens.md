@@ -189,6 +189,30 @@ Christmas also dresses the pile page (YEY-78, motion in `docs/motion-spec.md` mo
 
 `text/primary` and `text/secondary` on `bg/glass` pass 4.5:1 over every background tone. Tones are the large areas a line of text can sit on: glows count, single particles do not. `test/core/design_system/app_theme_test.dart` checks this.
 
+#### My theme
+
+A person with Lifetime can make one theme of their own (YEY-45, `CustomTheme`), in one of two ways.
+
+**Mix.** Any background with the palette of any theme above, Christmas included. The backgrounds are still (Paper), aurora (Dusk), rain, dust (Cozy Library) and snow: the 110 Christmas flakes over a flat `bg/canvas`, with none of the Christmas decorations. The Paper palette keeps following the phone's light or dark mode. On a light canvas the backgrounds draw with other colors, because white rain, dust and snow would not show and dark glows would not leave room for text:
+
+| Background | On a light `bg/canvas` |
+| -- | -- |
+| Aurora | the same three hues at 88 % lightness (HSL) and 60 % opacity |
+| Rain | `bg/canvas` to `border/subtle`, streaks in `text/secondary` at 11–36 % |
+| Dust | motes in `accent/primary` |
+| Snow | flakes in `border/subtle`, 30 % of the way to `text/tertiary` |
+
+**Photo.** The photo is shrunk to 480 px on its longest side, blurred (sigma 10) and saved like that; the original is not kept. Its main color comes from the same code as spine colors (`dominantColor`) and gives an always-dark palette, in HSL with the photo's hue:
+
+| Token | Saturation | Lightness |
+| -- | -- | -- |
+| `bg/canvas`, `bg/surface`, `border/subtle` | the photo's, kept in 15–45 % | 7 %, 12 %, 19 % |
+| `accent/primary` | the photo's, kept in 55–80 % | 74 % |
+
+The slider turns the accent's hue by up to 90° either way. A photo whose main color is almost grey (channels less than 8 % apart) uses `night/950`, `night/900` and `night/800` with the accent `tangerine/300`: grey has no hue, and would come out red. The other tokens follow the dark themes above.
+
+**Contrast.** `ReadableBackground` lays a veil of `bg/canvas` over a made background, in steps of 5 %, until `text/primary` and `text/secondary` reach 4.5:1 on every tone: straight on the background, on `bg/glass` and on `bg/glass-solid`. So a dark palette darkens the background and a light one lightens it. A mix never needs more than half (`test/core/design_system/themes/readable_background_test.dart`). A photo always gets at least 30 %; its tones are the lightest pixels of the blurred picture. The built-in themes have no veil.
+
 ### Wrapped
 
 Each Wrapped slide sits on one ground with an ink colour:
@@ -265,6 +289,7 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/gong-ring-stroke` | 2 | stroke of the rings around the cover when the gong rings |
 | `size/glass-icon-button` | 44 | round glass icon button, such as Settings in the pile header |
 | `size/theme-preview` | 88 × 120 | a theme tile in the Settings theme picker |
+| `size/theme-swatch` | 64 × 64 | a background or palette tile in the theme editor. Small enough that the fifth tile shows its edge on a 360–412 px wide phone |
 | `size/selected-ring` | 2 | ring around the chosen theme tile |
 | `size/found-ring` | 3 | the `color/accent/pickle` ring around a spine that "Go to it" just found (motion-spec moment 23) |
 | `size/duplicate-cover` | 56 | cover on the "you already have this" sheet |

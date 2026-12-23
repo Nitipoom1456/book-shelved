@@ -5,6 +5,7 @@ import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
 import 'package:book_shelved/core/stores/book_store.dart';
+import 'package:book_shelved/core/themes/custom_theme.dart';
 import 'package:book_shelved/core/themes/theme_cubit.dart';
 import 'package:book_shelved/features/settings/settings_page.dart';
 import 'package:book_shelved/features/settings/widgets/theme_picker.dart';
@@ -369,6 +370,34 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('offers to make a theme, then to edit it', (tester) async {
+      await pumpSettings(tester);
+      await showThemes(tester);
+      expect(find.bySemanticsLabel('Make your own'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^My theme')), findsNothing);
+
+      deps.entitlements.setForDevelopment(Entitlement.lifetime);
+      await deps.themes.saveCustomTheme(const CustomTheme());
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.bySemanticsLabel('Edit my theme'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('My theme')),
+        isSemantics(isSelected: true, isButton: true),
+      );
+    });
+
+    testWidgets('a made theme without Lifetime says what it needs', (
+      tester,
+    ) async {
+      deps.themes.customTheme = const CustomTheme();
+      await pumpSettings(tester);
+      await showThemes(tester);
+
+      expect(find.bySemanticsLabel('My theme, Needs Lifetime'), findsOneWidget);
     });
 
     testWidgets('Christmas is open in December', (tester) async {

@@ -41,3 +41,4 @@ This folder is the maintained source for verifying what a Gong Book user can do 
 | [Wrapped](./wrapped.md) | The December pill, the story slides, Share as an image, the archive in Settings | yes (2026-12-22) |
 | [Finished shelf](./finished-shelf.md) | The rating sheet after Finished it, Skip, the toast, the shelf rows, a DNF going back to its pile | yes (2026-12-22) |
 | [Explore](./explore.md) | The pill on a wish pile, swiping and the buttons, details, undo, the daily limit, the landing on leaving | yes (2026-12-22) |
+| [My theme](./my-theme.md) | The theme picker, mixing a theme, a photo theme, the paywall on saving | yes (2026-12-23) |

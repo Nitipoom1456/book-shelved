@@ -22,6 +22,7 @@ abstract final class AppSizes {
   static const glassIconButton = 44.0;
   static const themePreviewWidth = 88.0;
   static const themePreviewHeight = 120.0;
+  static const themeSwatch = 64.0;
   static const selectedRing = 2.0;
   static const foundRing = 3.0;
   static const duplicateCover = 56.0;
