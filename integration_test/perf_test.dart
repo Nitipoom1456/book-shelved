@@ -49,14 +49,16 @@ void main() {
     for (var i = 0; i < _pileSize; i++) {
       await books.addBook(demoLibrary[i % demoLibrary.length].book);
     }
+    final documents = Directory.systemTemp.createTempSync('documents');
     if (_theme.isNotEmpty) {
-      await (await PrefsThemeStore.load()).setThemeId(_theme);
+      final themes = await PrefsThemeStore.load(documents: documents);
+      await themes.setThemeId(_theme);
     }
     await bootstrap(
       database: database,
       seedDemoData: false,
       spineFolder: Directory.systemTemp.createTempSync('spines'),
-      documents: Directory.systemTemp.createTempSync('documents'),
+      documents: documents,
     );
     await wait(3000);
     if (find.text('Not now').evaluate().isNotEmpty) {

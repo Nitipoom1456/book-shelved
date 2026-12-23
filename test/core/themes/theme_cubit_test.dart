@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/entitlement/local_entitlement_service.dart';
+import 'package:book_shelved/core/themes/custom_theme.dart';
 import 'package:book_shelved/core/themes/theme_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -81,6 +84,89 @@ void main() {
     act: (_) => entitlements.setForDevelopment(Entitlement.lifetime),
     expect: () => [ThemeState(active: AppTheme.christmas)],
   );
+
+  group('a made theme', () {
+    const mix = CustomTheme(scene: ThemeScene.snow, paletteId: 'dusk');
+
+    test('with Lifetime it is saved and turned on', () async {
+      entitlements.setForDevelopment(Entitlement.lifetime);
+      final themes = cubit(january);
+
+      expect(await themes.saveCustom(mix), isTrue);
+      await pumpEventQueue();
+
+      expect(store.customTheme, mix);
+      expect(themes.state.active.id, CustomTheme.id);
+      expect(themes.state.custom, same(themes.state.active));
+    });
+
+    test('saving it again while it is on changes the app', () async {
+      entitlements.setForDevelopment(Entitlement.lifetime);
+      final themes = cubit(january);
+      await themes.saveCustom(mix);
+      await pumpEventQueue();
+      final before = themes.state.active;
+
+      await themes.saveCustom(mix.copyWith(paletteId: 'christmas'));
+      await pumpEventQueue();
+
+      expect(themes.state.active, isNot(before));
+      expect(themes.state.active.palette, AppTheme.christmas.palette);
+    });
+
+    test('a free user saves nothing until Lifetime arrives', () async {
+      const photo = ThemePhoto(file: 'a.png', dominant: 0, lightest: []);
+      const theme = CustomTheme(photo: photo);
+      store.themeId = 'rain';
+      final themes = cubit(january);
+
+      expect(await themes.saveCustom(theme, photo: Uint8List(1)), isFalse);
+      await pumpEventQueue();
+      expect(store.customTheme, isNull);
+      expect(themes.state.active, AppTheme.rain);
+
+      entitlements.setForDevelopment(Entitlement.lifetime);
+      await pumpEventQueue();
+      expect(store.customTheme, theme);
+      expect(store.photos.keys, ['a.png']);
+      expect(themes.state.active.id, CustomTheme.id);
+    });
+
+    test('leaving the paywall drops the wish', () async {
+      final themes = cubit(january);
+      await themes.saveCustom(mix);
+      themes.forgetWanted();
+
+      entitlements.setForDevelopment(Entitlement.lifetime);
+      await pumpEventQueue();
+
+      expect(store.customTheme, isNull);
+      expect(themes.state.active, AppTheme.paper);
+    });
+
+    test('without Lifetime it is locked, kept, and Paper shows', () async {
+      store
+        ..customTheme = mix
+        ..themeId = CustomTheme.id;
+      final themes = cubit(january);
+
+      expect(themes.state.active, AppTheme.paper);
+      expect(themes.state.locked, contains(themes.state.custom));
+      expect(await themes.choose(themes.state.custom!), isFalse);
+
+      entitlements.setForDevelopment(Entitlement.lifetime);
+      await pumpEventQueue();
+      expect(themes.state.active, same(themes.state.custom));
+      expect(themes.state.locked, isEmpty);
+    });
+
+    test('a broken one falls back to Paper', () {
+      entitlements.setForDevelopment(Entitlement.lifetime);
+      store.themeId = CustomTheme.id;
+
+      expect(cubit(january).state.active, AppTheme.paper);
+    });
+  });
 
   group('seasonal card', () {
     setUp(() => store.announceSeasons = true);

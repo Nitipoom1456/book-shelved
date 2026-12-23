@@ -32,6 +32,7 @@ abstract base class EntitlementService {
       switch (theme) {
         PresetTheme() => true,
         SeasonalTheme(:final season) => season.contains(now),
+        CustomThemeKind() => canUseCustomTheme,
       };
 
   bool get canUseCustomTheme => _lifetime;

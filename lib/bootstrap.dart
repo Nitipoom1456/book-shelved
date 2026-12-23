@@ -80,7 +80,7 @@ Future<void> bootstrap({
   final piles = DriftPileRepository(db);
   if (seedDemoData) await DemoSeeder(books).seedIfEmpty();
   final gong = await AudioGong.load();
-  final themes = await PrefsThemeStore.load();
+  final themes = await PrefsThemeStore.load(documents: appDocuments);
   final tilt = await SensorTilt.load();
   final shake = await SensorShake.load();
   final authConfig = AuthConfig.fromEnvironment();

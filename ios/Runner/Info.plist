@@ -14,7 +14,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Gong Book uses the camera to scan the barcode on a book and to take photos of covers and spines.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Gong Book lets you pick a cover photo from your library.</string>
+	<string>Gong Book lets you pick a photo from your library for a book cover or your own theme.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Gong Book turns the pile a little as you tilt the phone.</string>
 	<key>CFBundleDisplayName</key>

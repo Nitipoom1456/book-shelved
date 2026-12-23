@@ -27,6 +27,7 @@ import 'package:book_shelved/core/sound/gong.dart';
 import 'package:book_shelved/core/stores/book_store.dart';
 import 'package:book_shelved/core/stores/bookstores.dart';
 import 'package:book_shelved/core/sync/sync_service.dart';
+import 'package:book_shelved/core/themes/custom_theme.dart';
 import 'package:book_shelved/core/themes/theme_store.dart';
 import 'package:book_shelved/features/wrapped/wrapped_season.dart';
 import 'package:flutter/painting.dart';
@@ -195,6 +196,23 @@ final class FakeThemeStore extends ThemeStore {
     themeId = id;
     _changes.add(id);
   }
+
+  @override
+  CustomTheme? customTheme;
+
+  final photos = <String, Uint8List>{};
+  Exception? saveError;
+
+  @override
+  Future<void> saveCustomTheme(CustomTheme theme, {Uint8List? photo}) async {
+    if (saveError case final error?) throw error;
+    if (photo != null) photos[theme.photo!.file] = photo;
+    customTheme = theme;
+    await setThemeId(CustomTheme.id);
+  }
+
+  @override
+  Future<Uint8List?> readPhoto(String file) async => photos[file];
 
   @override
   bool announced(String key) => !announceSeasons || seen.contains(key);

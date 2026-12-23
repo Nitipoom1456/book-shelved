@@ -21,12 +21,9 @@ class FileSpinePhotoStore implements SpinePhotoStore {
         folder ??
         Directory('${(await getApplicationDocumentsDirectory()).path}/spines');
     await spines.create(recursive: true);
-    await for (final entry in spines.list()) {
-      if (entry is File && !used.contains(entry.uri.pathSegments.last)) {
-        await entry.delete();
-      }
-    }
-    return FileSpinePhotoStore(PhotoFolder(spines));
+    final photos = PhotoFolder(spines);
+    await photos.keepOnly(used);
+    return FileSpinePhotoStore(photos);
   }
 
   final PhotoFolder folder;

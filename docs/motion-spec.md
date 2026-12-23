@@ -256,9 +256,11 @@ The background behind the pile (YEY-34). It is ambient: slow, quiet, and never i
 | Rain | each streak falls at 35–60 % of the screen height a second, leaning 6 % to the right |
 | Cozy Library | motes rise 1–3 % of the screen a second, sway 12 px on a 20 s sine and twinkle |
 | Christmas | flakes fall 5–9 % of the screen a second and sway 6–18 px; the lights twinkle on a 2.4 s cosine, each bulb out of step (moment 16) |
+| My theme, a mix (YEY-45) | the motion of the chosen background. Snow falls like the Christmas flakes |
+| My theme, a photo | none |
 
 - **Stops** (holds its current frame) with reduce motion, when the app is not in the foreground, when glass is `solid` (YEY-23), and while another page is on top of the pile, the see-through book detail page included. It picks up where it stopped.
-- In the Settings theme picker only the chosen tile moves; the others show their first frame.
+- In the Settings theme picker only the chosen tile moves; the others show their first frame. In the theme editor the page itself is the preview and moves; its tiles are still. A choice there shows at once, with no fade.
 - Particles are a fixed list made once per theme (90 streaks, 40 motes, 110 flakes). Their positions are worked out from the time, so a frame allocates no particles.
 - Switching theme cross-fades the palette with the theme animation; the background swaps halfway through.
 

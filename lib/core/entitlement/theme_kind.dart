@@ -37,3 +37,7 @@ final class SeasonalTheme extends ThemeKind {
 
   final Season season;
 }
+
+final class CustomThemeKind extends ThemeKind {
+  const new();
+}

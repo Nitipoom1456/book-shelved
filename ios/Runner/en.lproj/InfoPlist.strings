@@ -1,4 +1,4 @@
 "CFBundleDisplayName" = "Gong Book";
 "NSCameraUsageDescription" = "Gong Book uses the camera to scan the barcode on a book and to take photos of covers and spines.";
-"NSPhotoLibraryUsageDescription" = "Gong Book lets you pick a cover photo from your library.";
+"NSPhotoLibraryUsageDescription" = "Gong Book lets you pick a photo from your library for a book cover or your own theme.";
 "NSMotionUsageDescription" = "Gong Book turns the pile a little as you tilt the phone.";
