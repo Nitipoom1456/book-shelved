@@ -7,6 +7,7 @@ import 'package:book_shelved/core/data/drift/drift_explore_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -132,6 +133,16 @@ void main() {
         'setSpinePhoto': (
           (id) => books.setSpinePhoto(id('dong'), 'spine.png'),
           {'dong'},
+          0,
+        ),
+        'setSpineFinish of a book': (
+          (id) => books.setSpineFinish(id('dong'), SpineFinish.cloth),
+          {'dong'},
+          0,
+        ),
+        'setSpineFinish of a pile': (
+          (id) => piles.setSpineFinish(id('trip'), SpineFinish.cloth),
+          {'trip'},
           0,
         ),
         'setSizeClass': (

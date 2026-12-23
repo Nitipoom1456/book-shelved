@@ -18,6 +18,10 @@ class Pile {
     required this.orderMode,
     required this.sortOrder,
 
+    /// The finish of every book in the pile without one of its own: `plain`, `cloth`,
+    /// `leather`, `foil` or `hardcover`. `null` is plain.
+    required this.spineFinish,
+
     /// RFC 3339, UTC, millisecond precision.
     required this.createdAt,
     this.additionalProperties = const {},
@@ -29,6 +33,9 @@ class Pile {
     }
     if (!json.containsKey("deletedAt")) {
       throw ArgumentError("Missing required property: deletedAt");
+    }
+    if (!json.containsKey("spineFinish")) {
+      throw ArgumentError("Missing required property: spineFinish");
     }
     if (!json.containsKey("createdAt")) {
       throw ArgumentError("Missing required property: createdAt");
@@ -43,6 +50,7 @@ class Pile {
       kind: PileKind.fromJson(json["kind"]),
       orderMode: PileOrderMode.fromJson(json["orderMode"]),
       sortOrder: json["sortOrder"] as int,
+      spineFinish: json["spineFinish"] as String?,
       createdAt: Timestamp.fromJson(json["createdAt"]),
       additionalProperties: {
         for (final entry in json.entries)
@@ -67,6 +75,10 @@ class Pile {
 
   final int sortOrder;
 
+  /// The finish of every book in the pile without one of its own: `plain`, `cloth`,
+  /// `leather`, `foil` or `hardcover`. `null` is plain.
+  final String? spineFinish;
+
   /// RFC 3339, UTC, millisecond precision.
   final Timestamp createdAt;
 
@@ -78,6 +90,7 @@ class Pile {
     "kind",
     "orderMode",
     "sortOrder",
+    "spineFinish",
     "createdAt",
   };
 
@@ -93,6 +106,7 @@ class Pile {
     "kind": this.kind.toJson(),
     "orderMode": this.orderMode.toJson(),
     "sortOrder": this.sortOrder,
+    "spineFinish": this.spineFinish,
     "createdAt": this.createdAt.toJson(),
   };
 }

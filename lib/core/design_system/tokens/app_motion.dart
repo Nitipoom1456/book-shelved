@@ -115,6 +115,11 @@ abstract final class AppMotion {
   static const Duration smashShake = Duration(milliseconds: 320);
   static const smashShakeOffset = 6.0;
   static const smashShakeCycles = 3;
+  static const finishTiltDegrees = 6.0;
+  static const foilShineTravel = 420.0;
+  static const foilShineLean = 12.0;
+  static const foilShineTurn = 1.6;
+  static const foilShineReach = 0.75;
   static const pileMaxZoom = 2.0;
   static const pileZoomDetailFrom = 0.5;
   static const pileZoomRubber = 0.3;

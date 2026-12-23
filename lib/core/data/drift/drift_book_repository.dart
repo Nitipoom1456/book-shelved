@@ -8,6 +8,7 @@ import 'package:book_shelved/core/data/drift/pile_queries.dart';
 import 'package:book_shelved/core/data/isbn.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/same_book.dart';
+import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:drift/drift.dart';
 
 class DriftBookRepository implements BookRepository {
@@ -457,6 +458,10 @@ class DriftBookRepository implements BookRepository {
   );
 
   @override
+  Future<Book> setSpineFinish(String bookId, SpineFinish? finish) =>
+      _update(bookId, BooksCompanion(spineFinish: Value(finish)));
+
+  @override
   Future<Set<String>> spinePhotos() => _photosIn(_books.spinePhoto);
 
   @override
@@ -526,5 +531,6 @@ class DriftBookRepository implements BookRepository {
     ),
     sizeClass: row.sizeClass,
     spinePhoto: row.spinePhoto,
+    spineFinish: row.spineFinish,
   );
 }

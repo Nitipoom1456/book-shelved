@@ -5,11 +5,12 @@ import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/piles/pile_label.dart';
 import 'package:book_shelved/features/piles/piles_cubit.dart';
+import 'package:book_shelved/features/spine_finish/spine_finish_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _PileAction { rename, delete, manage }
+enum _PileAction { rename, finish, delete, manage }
 
 Future<void> showPileMenu(
   BuildContext context,
@@ -23,6 +24,8 @@ Future<void> showPileMenu(
     title: pile.label(l10n),
     actions: [
       AppSheetAction(label: l10n.pilesRename, value: _PileAction.rename),
+      if (pile.kind == PileKind.dong)
+        AppSheetAction(label: l10n.finishTitle, value: _PileAction.finish),
       if (!pile.isDefault)
         AppSheetAction(label: l10n.pilesDelete, value: _PileAction.delete),
       if (manage)
@@ -33,6 +36,8 @@ Future<void> showPileMenu(
   switch (action) {
     case _PileAction.rename:
       await renamePile(context, cubit, pile);
+    case _PileAction.finish:
+      await showPileFinishSheet(context, pile);
     case _PileAction.delete:
       await deletePile(context, cubit, pile);
     case _PileAction.manage:

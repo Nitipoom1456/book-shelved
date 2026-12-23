@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/design_system/covers/book_cover.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
+import 'package:book_shelved/core/design_system/spine/spine_finish_scope.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/spine/spine_photos.dart';
 import 'package:book_shelved/core/design_system/spine/stable_seed.dart';
@@ -98,6 +99,7 @@ class SpineCoverShuttle extends StatelessWidget {
                               salt: BookSpine.dustSalt,
                             ),
                             photo: SpinePhotoScope.of(context, book),
+                            finish: SpineFinishScope.of(context, book),
                           ),
                         ),
                       ),

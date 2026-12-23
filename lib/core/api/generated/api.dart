@@ -7,7 +7,7 @@ final class Api {
   static const String title = "Gong Book API";
 
   /// API version from info.version.
-  static const String apiVersion = "0.8.0";
+  static const String apiVersion = "0.9.0";
 
   /// Exact Swagger or OpenAPI version.
   static const String specVersion = "3.1.0";

@@ -4,6 +4,7 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:drift/drift.dart';
 
 mixin Synced on Table {
@@ -24,6 +25,7 @@ class Piles extends Table with Synced {
   TextColumn get orderMode => textEnum<PileOrderMode>().withDefault(
     Constant(PileOrderMode.defaultOrder.name),
   )();
+  TextColumn get spineFinish => textEnum<SpineFinish>().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -67,6 +69,7 @@ class Books extends Table with Synced {
   TextColumn get spinePhoto => text().nullable()();
   TextColumn get spinePhotoKey => text().nullable()();
   TextColumn get coverPhotoKey => text().nullable()();
+  TextColumn get spineFinish => textEnum<SpineFinish>().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

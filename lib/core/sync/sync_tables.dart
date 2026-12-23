@@ -6,6 +6,7 @@ import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:drift/drift.dart';
 
 typedef UnsentRow = ({String id, int version, Map<String, Object?> json});
@@ -124,6 +125,7 @@ class PilesSync extends SyncTable {
               api.PileOrderMode.default2 => PileOrderMode.defaultOrder,
               api.PileOrderMode.custom => PileOrderMode.custom,
             }),
+            spineFinish: Value(SpineFinish.named(item.spineFinish)),
             updatedAt: Value(item.updatedAt.ms),
             deletedAt: Value(item.deletedAt?.ms),
             unsent: const Value(false),
@@ -143,6 +145,7 @@ class PilesSync extends SyncTable {
       PileOrderMode.custom => api.PileOrderMode.custom,
     },
     sortOrder: row.sortOrder,
+    spineFinish: row.spineFinish?.name,
     createdAt: _time(row.createdAt),
   ).toJson();
 }
@@ -255,6 +258,7 @@ class BooksSync extends SyncTable {
                 ? const Value.absent()
                 : const Value(null),
             coverPhotoKey: Value(item.coverPhotoKey),
+            spineFinish: Value(SpineFinish.named(item.spineFinish)),
             updatedAt: Value(item.updatedAt.ms),
             deletedAt: Value(item.deletedAt?.ms),
             unsent: const Value(false),
@@ -299,6 +303,7 @@ class BooksSync extends SyncTable {
     spineColor: row.spineColor,
     spinePhotoKey: row.spinePhotoKey,
     coverPhotoKey: row.coverPhotoKey,
+    spineFinish: row.spineFinish?.name,
   ).toJson();
 }
 

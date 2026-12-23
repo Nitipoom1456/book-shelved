@@ -150,6 +150,24 @@ Measured 2026-12-17 for YEY-78, same emulator and method, `GLASS=auto`. Christma
 - **The cost is raster, while the theme still moves.** In the pile scroll and the focus line, Christmas drops 90 and 120 frames against Paper's 19 and 9, with raster averages of about 18 ms against 6–16 ms. Every book's decorations repaint on every clock tick, moving or not, on top of 110 snowflakes. Once glass falls back to solid, the theme holds still, and the later flows measure a still frame.
 - **The emulator can't measure GPU cost** (see above), so this has to be settled on a mid-range Android phone. If it drops frames there, the levers, cheapest first: twinkle only a few bulbs per book, put fewer bulbs on each book, or repaint the decorations at a lower rate than the snow. When glass falls back to solid on a slow phone, the sky, the snow and the decorations hold still, so the user sees a still Christmas pile.
 
+### Spine finishes
+
+Measured 2026-12-23 for YEY-46 on the same emulator, `GLASS=blur`: 100 books, the finish set as the pile's default, then 2 fast flings down and up per run. All finishes ran in one session, in one order and then the reverse, with a temporary version of `perf_test.dart` that isn't in the code. The emulator was much slower this day than in the tables above, so only compare the rows with each other.
+
+| Finish | Build | Raster avg (ms), two runs | Raster p99 (ms), two runs |
+| -- | -- | --: | --: |
+| Plain | first | 62 / 31 | 208 / 140 |
+| Cloth | first | 53 / 45 | 259 / 195 |
+| Leather | first | **538 / 367** | **1353 / 810** |
+| Gold foil | first | 39 / 57 | 97 / 241 |
+| Hardcover | first | 54 / 42 | 182 / 117 |
+| Plain | after the fix | 20 / 26 | 51 / 74 |
+| Cloth | after the fix | 32 / 30 | 64 / 90 |
+| Leather | after the fix | 22 / 29 | 42 / 66 |
+
+- **Leather drew thousands of crease lines per spine, every frame.** Now the creases are drawn once into a small tile that all leather spines share, and each spine is one textured rectangle.
+- **Cloth may cost a little more than plain.** It is still drawn as lines, a few hundred per spine. The same tile would work for it if a real phone shows a difference.
+
 ### The book detail glass
 
 The detail page sits on one full-screen `GlassSurface` over the pile, and the book scrolls over it. That is the full-screen blur behind scrolling content that YEY-23 asks to remove. It is also the costliest glass in the table above. It is not removed yet, because every cheap fix changes how the page looks:

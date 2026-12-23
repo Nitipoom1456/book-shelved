@@ -1,4 +1,5 @@
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/spine_finish.dart';
 
 abstract interface class PileRepository {
   Stream<List<Pile>> watchPiles();
@@ -10,6 +11,8 @@ abstract interface class PileRepository {
   Future<Pile> createPile(String name, PileKind kind);
 
   Future<void> renamePile(String pileId, String name);
+
+  Future<void> setSpineFinish(String pileId, SpineFinish? finish);
 
   Future<void> deletePile(String pileId);
 

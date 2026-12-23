@@ -118,6 +118,15 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
         defaultValue: Constant(PileOrderMode.defaultOrder.name),
       ).withConverter<PileOrderMode>($PilesTable.$converterorderMode);
   @override
+  late final GeneratedColumnWithTypeConverter<SpineFinish?, String>
+  spineFinish = GeneratedColumn<String>(
+    'spine_finish',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<SpineFinish?>($PilesTable.$converterspineFinishn);
+  @override
   List<GeneratedColumn> get $columns => [
     updatedAt,
     deletedAt,
@@ -129,6 +138,7 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
     createdAt,
     kind,
     orderMode,
+    spineFinish,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -248,6 +258,12 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
           data['${effectivePrefix}order_mode'],
         )!,
       ),
+      spineFinish: $PilesTable.$converterspineFinishn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}spine_finish'],
+        ),
+      ),
     );
   }
 
@@ -260,6 +276,10 @@ class $PilesTable extends Piles with TableInfo<$PilesTable, PileRow> {
       const EnumNameConverter<PileKind>(PileKind.values);
   static JsonTypeConverter2<PileOrderMode, String, String> $converterorderMode =
       const EnumNameConverter<PileOrderMode>(PileOrderMode.values);
+  static JsonTypeConverter2<SpineFinish, String, String> $converterspineFinish =
+      const EnumNameConverter<SpineFinish>(SpineFinish.values);
+  static JsonTypeConverter2<SpineFinish?, String?, String?>
+  $converterspineFinishn = JsonTypeConverter2.asNullable($converterspineFinish);
 }
 
 class PileRow extends DataClass implements Insertable<PileRow> {
@@ -273,6 +293,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
   final DateTime createdAt;
   final PileKind kind;
   final PileOrderMode orderMode;
+  final SpineFinish? spineFinish;
   const PileRow({
     required this.updatedAt,
     this.deletedAt,
@@ -284,6 +305,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
     required this.createdAt,
     required this.kind,
     required this.orderMode,
+    this.spineFinish,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -306,6 +328,11 @@ class PileRow extends DataClass implements Insertable<PileRow> {
         $PilesTable.$converterorderMode.toSql(orderMode),
       );
     }
+    if (!nullToAbsent || spineFinish != null) {
+      map['spine_finish'] = Variable<String>(
+        $PilesTable.$converterspineFinishn.toSql(spineFinish),
+      );
+    }
     return map;
   }
 
@@ -323,6 +350,9 @@ class PileRow extends DataClass implements Insertable<PileRow> {
       createdAt: Value(createdAt),
       kind: Value(kind),
       orderMode: Value(orderMode),
+      spineFinish: spineFinish == null && nullToAbsent
+          ? const Value.absent()
+          : Value(spineFinish),
     );
   }
 
@@ -346,6 +376,9 @@ class PileRow extends DataClass implements Insertable<PileRow> {
       orderMode: $PilesTable.$converterorderMode.fromJson(
         serializer.fromJson<String>(json['orderMode']),
       ),
+      spineFinish: $PilesTable.$converterspineFinishn.fromJson(
+        serializer.fromJson<String?>(json['spineFinish']),
+      ),
     );
   }
   @override
@@ -366,6 +399,9 @@ class PileRow extends DataClass implements Insertable<PileRow> {
       'orderMode': serializer.toJson<String>(
         $PilesTable.$converterorderMode.toJson(orderMode),
       ),
+      'spineFinish': serializer.toJson<String?>(
+        $PilesTable.$converterspineFinishn.toJson(spineFinish),
+      ),
     };
   }
 
@@ -380,6 +416,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
     DateTime? createdAt,
     PileKind? kind,
     PileOrderMode? orderMode,
+    Value<SpineFinish?> spineFinish = const Value.absent(),
   }) => PileRow(
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -391,6 +428,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
     createdAt: createdAt ?? this.createdAt,
     kind: kind ?? this.kind,
     orderMode: orderMode ?? this.orderMode,
+    spineFinish: spineFinish.present ? spineFinish.value : this.spineFinish,
   );
   PileRow copyWithCompanion(PilesCompanion data) {
     return PileRow(
@@ -404,6 +442,9 @@ class PileRow extends DataClass implements Insertable<PileRow> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       kind: data.kind.present ? data.kind.value : this.kind,
       orderMode: data.orderMode.present ? data.orderMode.value : this.orderMode,
+      spineFinish: data.spineFinish.present
+          ? data.spineFinish.value
+          : this.spineFinish,
     );
   }
 
@@ -419,7 +460,8 @@ class PileRow extends DataClass implements Insertable<PileRow> {
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
           ..write('kind: $kind, ')
-          ..write('orderMode: $orderMode')
+          ..write('orderMode: $orderMode, ')
+          ..write('spineFinish: $spineFinish')
           ..write(')'))
         .toString();
   }
@@ -436,6 +478,7 @@ class PileRow extends DataClass implements Insertable<PileRow> {
     createdAt,
     kind,
     orderMode,
+    spineFinish,
   );
   @override
   bool operator ==(Object other) =>
@@ -450,7 +493,8 @@ class PileRow extends DataClass implements Insertable<PileRow> {
           other.sortOrder == this.sortOrder &&
           other.createdAt == this.createdAt &&
           other.kind == this.kind &&
-          other.orderMode == this.orderMode);
+          other.orderMode == this.orderMode &&
+          other.spineFinish == this.spineFinish);
 }
 
 class PilesCompanion extends UpdateCompanion<PileRow> {
@@ -464,6 +508,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
   final Value<DateTime> createdAt;
   final Value<PileKind> kind;
   final Value<PileOrderMode> orderMode;
+  final Value<SpineFinish?> spineFinish;
   final Value<int> rowid;
   const PilesCompanion({
     this.updatedAt = const Value.absent(),
@@ -476,6 +521,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     this.createdAt = const Value.absent(),
     this.kind = const Value.absent(),
     this.orderMode = const Value.absent(),
+    this.spineFinish = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PilesCompanion.insert({
@@ -489,6 +535,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     required DateTime createdAt,
     this.kind = const Value.absent(),
     this.orderMode = const Value.absent(),
+    this.spineFinish = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -505,6 +552,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     Expression<DateTime>? createdAt,
     Expression<String>? kind,
     Expression<String>? orderMode,
+    Expression<String>? spineFinish,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -518,6 +566,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (kind != null) 'kind': kind,
       if (orderMode != null) 'order_mode': orderMode,
+      if (spineFinish != null) 'spine_finish': spineFinish,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -533,6 +582,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
     Value<DateTime>? createdAt,
     Value<PileKind>? kind,
     Value<PileOrderMode>? orderMode,
+    Value<SpineFinish?>? spineFinish,
     Value<int>? rowid,
   }) {
     return PilesCompanion(
@@ -546,6 +596,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
       createdAt: createdAt ?? this.createdAt,
       kind: kind ?? this.kind,
       orderMode: orderMode ?? this.orderMode,
+      spineFinish: spineFinish ?? this.spineFinish,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -587,6 +638,11 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
         $PilesTable.$converterorderMode.toSql(orderMode.value),
       );
     }
+    if (spineFinish.present) {
+      map['spine_finish'] = Variable<String>(
+        $PilesTable.$converterspineFinishn.toSql(spineFinish.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -606,6 +662,7 @@ class PilesCompanion extends UpdateCompanion<PileRow> {
           ..write('createdAt: $createdAt, ')
           ..write('kind: $kind, ')
           ..write('orderMode: $orderMode, ')
+          ..write('spineFinish: $spineFinish, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -955,6 +1012,15 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<SpineFinish?, String>
+  spineFinish = GeneratedColumn<String>(
+    'spine_finish',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<SpineFinish?>($BooksTable.$converterspineFinishn);
+  @override
   List<GeneratedColumn> get $columns => [
     updatedAt,
     deletedAt,
@@ -988,6 +1054,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
     spinePhoto,
     spinePhotoKey,
     coverPhotoKey,
+    spineFinish,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1330,6 +1397,12 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
         DriftSqlType.string,
         data['${effectivePrefix}cover_photo_key'],
       ),
+      spineFinish: $BooksTable.$converterspineFinishn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}spine_finish'],
+        ),
+      ),
     );
   }
 
@@ -1350,6 +1423,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, BookRow> {
       const EnumNameConverter<SizeClass>(SizeClass.values);
   static JsonTypeConverter2<SizeClass?, String?, String?> $convertersizeClassn =
       JsonTypeConverter2.asNullable($convertersizeClass);
+  static JsonTypeConverter2<SpineFinish, String, String> $converterspineFinish =
+      const EnumNameConverter<SpineFinish>(SpineFinish.values);
+  static JsonTypeConverter2<SpineFinish?, String?, String?>
+  $converterspineFinishn = JsonTypeConverter2.asNullable($converterspineFinish);
 }
 
 class BookRow extends DataClass implements Insertable<BookRow> {
@@ -1385,6 +1462,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
   final String? spinePhoto;
   final String? spinePhotoKey;
   final String? coverPhotoKey;
+  final SpineFinish? spineFinish;
   const BookRow({
     required this.updatedAt,
     this.deletedAt,
@@ -1418,6 +1496,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     this.spinePhoto,
     this.spinePhotoKey,
     this.coverPhotoKey,
+    this.spineFinish,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1514,6 +1593,11 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     if (!nullToAbsent || coverPhotoKey != null) {
       map['cover_photo_key'] = Variable<String>(coverPhotoKey);
     }
+    if (!nullToAbsent || spineFinish != null) {
+      map['spine_finish'] = Variable<String>(
+        $BooksTable.$converterspineFinishn.toSql(spineFinish),
+      );
+    }
     return map;
   }
 
@@ -1591,6 +1675,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       coverPhotoKey: coverPhotoKey == null && nullToAbsent
           ? const Value.absent()
           : Value(coverPhotoKey),
+      spineFinish: spineFinish == null && nullToAbsent
+          ? const Value.absent()
+          : Value(spineFinish),
     );
   }
 
@@ -1636,6 +1723,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       spinePhoto: serializer.fromJson<String?>(json['spinePhoto']),
       spinePhotoKey: serializer.fromJson<String?>(json['spinePhotoKey']),
       coverPhotoKey: serializer.fromJson<String?>(json['coverPhotoKey']),
+      spineFinish: $BooksTable.$converterspineFinishn.fromJson(
+        serializer.fromJson<String?>(json['spineFinish']),
+      ),
     );
   }
   @override
@@ -1678,6 +1768,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       'spinePhoto': serializer.toJson<String?>(spinePhoto),
       'spinePhotoKey': serializer.toJson<String?>(spinePhotoKey),
       'coverPhotoKey': serializer.toJson<String?>(coverPhotoKey),
+      'spineFinish': serializer.toJson<String?>(
+        $BooksTable.$converterspineFinishn.toJson(spineFinish),
+      ),
     };
   }
 
@@ -1714,6 +1807,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     Value<String?> spinePhoto = const Value.absent(),
     Value<String?> spinePhotoKey = const Value.absent(),
     Value<String?> coverPhotoKey = const Value.absent(),
+    Value<SpineFinish?> spineFinish = const Value.absent(),
   }) => BookRow(
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -1753,6 +1847,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     coverPhotoKey: coverPhotoKey.present
         ? coverPhotoKey.value
         : this.coverPhotoKey,
+    spineFinish: spineFinish.present ? spineFinish.value : this.spineFinish,
   );
   BookRow copyWithCompanion(BooksCompanion data) {
     return BookRow(
@@ -1806,6 +1901,9 @@ class BookRow extends DataClass implements Insertable<BookRow> {
       coverPhotoKey: data.coverPhotoKey.present
           ? data.coverPhotoKey.value
           : this.coverPhotoKey,
+      spineFinish: data.spineFinish.present
+          ? data.spineFinish.value
+          : this.spineFinish,
     );
   }
 
@@ -1843,7 +1941,8 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           ..write('sizeClass: $sizeClass, ')
           ..write('spinePhoto: $spinePhoto, ')
           ..write('spinePhotoKey: $spinePhotoKey, ')
-          ..write('coverPhotoKey: $coverPhotoKey')
+          ..write('coverPhotoKey: $coverPhotoKey, ')
+          ..write('spineFinish: $spineFinish')
           ..write(')'))
         .toString();
   }
@@ -1882,6 +1981,7 @@ class BookRow extends DataClass implements Insertable<BookRow> {
     spinePhoto,
     spinePhotoKey,
     coverPhotoKey,
+    spineFinish,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1918,7 +2018,8 @@ class BookRow extends DataClass implements Insertable<BookRow> {
           other.sizeClass == this.sizeClass &&
           other.spinePhoto == this.spinePhoto &&
           other.spinePhotoKey == this.spinePhotoKey &&
-          other.coverPhotoKey == this.coverPhotoKey);
+          other.coverPhotoKey == this.coverPhotoKey &&
+          other.spineFinish == this.spineFinish);
 }
 
 class BooksCompanion extends UpdateCompanion<BookRow> {
@@ -1954,6 +2055,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
   final Value<String?> spinePhoto;
   final Value<String?> spinePhotoKey;
   final Value<String?> coverPhotoKey;
+  final Value<SpineFinish?> spineFinish;
   final Value<int> rowid;
   const BooksCompanion({
     this.updatedAt = const Value.absent(),
@@ -1988,6 +2090,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.spinePhoto = const Value.absent(),
     this.spinePhotoKey = const Value.absent(),
     this.coverPhotoKey = const Value.absent(),
+    this.spineFinish = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BooksCompanion.insert({
@@ -2023,6 +2126,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     this.spinePhoto = const Value.absent(),
     this.spinePhotoKey = const Value.absent(),
     this.coverPhotoKey = const Value.absent(),
+    this.spineFinish = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -2063,6 +2167,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Expression<String>? spinePhoto,
     Expression<String>? spinePhotoKey,
     Expression<String>? coverPhotoKey,
+    Expression<String>? spineFinish,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2098,6 +2203,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       if (spinePhoto != null) 'spine_photo': spinePhoto,
       if (spinePhotoKey != null) 'spine_photo_key': spinePhotoKey,
       if (coverPhotoKey != null) 'cover_photo_key': coverPhotoKey,
+      if (spineFinish != null) 'spine_finish': spineFinish,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2135,6 +2241,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     Value<String?>? spinePhoto,
     Value<String?>? spinePhotoKey,
     Value<String?>? coverPhotoKey,
+    Value<SpineFinish?>? spineFinish,
     Value<int>? rowid,
   }) {
     return BooksCompanion(
@@ -2170,6 +2277,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
       spinePhoto: spinePhoto ?? this.spinePhoto,
       spinePhotoKey: spinePhotoKey ?? this.spinePhotoKey,
       coverPhotoKey: coverPhotoKey ?? this.coverPhotoKey,
+      spineFinish: spineFinish ?? this.spineFinish,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2283,6 +2391,11 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
     if (coverPhotoKey.present) {
       map['cover_photo_key'] = Variable<String>(coverPhotoKey.value);
     }
+    if (spineFinish.present) {
+      map['spine_finish'] = Variable<String>(
+        $BooksTable.$converterspineFinishn.toSql(spineFinish.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2324,6 +2437,7 @@ class BooksCompanion extends UpdateCompanion<BookRow> {
           ..write('spinePhoto: $spinePhoto, ')
           ..write('spinePhotoKey: $spinePhotoKey, ')
           ..write('coverPhotoKey: $coverPhotoKey, ')
+          ..write('spineFinish: $spineFinish, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4137,6 +4251,7 @@ typedef $$PilesTableCreateCompanionBuilder = PilesCompanion Function({
   required DateTime createdAt,
   Value<PileKind> kind,
   Value<PileOrderMode> orderMode,
+  Value<SpineFinish?> spineFinish,
   Value<int> rowid,
 });
 typedef $$PilesTableUpdateCompanionBuilder = PilesCompanion Function({
@@ -4150,6 +4265,7 @@ typedef $$PilesTableUpdateCompanionBuilder = PilesCompanion Function({
   Value<DateTime> createdAt,
   Value<PileKind> kind,
   Value<PileOrderMode> orderMode,
+  Value<SpineFinish?> spineFinish,
   Value<int> rowid,
 });
 
@@ -4233,6 +4349,12 @@ class $$PilesTableFilterComposer extends Composer<_$AppDatabase, $PilesTable> {
   ColumnWithTypeConverterFilters<PileOrderMode, PileOrderMode, String>
   get orderMode => $composableBuilder(
     column: $table.orderMode,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SpineFinish?, SpineFinish, String>
+  get spineFinish => $composableBuilder(
+    column: $table.spineFinish,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
@@ -4320,6 +4442,11 @@ class $$PilesTableOrderingComposer
     column: $table.orderMode,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get spineFinish => $composableBuilder(
+    column: $table.spineFinish,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PilesTableAnnotationComposer
@@ -4360,6 +4487,12 @@ class $$PilesTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<PileOrderMode, String> get orderMode =>
       $composableBuilder(column: $table.orderMode, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SpineFinish?, String> get spineFinish =>
+      $composableBuilder(
+        column: $table.spineFinish,
+        builder: (column) => column,
+      );
 
   Expression<T> pileScatterRefs<T extends Object>(
     Expression<T> Function($$PileScatterTableAnnotationComposer a) f,
@@ -4425,6 +4558,7 @@ class $$PilesTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<PileKind> kind = const Value.absent(),
                 Value<PileOrderMode> orderMode = const Value.absent(),
+                Value<SpineFinish?> spineFinish = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PilesCompanion(
                 updatedAt: updatedAt,
@@ -4437,6 +4571,7 @@ class $$PilesTableTableManager
                 createdAt: createdAt,
                 kind: kind,
                 orderMode: orderMode,
+                spineFinish: spineFinish,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4451,6 +4586,7 @@ class $$PilesTableTableManager
                 required DateTime createdAt,
                 Value<PileKind> kind = const Value.absent(),
                 Value<PileOrderMode> orderMode = const Value.absent(),
+                Value<SpineFinish?> spineFinish = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PilesCompanion.insert(
                 updatedAt: updatedAt,
@@ -4463,6 +4599,7 @@ class $$PilesTableTableManager
                 createdAt: createdAt,
                 kind: kind,
                 orderMode: orderMode,
+                spineFinish: spineFinish,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4551,6 +4688,7 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<String?> spinePhoto,
   Value<String?> spinePhotoKey,
   Value<String?> coverPhotoKey,
+  Value<SpineFinish?> spineFinish,
   Value<int> rowid,
 });
 typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
@@ -4586,6 +4724,7 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<String?> spinePhoto,
   Value<String?> spinePhotoKey,
   Value<String?> coverPhotoKey,
+  Value<SpineFinish?> spineFinish,
   Value<int> rowid,
 });
 
@@ -4785,6 +4924,12 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<SpineFinish?, SpineFinish, String>
+  get spineFinish => $composableBuilder(
+    column: $table.spineFinish,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
   Expression<bool> pileScatterRefs(
     Expression<bool> Function($$PileScatterTableFilterComposer f) f,
   ) {
@@ -4979,6 +5124,11 @@ class $$BooksTableOrderingComposer
     column: $table.coverPhotoKey,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get spineFinish => $composableBuilder(
+    column: $table.spineFinish,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BooksTableAnnotationComposer
@@ -5105,6 +5255,12 @@ class $$BooksTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumnWithTypeConverter<SpineFinish?, String> get spineFinish =>
+      $composableBuilder(
+        column: $table.spineFinish,
+        builder: (column) => column,
+      );
+
   Expression<T> pileScatterRefs<T extends Object>(
     Expression<T> Function($$PileScatterTableAnnotationComposer a) f,
   ) {
@@ -5191,6 +5347,7 @@ class $$BooksTableTableManager
                 Value<String?> spinePhoto = const Value.absent(),
                 Value<String?> spinePhotoKey = const Value.absent(),
                 Value<String?> coverPhotoKey = const Value.absent(),
+                Value<SpineFinish?> spineFinish = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion(
                 updatedAt: updatedAt,
@@ -5225,6 +5382,7 @@ class $$BooksTableTableManager
                 spinePhoto: spinePhoto,
                 spinePhotoKey: spinePhotoKey,
                 coverPhotoKey: coverPhotoKey,
+                spineFinish: spineFinish,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5261,6 +5419,7 @@ class $$BooksTableTableManager
                 Value<String?> spinePhoto = const Value.absent(),
                 Value<String?> spinePhotoKey = const Value.absent(),
                 Value<String?> coverPhotoKey = const Value.absent(),
+                Value<SpineFinish?> spineFinish = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion.insert(
                 updatedAt: updatedAt,
@@ -5295,6 +5454,7 @@ class $$BooksTableTableManager
                 spinePhoto: spinePhoto,
                 spinePhotoKey: spinePhotoKey,
                 coverPhotoKey: coverPhotoKey,
+                spineFinish: spineFinish,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

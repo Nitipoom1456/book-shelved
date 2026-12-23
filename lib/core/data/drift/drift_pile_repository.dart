@@ -6,6 +6,7 @@ import 'package:book_shelved/core/data/drift/local_edits.dart';
 import 'package:book_shelved/core/data/drift/pile_queries.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
+import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:drift/drift.dart';
 
 class DriftPileRepository implements PileRepository {
@@ -84,6 +85,13 @@ class DriftPileRepository implements PileRepository {
       await _editPile(pileId, PilesCompanion(name: Value(trimmed)));
     });
   }
+
+  @override
+  Future<void> setSpineFinish(String pileId, SpineFinish? finish) =>
+      _database.transaction(() async {
+        await _requirePile(pileId);
+        await _editPile(pileId, PilesCompanion(spineFinish: Value(finish)));
+      });
 
   @override
   Future<void> deletePile(String pileId) {
@@ -273,5 +281,6 @@ class DriftPileRepository implements PileRepository {
     createdAt: row.createdAt,
     kind: row.kind,
     orderMode: row.orderMode,
+    spineFinish: row.spineFinish,
   );
 }

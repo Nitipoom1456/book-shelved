@@ -5,6 +5,7 @@ import 'package:book_shelved/core/design_system/platform/system_bars.dart';
 import 'package:book_shelved/core/design_system/spine/spine_photo_keeper.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/routing/app_router.dart';
+import 'package:book_shelved/core/spine_finishes/spine_finish_keeper.dart';
 import 'package:book_shelved/core/themes/theme_cubit.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
 import 'package:book_shelved/features/splash/splash_scope.dart';
@@ -50,13 +51,15 @@ class _AppState extends State<App> {
     return MultiRepositoryProvider(
       providers: widget.repositories,
       child: SpinePhotoKeeper(
-        child: CoverKeeper(
-          child: BlocProvider(
-            create: (context) =>
-                ThemeCubit(context.read(), context.read(), now: widget.now),
-            child: BlocBuilder<ThemeCubit, ThemeState>(
-              buildWhen: (previous, next) => previous.active != next.active,
-              builder: (context, state) => _app(state.active),
+        child: SpineFinishKeeper(
+          child: CoverKeeper(
+            child: BlocProvider(
+              create: (context) =>
+                  ThemeCubit(context.read(), context.read(), now: widget.now),
+              child: BlocBuilder<ThemeCubit, ThemeState>(
+                buildWhen: (previous, next) => previous.active != next.active,
+                builder: (context, state) => _app(state.active),
+              ),
             ),
           ),
         ),

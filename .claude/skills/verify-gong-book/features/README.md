@@ -42,3 +42,4 @@ This folder is the maintained source for verifying what a Gong Book user can do 
 | [Finished shelf](./finished-shelf.md) | The rating sheet after Finished it, Skip, the toast, the shelf rows, a DNF going back to its pile | yes (2026-12-22) |
 | [Explore](./explore.md) | The pill on a wish pile, swiping and the buttons, details, undo, the daily limit, the landing on leaving | yes (2026-12-22) |
 | [My theme](./my-theme.md) | The theme picker, mixing a theme, a photo theme, the paywall on saving | yes (2026-12-23) |
+| [Spine finishes](./spine-finishes.md) | A finish for one book, for a whole pile, the paywall on saving, a finish without Lifetime | yes, in English (2026-12-23) |

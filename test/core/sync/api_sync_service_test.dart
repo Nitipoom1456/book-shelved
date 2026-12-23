@@ -4,6 +4,7 @@ import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/catalog/catalog_book.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:book_shelved/core/entitlement/entitlement.dart';
 import 'package:book_shelved/core/sync/sync_service.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -79,6 +80,37 @@ void main() {
       'Wishlist',
       'Poetry',
     ]);
+  });
+
+  test('finishes reach the other device and can be taken off again', () async {
+    final pile = await a.piles.createPile('Poetry', PileKind.dong);
+    final book = await a.books.addBook(NewBook(title: 'A', pileId: pile.id));
+    Future<(SpineFinish?, SpineFinish?)> onB() async => (
+      (await b.books.getBook(book.id))!.spineFinish,
+      (await b.piles.watchPiles().first).last.spineFinish,
+    );
+
+    await a.books.setSpineFinish(book.id, SpineFinish.leather);
+    await a.piles.setSpineFinish(pile.id, SpineFinish.foil);
+    await a.run();
+    await b.run();
+    expect(await onB(), (SpineFinish.leather, SpineFinish.foil));
+
+    later();
+    await a.books.setSpineFinish(book.id, null);
+    await a.piles.setSpineFinish(pile.id, SpineFinish.plain);
+    await a.run();
+    await b.run();
+    expect(await onB(), (null, SpineFinish.plain));
+  });
+
+  test('a finish this version does not know is no finish', () async {
+    final book = await a.books.addBook(const NewBook(title: 'A'));
+    await a.run();
+    server.rows('books').single['spineFinish'] = 'velvet';
+    await b.run();
+
+    expect((await b.books.getBook(book.id))!.spineFinish, isNull);
   });
 
   test('the later edit wins and nothing else is lost', () async {

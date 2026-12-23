@@ -497,5 +497,18 @@
   "themeEditorSave": "ใช้ธีมนี้",
   "themeEditorSaveLocked": "ใช้ธีมนี้ด้วย Lifetime",
   "paywallMine": "ธีมที่คุณทำเอง",
-  "paywallMineHint": "ผสมเอง หรือเริ่มจากรูปของคุณ"
+  "paywallMineHint": "ผสมเอง หรือเริ่มจากรูปของคุณ",
+  "finishTitle": "ลายสันหนังสือ",
+  "finishPileTitle": "ลายสัน · {pile}",
+  "finishPileNote": "ใช้กับทุกเล่มในกองนี้ที่ยังไม่ได้เลือกลายเอง",
+  "finishAsPile": "เหมือนกอง",
+  "finishPlain": "เรียบ",
+  "finishCloth": "ผ้า",
+  "finishLeather": "หนัง",
+  "finishFoil": "ทองฟอยล์",
+  "finishHardcover": "ปกแข็ง",
+  "finishSave": "ใช้ลายนี้",
+  "finishSaveLocked": "ใช้ลายนี้ด้วย Lifetime",
+  "paywallSpines": "สันลายผ้า หนัง และทองฟอยล์",
+  "paywallSpinesHint": "แต่งทีละเล่ม หรือทั้งกอง"
 }

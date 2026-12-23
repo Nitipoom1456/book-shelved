@@ -56,6 +56,10 @@ class Book {
 
     /// The `key` of an uploaded photo of the spine.
     required this.spinePhotoKey,
+
+    /// One of `plain`, `cloth`, `leather`, `foil` and `hardcover`. `null` follows the
+    /// `spineFinish` of the pile.
+    required this.spineFinish,
     this.additionalProperties = const {},
   });
 
@@ -123,6 +127,9 @@ class Book {
     if (!json.containsKey("spinePhotoKey")) {
       throw ArgumentError("Missing required property: spinePhotoKey");
     }
+    if (!json.containsKey("spineFinish")) {
+      throw ArgumentError("Missing required property: spineFinish");
+    }
     return Book(
       id: json["id"] as String,
       updatedAt: Timestamp.fromJson(json["updatedAt"]),
@@ -166,6 +173,7 @@ class Book {
       sizeClass: json["sizeClass"] as String?,
       spineColor: json["spineColor"] as int?,
       spinePhotoKey: json["spinePhotoKey"] as String?,
+      spineFinish: json["spineFinish"] as String?,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -240,6 +248,10 @@ class Book {
   /// The `key` of an uploaded photo of the spine.
   final String? spinePhotoKey;
 
+  /// One of `plain`, `cloth`, `leather`, `foil` and `hardcover`. `null` follows the
+  /// `spineFinish` of the pile.
+  final String? spineFinish;
+
   static const _knownKeys = <String>{
     "id",
     "updatedAt",
@@ -269,6 +281,7 @@ class Book {
     "sizeClass",
     "spineColor",
     "spinePhotoKey",
+    "spineFinish",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -304,5 +317,6 @@ class Book {
     "sizeClass": this.sizeClass,
     "spineColor": this.spineColor,
     "spinePhotoKey": this.spinePhotoKey,
+    "spineFinish": this.spineFinish,
   };
 }
