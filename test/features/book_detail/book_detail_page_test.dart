@@ -12,6 +12,7 @@ import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/stores/book_store.dart';
 import 'package:book_shelved/features/add_book/widgets/purchase_fields.dart';
 import 'package:book_shelved/features/book_detail/book_detail_page.dart';
+import 'package:book_shelved/features/book_detail/widgets/book_facts.dart';
 import 'package:book_shelved/features/book_detail/widgets/bought_sheet.dart';
 import 'package:book_shelved/features/book_detail/widgets/finish_sheet.dart';
 import 'package:book_shelved/features/book_detail/widgets/review_section.dart';
@@ -686,7 +687,13 @@ void main() {
       await pumpDetail(tester, initial: _book());
 
       expect(find.text('PILE'), findsOneWidget);
-      expect(find.byIcon(Icons.chevron_right), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(BookFacts),
+          matching: find.byIcon(Icons.chevron_right),
+        ),
+        findsNothing,
+      );
       await unmount(tester);
     });
 

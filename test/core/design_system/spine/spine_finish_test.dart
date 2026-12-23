@@ -4,6 +4,7 @@ import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
+import 'package:book_shelved/core/design_system/spine/spine_finish_painter.dart';
 import 'package:book_shelved/core/design_system/spine/spine_finish_scope.dart';
 import 'package:book_shelved/core/design_system/spine/spine_shine.dart';
 import 'package:flutter/foundation.dart';
@@ -51,12 +52,15 @@ BoundSpinePainter _painter(
   shine: shine,
 );
 
-Future<Uint8List> _pixels(
-  BoundSpinePainter painter, [
+Future<Uint8List> _pixels(BoundSpinePainter painter, [Size size = _size]) =>
+    _drawn(painter.paint, size);
+
+Future<Uint8List> _drawn(
+  void Function(Canvas, Size) paint, [
   Size size = _size,
 ]) async {
   final recorder = ui.PictureRecorder();
-  painter.paint(Canvas(recorder), size);
+  paint(Canvas(recorder), size);
   final image = recorder.endRecording().toImageSync(
     size.width.ceil(),
     size.height.ceil(),
@@ -109,6 +113,21 @@ void main() {
         }
       });
     }
+
+    test('gold tarnishes as the book ages', () async {
+      Future<Uint8List> gold(double age) => _drawn(
+        SpineFinishPainter(
+          finish: SpineFinish.foil,
+          cover: const Color(0xFF3F4A6B),
+          seed: 7,
+          strength: 1,
+          age: age,
+          textured: true,
+          shine: 0.5,
+        ).paint,
+      );
+      expect(await gold(1), isNot(await gold(0)));
+    });
 
     test('no finish is heavy to draw on every frame', () {
       int bytes(SpineFinish finish) {
