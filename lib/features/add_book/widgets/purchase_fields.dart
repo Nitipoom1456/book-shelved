@@ -115,7 +115,7 @@ class PurchaseFields extends StatelessWidget {
                       ],
                       onChanged: onPriceChanged,
                     ),
-                    _PickerRow(
+                    PickerRow(
                       key: dateKey,
                       label: l10n.addBookPurchaseDate,
                       value: DateFormat.yMMMd(locale).format(purchasedAt),
@@ -135,7 +135,7 @@ class PurchaseFields extends StatelessWidget {
                   ],
                 ),
         ),
-        _PickerRow(
+        PickerRow(
           key: pileKey,
           label: l10n.addBookPile,
           value: pile?.label(l10n) ?? '',
@@ -165,7 +165,7 @@ class PurchaseFields extends StatelessWidget {
   }
 }
 
-class _PickerRow extends StatelessWidget {
+class PickerRow extends StatelessWidget {
   const new({
     required this.label,
     required this.value,

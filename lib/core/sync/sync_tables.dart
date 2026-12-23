@@ -6,6 +6,7 @@ import 'package:book_shelved/core/data/book_size.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/reading_goal.dart';
 import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:drift/drift.dart';
 
@@ -19,6 +20,7 @@ abstract class SyncTable {
     BooksSync(database),
     StatusEventsSync(database),
     ExploreSwipesSync(database),
+    GoalsSync(database),
   ];
 
   final AppDatabase database;
@@ -480,6 +482,98 @@ class ExploreSwipesSync extends SyncTable {
       ExploreSwipesCompanion(deletedAt: deletedAt, unsent: const Value(false)),
     );
   }
+}
+
+class GoalsSync extends SyncTable {
+  const new(super.database);
+
+  $GoalsTable get _goals => database.goals;
+
+  @override
+  String get name => 'goals';
+
+  @override
+  Future<List<UnsentRow>> unsent() async {
+    final query = database.select(_goals)
+      ..where((g) => g.unsent & g.aside.not());
+    return [
+      for (final row in await query.get())
+        (id: row.id, version: row.updatedAt, json: _json(row)),
+    ];
+  }
+
+  @override
+  Future<void> markSent(UnsentRow row) =>
+      (database.update(_goals)..where(
+            (g) => g.id.equals(row.id) & g.updatedAt.equals(row.version),
+          ))
+          .write(const GoalsCompanion(unsent: Value(false)));
+
+  @override
+  Future<void> markAllUnsent() =>
+      database.update(_goals).write(const GoalsCompanion(unsent: Value(true)));
+
+  @override
+  Future<void> setAside() =>
+      database.update(_goals).write(const GoalsCompanion(aside: Value(true)));
+
+  @override
+  Future<void> dropSentExcept(Set<String> ids) =>
+      (database.update(_goals)..where(
+            (g) => g.unsent.not() & g.deletedAt.isNull() & g.id.isNotIn(ids),
+          ))
+          .write(GoalsCompanion.custom(deletedAt: _goals.updatedAt));
+
+  @override
+  Future<void> Function() read(Map<String, Object?> json) {
+    final item = api.Goal.fromJson(json);
+    return () => _apply(item);
+  }
+
+  Future<void> _apply(api.Goal item) async {
+    final query = database.select(_goals)..where((g) => g.id.equals(item.id));
+    final local = await query.getSingleOrNull();
+    if (local != null) {
+      if (local.unsent && local.updatedAt > item.updatedAt.ms) {
+        await (database.update(_goals)
+              ..where((g) => g.id.equals(item.id) & g.aside))
+            .write(const GoalsCompanion(aside: Value(false)));
+        return;
+      }
+      if (!local.unsent && _alike(_json(local), item.toJson())) return;
+    }
+    await database
+        .into(_goals)
+        .insertOnConflictUpdate(
+          GoalsCompanion.insert(
+            id: item.id,
+            targetKind: switch (item.targetKind) {
+              api.GoalTargetKind.books => GoalKind.books,
+              api.GoalTargetKind.heightCm => GoalKind.height,
+            },
+            targetValue: item.targetValue.toDouble(),
+            dueOn: item.dueOn,
+            createdAt: item.createdAt.value,
+            updatedAt: Value(item.updatedAt.ms),
+            deletedAt: Value(item.deletedAt?.ms),
+            unsent: const Value(false),
+            aside: const Value(false),
+          ),
+        );
+  }
+
+  static Map<String, Object?> _json(GoalRow row) => api.Goal(
+    id: row.id,
+    updatedAt: _stamp(row.updatedAt),
+    deletedAt: _stampOrNull(row.deletedAt),
+    targetKind: switch (row.targetKind) {
+      GoalKind.books => api.GoalTargetKind.books,
+      GoalKind.height => api.GoalTargetKind.heightCm,
+    },
+    targetValue: row.targetValue,
+    dueOn: row.dueOn,
+    createdAt: _time(row.createdAt),
+  ).toJson();
 }
 
 bool _alike(Map<String, Object?> local, Map<String, Object?> item) =>

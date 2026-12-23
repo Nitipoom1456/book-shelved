@@ -73,6 +73,29 @@ class DriftBookRepository implements BookRepository {
       _database.tableUpdates(TableUpdateQuery.onTable(_books)).map((_) {});
 
   @override
+  Stream<List<Book>> watchUnread({DateTime? at}) => _database
+      .liveBooks(
+        where: at == null
+            ? _books.status.equalsValue(BookStatus.dong)
+            : _books.addedAt.isSmallerOrEqualValue(at) &
+                  _statusAt(at).equals(BookStatus.dong.name),
+      )
+      .watch()
+      .map(_toBooks);
+
+  Expression<String> _statusAt(DateTime at) {
+    final events = _database.statusEvents;
+    final next = _database.selectOnly(events)
+      ..addColumns([events.fromStatus])
+      ..where(
+        events.bookId.equalsExp(_books.id) & events.at.isBiggerThanValue(at),
+      )
+      ..orderBy([OrderingTerm.asc(events.at), OrderingTerm.asc(events.id)])
+      ..limit(1);
+    return coalesce([subqueryExpression(next), _books.status]);
+  }
+
+  @override
   Stream<Set<String>> watchCoverUrls() {
     final url = _books.coverUrl;
     final query = _database.selectOnly(_books, distinct: true)

@@ -10,6 +10,7 @@ import 'package:book_shelved/features/paywall/paywall_page.dart';
 import 'package:book_shelved/features/pile/pile_cubit.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
+import 'package:book_shelved/features/reading_goal/reading_goal_cubit.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -201,13 +202,20 @@ Future<PileLibrary> pumpPilePage(
         ),
         child: GlassQualityScope(
           quality: glass,
-          child: MaterialApp.router(
-            key: UniqueKey(),
-            routerConfig: router,
-            theme: theme ?? AppTheme.light(),
-            locale: locale,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
+          child: BlocProvider(
+            create: (context) => ReadingGoalCubit(
+              books: context.read(),
+              goals: context.read(),
+              entitlements: context.read(),
+            ),
+            child: MaterialApp.router(
+              key: UniqueKey(),
+              routerConfig: router,
+              theme: theme ?? AppTheme.light(),
+              locale: locale,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+            ),
           ),
         ),
       ),

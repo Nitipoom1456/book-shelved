@@ -205,6 +205,8 @@ class AppColors extends ThemeExtension<AppColors> {
 
   static const accentNudge = 90.0;
 
+  static const goalChartFill = 0.12;
+
   static AppColors fromPhoto(Color dominant, {double accentShift = 0}) {
     final channels = [dominant.r, dominant.g, dominant.b];
     final chroma = channels.reduce(math.max) - channels.reduce(math.min);

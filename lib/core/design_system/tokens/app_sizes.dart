@@ -71,4 +71,11 @@ abstract final class AppSizes {
   static const moveInStage = 200.0;
   static const moveInCloud = 72.0;
   static const moveInSpine = 150.0;
+  static const goalRing = 30.0;
+  static const goalRingStroke = 3.0;
+  static const goalRingIcon = 16.0;
+  static const goalChart = 200.0;
+  static const goalChartLine = 2.0;
+  static const goalChartTarget = 1.5;
+  static const goalChartDot = 5.0;
 }

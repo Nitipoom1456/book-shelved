@@ -3977,6 +3977,839 @@ class StatusEventsCompanion extends UpdateCompanion<StatusEventRow> {
   }
 }
 
+class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GoalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _unsentMeta = const VerificationMeta('unsent');
+  @override
+  late final GeneratedColumn<bool> unsent = GeneratedColumn<bool>(
+    'unsent',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("unsent" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _asideMeta = const VerificationMeta('aside');
+  @override
+  late final GeneratedColumn<bool> aside = GeneratedColumn<bool>(
+    'aside',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("aside" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<GoalKind, String> targetKind =
+      GeneratedColumn<String>(
+        'target_kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<GoalKind>($GoalsTable.$convertertargetKind);
+  static const VerificationMeta _targetValueMeta = const VerificationMeta(
+    'targetValue',
+  );
+  @override
+  late final GeneratedColumn<double> targetValue = GeneratedColumn<double>(
+    'target_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueOnMeta = const VerificationMeta('dueOn');
+  @override
+  late final GeneratedColumn<String> dueOn = GeneratedColumn<String>(
+    'due_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    updatedAt,
+    deletedAt,
+    unsent,
+    aside,
+    id,
+    targetKind,
+    targetValue,
+    dueOn,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'goals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GoalRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('unsent')) {
+      context.handle(
+        _unsentMeta,
+        unsent.isAcceptableOrUnknown(data['unsent']!, _unsentMeta),
+      );
+    }
+    if (data.containsKey('aside')) {
+      context.handle(
+        _asideMeta,
+        aside.isAcceptableOrUnknown(data['aside']!, _asideMeta),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('target_value')) {
+      context.handle(
+        _targetValueMeta,
+        targetValue.isAcceptableOrUnknown(
+          data['target_value']!,
+          _targetValueMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_targetValueMeta);
+    }
+    if (data.containsKey('due_on')) {
+      context.handle(
+        _dueOnMeta,
+        dueOn.isAcceptableOrUnknown(data['due_on']!, _dueOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueOnMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  GoalRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GoalRow(
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      unsent: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}unsent'],
+      )!,
+      aside: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}aside'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      targetKind: $GoalsTable.$convertertargetKind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}target_kind'],
+        )!,
+      ),
+      targetValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}target_value'],
+      )!,
+      dueOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due_on'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $GoalsTable createAlias(String alias) {
+    return $GoalsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<GoalKind, String, String> $convertertargetKind =
+      const EnumNameConverter<GoalKind>(GoalKind.values);
+}
+
+class GoalRow extends DataClass implements Insertable<GoalRow> {
+  final int updatedAt;
+  final int? deletedAt;
+  final bool unsent;
+  final bool aside;
+  final String id;
+  final GoalKind targetKind;
+  final double targetValue;
+  final String dueOn;
+  final DateTime createdAt;
+  const GoalRow({
+    required this.updatedAt,
+    this.deletedAt,
+    required this.unsent,
+    required this.aside,
+    required this.id,
+    required this.targetKind,
+    required this.targetValue,
+    required this.dueOn,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['unsent'] = Variable<bool>(unsent);
+    map['aside'] = Variable<bool>(aside);
+    map['id'] = Variable<String>(id);
+    {
+      map['target_kind'] = Variable<String>(
+        $GoalsTable.$convertertargetKind.toSql(targetKind),
+      );
+    }
+    map['target_value'] = Variable<double>(targetValue);
+    map['due_on'] = Variable<String>(dueOn);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  GoalsCompanion toCompanion(bool nullToAbsent) {
+    return GoalsCompanion(
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      unsent: Value(unsent),
+      aside: Value(aside),
+      id: Value(id),
+      targetKind: Value(targetKind),
+      targetValue: Value(targetValue),
+      dueOn: Value(dueOn),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory GoalRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GoalRow(
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      unsent: serializer.fromJson<bool>(json['unsent']),
+      aside: serializer.fromJson<bool>(json['aside']),
+      id: serializer.fromJson<String>(json['id']),
+      targetKind: $GoalsTable.$convertertargetKind.fromJson(
+        serializer.fromJson<String>(json['targetKind']),
+      ),
+      targetValue: serializer.fromJson<double>(json['targetValue']),
+      dueOn: serializer.fromJson<String>(json['dueOn']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'unsent': serializer.toJson<bool>(unsent),
+      'aside': serializer.toJson<bool>(aside),
+      'id': serializer.toJson<String>(id),
+      'targetKind': serializer.toJson<String>(
+        $GoalsTable.$convertertargetKind.toJson(targetKind),
+      ),
+      'targetValue': serializer.toJson<double>(targetValue),
+      'dueOn': serializer.toJson<String>(dueOn),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  GoalRow copyWith({
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    bool? unsent,
+    bool? aside,
+    String? id,
+    GoalKind? targetKind,
+    double? targetValue,
+    String? dueOn,
+    DateTime? createdAt,
+  }) => GoalRow(
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    unsent: unsent ?? this.unsent,
+    aside: aside ?? this.aside,
+    id: id ?? this.id,
+    targetKind: targetKind ?? this.targetKind,
+    targetValue: targetValue ?? this.targetValue,
+    dueOn: dueOn ?? this.dueOn,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  GoalRow copyWithCompanion(GoalsCompanion data) {
+    return GoalRow(
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      unsent: data.unsent.present ? data.unsent.value : this.unsent,
+      aside: data.aside.present ? data.aside.value : this.aside,
+      id: data.id.present ? data.id.value : this.id,
+      targetKind: data.targetKind.present
+          ? data.targetKind.value
+          : this.targetKind,
+      targetValue: data.targetValue.present
+          ? data.targetValue.value
+          : this.targetValue,
+      dueOn: data.dueOn.present ? data.dueOn.value : this.dueOn,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GoalRow(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('unsent: $unsent, ')
+          ..write('aside: $aside, ')
+          ..write('id: $id, ')
+          ..write('targetKind: $targetKind, ')
+          ..write('targetValue: $targetValue, ')
+          ..write('dueOn: $dueOn, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    updatedAt,
+    deletedAt,
+    unsent,
+    aside,
+    id,
+    targetKind,
+    targetValue,
+    dueOn,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GoalRow &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.unsent == this.unsent &&
+          other.aside == this.aside &&
+          other.id == this.id &&
+          other.targetKind == this.targetKind &&
+          other.targetValue == this.targetValue &&
+          other.dueOn == this.dueOn &&
+          other.createdAt == this.createdAt);
+}
+
+class GoalsCompanion extends UpdateCompanion<GoalRow> {
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<bool> unsent;
+  final Value<bool> aside;
+  final Value<String> id;
+  final Value<GoalKind> targetKind;
+  final Value<double> targetValue;
+  final Value<String> dueOn;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const GoalsCompanion({
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.unsent = const Value.absent(),
+    this.aside = const Value.absent(),
+    this.id = const Value.absent(),
+    this.targetKind = const Value.absent(),
+    this.targetValue = const Value.absent(),
+    this.dueOn = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GoalsCompanion.insert({
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.unsent = const Value.absent(),
+    this.aside = const Value.absent(),
+    required String id,
+    required GoalKind targetKind,
+    required double targetValue,
+    required String dueOn,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       targetKind = Value(targetKind),
+       targetValue = Value(targetValue),
+       dueOn = Value(dueOn),
+       createdAt = Value(createdAt);
+  static Insertable<GoalRow> custom({
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<bool>? unsent,
+    Expression<bool>? aside,
+    Expression<String>? id,
+    Expression<String>? targetKind,
+    Expression<double>? targetValue,
+    Expression<String>? dueOn,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (unsent != null) 'unsent': unsent,
+      if (aside != null) 'aside': aside,
+      if (id != null) 'id': id,
+      if (targetKind != null) 'target_kind': targetKind,
+      if (targetValue != null) 'target_value': targetValue,
+      if (dueOn != null) 'due_on': dueOn,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GoalsCompanion copyWith({
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<bool>? unsent,
+    Value<bool>? aside,
+    Value<String>? id,
+    Value<GoalKind>? targetKind,
+    Value<double>? targetValue,
+    Value<String>? dueOn,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return GoalsCompanion(
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      unsent: unsent ?? this.unsent,
+      aside: aside ?? this.aside,
+      id: id ?? this.id,
+      targetKind: targetKind ?? this.targetKind,
+      targetValue: targetValue ?? this.targetValue,
+      dueOn: dueOn ?? this.dueOn,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (unsent.present) {
+      map['unsent'] = Variable<bool>(unsent.value);
+    }
+    if (aside.present) {
+      map['aside'] = Variable<bool>(aside.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (targetKind.present) {
+      map['target_kind'] = Variable<String>(
+        $GoalsTable.$convertertargetKind.toSql(targetKind.value),
+      );
+    }
+    if (targetValue.present) {
+      map['target_value'] = Variable<double>(targetValue.value);
+    }
+    if (dueOn.present) {
+      map['due_on'] = Variable<String>(dueOn.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GoalsCompanion(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('unsent: $unsent, ')
+          ..write('aside: $aside, ')
+          ..write('id: $id, ')
+          ..write('targetKind: $targetKind, ')
+          ..write('targetValue: $targetValue, ')
+          ..write('dueOn: $dueOn, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PileSnapshotsTable extends PileSnapshots
+    with TableInfo<$PileSnapshotsTable, PileSnapshotRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PileSnapshotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _booksMeta = const VerificationMeta('books');
+  @override
+  late final GeneratedColumn<int> books = GeneratedColumn<int>(
+    'books',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _centimetersMeta = const VerificationMeta(
+    'centimeters',
+  );
+  @override
+  late final GeneratedColumn<double> centimeters = GeneratedColumn<double>(
+    'centimeters',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [day, books, centimeters];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pile_snapshots';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PileSnapshotRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('books')) {
+      context.handle(
+        _booksMeta,
+        books.isAcceptableOrUnknown(data['books']!, _booksMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_booksMeta);
+    }
+    if (data.containsKey('centimeters')) {
+      context.handle(
+        _centimetersMeta,
+        centimeters.isAcceptableOrUnknown(
+          data['centimeters']!,
+          _centimetersMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_centimetersMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {day};
+  @override
+  PileSnapshotRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PileSnapshotRow(
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      books: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}books'],
+      )!,
+      centimeters: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}centimeters'],
+      )!,
+    );
+  }
+
+  @override
+  $PileSnapshotsTable createAlias(String alias) {
+    return $PileSnapshotsTable(attachedDatabase, alias);
+  }
+}
+
+class PileSnapshotRow extends DataClass implements Insertable<PileSnapshotRow> {
+  final String day;
+  final int books;
+  final double centimeters;
+  const PileSnapshotRow({
+    required this.day,
+    required this.books,
+    required this.centimeters,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['day'] = Variable<String>(day);
+    map['books'] = Variable<int>(books);
+    map['centimeters'] = Variable<double>(centimeters);
+    return map;
+  }
+
+  PileSnapshotsCompanion toCompanion(bool nullToAbsent) {
+    return PileSnapshotsCompanion(
+      day: Value(day),
+      books: Value(books),
+      centimeters: Value(centimeters),
+    );
+  }
+
+  factory PileSnapshotRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PileSnapshotRow(
+      day: serializer.fromJson<String>(json['day']),
+      books: serializer.fromJson<int>(json['books']),
+      centimeters: serializer.fromJson<double>(json['centimeters']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'day': serializer.toJson<String>(day),
+      'books': serializer.toJson<int>(books),
+      'centimeters': serializer.toJson<double>(centimeters),
+    };
+  }
+
+  PileSnapshotRow copyWith({String? day, int? books, double? centimeters}) =>
+      PileSnapshotRow(
+        day: day ?? this.day,
+        books: books ?? this.books,
+        centimeters: centimeters ?? this.centimeters,
+      );
+  PileSnapshotRow copyWithCompanion(PileSnapshotsCompanion data) {
+    return PileSnapshotRow(
+      day: data.day.present ? data.day.value : this.day,
+      books: data.books.present ? data.books.value : this.books,
+      centimeters: data.centimeters.present
+          ? data.centimeters.value
+          : this.centimeters,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PileSnapshotRow(')
+          ..write('day: $day, ')
+          ..write('books: $books, ')
+          ..write('centimeters: $centimeters')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(day, books, centimeters);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PileSnapshotRow &&
+          other.day == this.day &&
+          other.books == this.books &&
+          other.centimeters == this.centimeters);
+}
+
+class PileSnapshotsCompanion extends UpdateCompanion<PileSnapshotRow> {
+  final Value<String> day;
+  final Value<int> books;
+  final Value<double> centimeters;
+  final Value<int> rowid;
+  const PileSnapshotsCompanion({
+    this.day = const Value.absent(),
+    this.books = const Value.absent(),
+    this.centimeters = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PileSnapshotsCompanion.insert({
+    required String day,
+    required int books,
+    required double centimeters,
+    this.rowid = const Value.absent(),
+  }) : day = Value(day),
+       books = Value(books),
+       centimeters = Value(centimeters);
+  static Insertable<PileSnapshotRow> custom({
+    Expression<String>? day,
+    Expression<int>? books,
+    Expression<double>? centimeters,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (day != null) 'day': day,
+      if (books != null) 'books': books,
+      if (centimeters != null) 'centimeters': centimeters,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PileSnapshotsCompanion copyWith({
+    Value<String>? day,
+    Value<int>? books,
+    Value<double>? centimeters,
+    Value<int>? rowid,
+  }) {
+    return PileSnapshotsCompanion(
+      day: day ?? this.day,
+      books: books ?? this.books,
+      centimeters: centimeters ?? this.centimeters,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (books.present) {
+      map['books'] = Variable<int>(books.value);
+    }
+    if (centimeters.present) {
+      map['centimeters'] = Variable<double>(centimeters.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PileSnapshotsCompanion(')
+          ..write('day: $day, ')
+          ..write('books: $books, ')
+          ..write('centimeters: $centimeters, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SyncStateTable extends SyncState
     with TableInfo<$SyncStateTable, SyncStateRow> {
   @override
@@ -4194,6 +5027,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ExploreSwipesTable exploreSwipes = $ExploreSwipesTable(this);
   late final $ExploreStashTable exploreStash = $ExploreStashTable(this);
   late final $StatusEventsTable statusEvents = $StatusEventsTable(this);
+  late final $GoalsTable goals = $GoalsTable(this);
+  late final $PileSnapshotsTable pileSnapshots = $PileSnapshotsTable(this);
   late final $SyncStateTable syncState = $SyncStateTable(this);
   late final Index booksPileStatusAddedAt = Index(
     'books_pile_status_added_at',
@@ -4202,6 +5037,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index booksIsbn = Index(
     'books_isbn',
     'CREATE INDEX books_isbn ON books (isbn)',
+  );
+  late final Index statusEventsBookAt = Index(
+    'status_events_book_at',
+    'CREATE INDEX status_events_book_at ON status_events (book_id, at)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -4214,9 +5053,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     exploreSwipes,
     exploreStash,
     statusEvents,
+    goals,
+    pileSnapshots,
     syncState,
     booksPileStatusAddedAt,
     booksIsbn,
+    statusEventsBookAt,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -6570,6 +7412,461 @@ typedef $$StatusEventsTableProcessedTableManager =
       StatusEventRow,
       PrefetchHooks Function()
     >;
+typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
+  Value<int> updatedAt,
+  Value<int?> deletedAt,
+  Value<bool> unsent,
+  Value<bool> aside,
+  required String id,
+  required GoalKind targetKind,
+  required double targetValue,
+  required String dueOn,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
+  Value<int> updatedAt,
+  Value<int?> deletedAt,
+  Value<bool> unsent,
+  Value<bool> aside,
+  Value<String> id,
+  Value<GoalKind> targetKind,
+  Value<double> targetValue,
+  Value<String> dueOn,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
+  $$GoalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get unsent => $composableBuilder(
+    column: $table.unsent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get aside => $composableBuilder(
+    column: $table.aside,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<GoalKind, GoalKind, String> get targetKind =>
+      $composableBuilder(
+        column: $table.targetKind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<double> get targetValue => $composableBuilder(
+    column: $table.targetValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dueOn => $composableBuilder(
+    column: $table.dueOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$GoalsTableOrderingComposer
+    extends Composer<_$AppDatabase, $GoalsTable> {
+  $$GoalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get unsent => $composableBuilder(
+    column: $table.unsent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get aside => $composableBuilder(
+    column: $table.aside,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetKind => $composableBuilder(
+    column: $table.targetKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get targetValue => $composableBuilder(
+    column: $table.targetValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dueOn => $composableBuilder(
+    column: $table.dueOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$GoalsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GoalsTable> {
+  $$GoalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get unsent =>
+      $composableBuilder(column: $table.unsent, builder: (column) => column);
+
+  GeneratedColumn<bool> get aside =>
+      $composableBuilder(column: $table.aside, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<GoalKind, String> get targetKind =>
+      $composableBuilder(
+        column: $table.targetKind,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<double> get targetValue => $composableBuilder(
+    column: $table.targetValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dueOn =>
+      $composableBuilder(column: $table.dueOn, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$GoalsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GoalsTable,
+          GoalRow,
+          $$GoalsTableFilterComposer,
+          $$GoalsTableOrderingComposer,
+          $$GoalsTableAnnotationComposer,
+          $$GoalsTableCreateCompanionBuilder,
+          $$GoalsTableUpdateCompanionBuilder,
+          (GoalRow, BaseReferences<_$AppDatabase, $GoalsTable, GoalRow>),
+          GoalRow,
+          PrefetchHooks Function()
+        > {
+  $$GoalsTableTableManager(_$AppDatabase db, $GoalsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GoalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GoalsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GoalsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<bool> unsent = const Value.absent(),
+                Value<bool> aside = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<GoalKind> targetKind = const Value.absent(),
+                Value<double> targetValue = const Value.absent(),
+                Value<String> dueOn = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GoalsCompanion(
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                unsent: unsent,
+                aside: aside,
+                id: id,
+                targetKind: targetKind,
+                targetValue: targetValue,
+                dueOn: dueOn,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<bool> unsent = const Value.absent(),
+                Value<bool> aside = const Value.absent(),
+                required String id,
+                required GoalKind targetKind,
+                required double targetValue,
+                required String dueOn,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => GoalsCompanion.insert(
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                unsent: unsent,
+                aside: aside,
+                id: id,
+                targetKind: targetKind,
+                targetValue: targetValue,
+                dueOn: dueOn,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GoalsTable, GoalRow>(table),
+                  BaseReferences<_$AppDatabase, $GoalsTable, GoalRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$GoalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GoalsTable,
+      GoalRow,
+      $$GoalsTableFilterComposer,
+      $$GoalsTableOrderingComposer,
+      $$GoalsTableAnnotationComposer,
+      $$GoalsTableCreateCompanionBuilder,
+      $$GoalsTableUpdateCompanionBuilder,
+      (GoalRow, BaseReferences<_$AppDatabase, $GoalsTable, GoalRow>),
+      GoalRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PileSnapshotsTableCreateCompanionBuilder =
+    PileSnapshotsCompanion Function({
+      required String day,
+      required int books,
+      required double centimeters,
+      Value<int> rowid,
+    });
+typedef $$PileSnapshotsTableUpdateCompanionBuilder =
+    PileSnapshotsCompanion Function({
+      Value<String> day,
+      Value<int> books,
+      Value<double> centimeters,
+      Value<int> rowid,
+    });
+
+class $$PileSnapshotsTableFilterComposer
+    extends Composer<_$AppDatabase, $PileSnapshotsTable> {
+  $$PileSnapshotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get books => $composableBuilder(
+    column: $table.books,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get centimeters => $composableBuilder(
+    column: $table.centimeters,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PileSnapshotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PileSnapshotsTable> {
+  $$PileSnapshotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get books => $composableBuilder(
+    column: $table.books,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get centimeters => $composableBuilder(
+    column: $table.centimeters,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PileSnapshotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PileSnapshotsTable> {
+  $$PileSnapshotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get books =>
+      $composableBuilder(column: $table.books, builder: (column) => column);
+
+  GeneratedColumn<double> get centimeters => $composableBuilder(
+    column: $table.centimeters,
+    builder: (column) => column,
+  );
+}
+
+class $$PileSnapshotsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PileSnapshotsTable,
+          PileSnapshotRow,
+          $$PileSnapshotsTableFilterComposer,
+          $$PileSnapshotsTableOrderingComposer,
+          $$PileSnapshotsTableAnnotationComposer,
+          $$PileSnapshotsTableCreateCompanionBuilder,
+          $$PileSnapshotsTableUpdateCompanionBuilder,
+          (
+            PileSnapshotRow,
+            BaseReferences<_$AppDatabase, $PileSnapshotsTable, PileSnapshotRow>,
+          ),
+          PileSnapshotRow,
+          PrefetchHooks Function()
+        > {
+  $$PileSnapshotsTableTableManager(_$AppDatabase db, $PileSnapshotsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PileSnapshotsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PileSnapshotsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PileSnapshotsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> day = const Value.absent(),
+                Value<int> books = const Value.absent(),
+                Value<double> centimeters = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PileSnapshotsCompanion(
+                day: day,
+                books: books,
+                centimeters: centimeters,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String day,
+                required int books,
+                required double centimeters,
+                Value<int> rowid = const Value.absent(),
+              }) => PileSnapshotsCompanion.insert(
+                day: day,
+                books: books,
+                centimeters: centimeters,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PileSnapshotsTable, PileSnapshotRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PileSnapshotsTable,
+                    PileSnapshotRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PileSnapshotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PileSnapshotsTable,
+      PileSnapshotRow,
+      $$PileSnapshotsTableFilterComposer,
+      $$PileSnapshotsTableOrderingComposer,
+      $$PileSnapshotsTableAnnotationComposer,
+      $$PileSnapshotsTableCreateCompanionBuilder,
+      $$PileSnapshotsTableUpdateCompanionBuilder,
+      (
+        PileSnapshotRow,
+        BaseReferences<_$AppDatabase, $PileSnapshotsTable, PileSnapshotRow>,
+      ),
+      PileSnapshotRow,
+      PrefetchHooks Function()
+    >;
 typedef $$SyncStateTableCreateCompanionBuilder = SyncStateCompanion Function({
   required String name,
   required String value,
@@ -6731,6 +8028,10 @@ class $AppDatabaseManager {
       $$ExploreStashTableTableManager(_db, _db.exploreStash);
   $$StatusEventsTableTableManager get statusEvents =>
       $$StatusEventsTableTableManager(_db, _db.statusEvents);
+  $$GoalsTableTableManager get goals =>
+      $$GoalsTableTableManager(_db, _db.goals);
+  $$PileSnapshotsTableTableManager get pileSnapshots =>
+      $$PileSnapshotsTableTableManager(_db, _db.pileSnapshots);
   $$SyncStateTableTableManager get syncState =>
       $$SyncStateTableTableManager(_db, _db.syncState);
 }

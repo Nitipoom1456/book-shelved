@@ -11,6 +11,8 @@ import 'package:book_shelved/core/data/covers/cover_photo_store.dart';
 import 'package:book_shelved/core/data/explore/explore_repository.dart';
 import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
+import 'package:book_shelved/core/data/reading_goal.dart';
+import 'package:book_shelved/core/data/reading_goal_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/data/spine/spine_photo_store.dart';
 import 'package:book_shelved/core/data/watch_value.dart';
@@ -270,6 +272,43 @@ Book storedBook(NewBook book, {String id = 'new-id'}) => Book(
   spinePhoto: book.spinePhoto,
 );
 
+class FakeReadingGoals implements ReadingGoalRepository {
+  ReadingGoal? goal;
+  Exception? error;
+  List<PileSnapshot> snapshots = [];
+  DateTime now = DateTime.utc(2026, 12, 23, 9);
+  final _changes = StreamController<ReadingGoal?>.broadcast();
+
+  @override
+  Stream<ReadingGoal?> watchGoal() => watchValue(() => goal, _changes.stream);
+
+  @override
+  Future<void> setGoal(GoalPlan plan) async =>
+      _keep(ReadingGoal(id: 'goal-$now', plan: plan, createdAt: now));
+
+  @override
+  Future<void> changeGoal(String id, GoalPlan plan) async =>
+      _keep(ReadingGoal(id: id, plan: plan, createdAt: goal!.createdAt));
+
+  @override
+  Future<void> removeGoal() async => _keep(null);
+
+  @override
+  Stream<List<PileSnapshot>> watchSnapshots() => Stream.value(snapshots);
+
+  @override
+  Future<void> recordSnapshot(PileSnapshot snapshot) async {
+    if (error case final error?) throw error;
+    snapshots.add(snapshot);
+  }
+
+  void _keep(ReadingGoal? next) {
+    if (error case final error?) throw error;
+    goal = next;
+    _changes.add(next);
+  }
+}
+
 final class FakeNotifications extends Notifications {
   @override
   NotificationSettings settings = const NotificationSettings(
@@ -482,6 +521,8 @@ class AppDependencies {
     when(books.watchShelf).thenAnswer((_) => Stream.value([]));
     when(() => books.watchBook(any())).thenAnswer((_) => Stream.value(null));
     when(books.watchLibrary).thenAnswer((_) => const Stream.empty());
+    when(() => books.watchUnread(at: any(named: 'at')))
+        .thenAnswer((_) => Stream.value([]));
     when(
       () => books.findDuplicate(
         isbn: any(named: 'isbn'),
@@ -509,6 +550,7 @@ class AppDependencies {
   final catalog = MockBookCatalog();
   final covers = MockCoverPhotoStore();
   final explore = FakeExploreRepository();
+  final goals = FakeReadingGoals();
   final spineColors = MockSpineColorService();
   final coverCache = FakeCoverCache();
   final spinePhotos = FakeSpinePhotoStore();
@@ -529,6 +571,7 @@ class AppDependencies {
     RepositoryProvider<BookRepository>.value(value: books),
     RepositoryProvider<PileRepository>.value(value: piles),
     RepositoryProvider<ExploreRepository>.value(value: explore),
+    RepositoryProvider<ReadingGoalRepository>.value(value: goals),
     RepositoryProvider<BookCatalog>.value(value: catalog),
     RepositoryProvider<CoverPhotoStore>.value(value: covers),
     RepositoryProvider<CoverCache>.value(value: coverCache),

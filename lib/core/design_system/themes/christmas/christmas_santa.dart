@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_colors.dart';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_decor.dart';
 import 'package:book_shelved/core/design_system/themes/theme_clock.dart';
+import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ChristmasSanta extends StatefulWidget {
@@ -10,7 +11,8 @@ class ChristmasSanta extends StatefulWidget {
 
   static const size = Size(84, 68);
   static const edge = 58.0;
-  static const double fromRight = 136 / 358;
+  static const double _fromRight = 136 / 358;
+  static const _hatRight = 78.0;
   static const headTarget = Rect.fromLTWH(20, 14, 44, 44);
   static const loopSeconds = 5.0;
   static const pullUp = 8.0;
@@ -18,6 +20,9 @@ class ChristmasSanta extends StatefulWidget {
 
   final String label;
   final VoidCallback? onTap;
+
+  static double fromRight(double deskWidth) =>
+      max(_fromRight * deskWidth, AppSizes.glassIconButton + _hatRight);
 
   static double liftAt(double seconds) {
     final t = (seconds % loopSeconds) / loopSeconds;

@@ -18,9 +18,11 @@ import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/drift/drift_book_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_explore_repository.dart';
 import 'package:book_shelved/core/data/drift/drift_pile_repository.dart';
+import 'package:book_shelved/core/data/drift/drift_reading_goal_repository.dart';
 import 'package:book_shelved/core/data/explore/explore_repository.dart';
 import 'package:book_shelved/core/data/photos/photo_folder.dart';
 import 'package:book_shelved/core/data/pile_repository.dart';
+import 'package:book_shelved/core/data/reading_goal_repository.dart';
 import 'package:book_shelved/core/data/spine/spine_color_service.dart';
 import 'package:book_shelved/core/data/spine/spine_photo_store.dart';
 import 'package:book_shelved/core/design_system/glass/auto_glass_quality.dart';
@@ -48,6 +50,7 @@ import 'package:book_shelved/core/sync/sync_service.dart';
 import 'package:book_shelved/core/themes/prefs_theme_store.dart';
 import 'package:book_shelved/core/themes/theme_store.dart';
 import 'package:book_shelved/features/monthly_summary/monthly_reminders.dart';
+import 'package:book_shelved/features/reading_goal/pile_recorder.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
 import 'package:book_shelved/features/wrapped/wrapped_reminders.dart';
 import 'package:book_shelved/features/wrapped/wrapped_season.dart';
@@ -78,7 +81,9 @@ Future<void> bootstrap({
       '${appDocuments.path}/${ImagePickerCoverPhotoStore.folder}';
   final books = DriftBookRepository(db, coverFolder: coverPhotoFolder);
   final piles = DriftPileRepository(db);
+  final goals = DriftReadingGoalRepository(db);
   if (seedDemoData) await DemoSeeder(books).seedIfEmpty();
+  PileRecorder(books, goals).start();
   final gong = await AudioGong.load();
   final themes = await PrefsThemeStore.load(documents: appDocuments);
   final tilt = await SensorTilt.load();
@@ -139,6 +144,7 @@ Future<void> bootstrap({
       repositories: [
         RepositoryProvider<BookRepository>.value(value: books),
         RepositoryProvider<PileRepository>.value(value: piles),
+        RepositoryProvider<ReadingGoalRepository>.value(value: goals),
         RepositoryProvider<ExploreRepository>.value(
           value: DriftExploreRepository(db),
         ),

@@ -3,7 +3,9 @@ import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_santa.dart';
 import 'package:book_shelved/core/design_system/themes/christmas/christmas_snow_cap.dart';
 import 'package:book_shelved/features/pile/widgets/desk.dart';
+import 'package:book_shelved/features/pile/widgets/height_counter.dart';
 import 'package:book_shelved/features/pile/widgets/pile_header.dart';
+import 'package:book_shelved/features/reading_goal/widgets/goal_ring.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,6 +30,7 @@ void main() {
 
   final christmas = AppTheme.christmas.data(Brightness.dark);
   final santa = find.byType(ChristmasSanta);
+  const hatRight = 77.5;
 
   Future<void> frames(WidgetTester tester, [int count = 30]) async {
     for (var i = 0; i < count; i++) {
@@ -93,6 +96,11 @@ void main() {
           );
           final rect = tester.getRect(santa);
 
+          final height = find.descendant(
+            of: find.byType(PileCounter),
+            matching: find.byType(HeightCounter),
+          );
+          expect(tester.getRect(height).size, tester.getSize(height));
           expect(header, findsWidgets);
           for (final text in header.evaluate()) {
             expect(
@@ -105,6 +113,58 @@ void main() {
           }
         },
       );
+    }
+
+    for (final width in [320.0, 360.0, 393.0]) {
+      testWidgets('keeps his hat off the goal ring at ${width.toInt()} wide', (
+        tester,
+      ) async {
+        when(deps.books.watchUnread)
+            .thenAnswer((_) => Stream.value(pileBooks(50)));
+        await pumpPilePage(
+          tester,
+          deps,
+          pile: pileBooks(50),
+          theme: christmas,
+          disableAnimations: true,
+          size: Size(width, 700),
+        );
+        final ring = tester.getRect(find.byType(GoalRing));
+
+        expect(ring.size, const Size.square(44));
+        expect(
+          tester.getRect(santa).left + hatRight,
+          lessThanOrEqualTo(ring.left),
+        );
+      });
+    }
+
+    for (final locale in const [Locale('en'), Locale('th')]) {
+      testWidgets('leaves the finished shelf link to taps: $locale', (
+        tester,
+      ) async {
+        when(deps.books.watchShelf).thenAnswer(
+          (_) => Stream.value([
+            for (var i = 0; i < 12; i++)
+              pileBook('f$i', status: BookStatus.finished),
+          ]),
+        );
+        await pumpPilePage(
+          tester,
+          deps,
+          pile: pileBooks(50),
+          theme: christmas,
+          disableAnimations: true,
+          size: const Size(360, 700),
+          locale: locale,
+        );
+        final head = ChristmasSanta.headTarget.shift(tester.getTopLeft(santa));
+
+        expect(
+          tester.getRect(find.textContaining('›')).overlaps(head),
+          isFalse,
+        );
+      });
     }
 
     testWidgets('waves back when his head is tapped', (tester) async {

@@ -18,6 +18,7 @@ import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
 import 'generated/schema_v7.dart' as v7;
 import 'generated/schema_v8.dart' as v8;
+import 'generated/schema_v9.dart' as v9;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -441,6 +442,47 @@ void main() {
     )..where((p) => p.id.equals('trip'))).getSingleOrNull();
     expect((book.pileId, book.spineFinish), ('trip', null));
     expect((pile?.name, pile?.spineFinish), ('Trip', null));
+    await database.close();
+  });
+
+  test('v9 to v10 keeps books and events, and starts with no goal', () async {
+    final schema = await verifier.schemaAt(9);
+    final old = v9.DatabaseAtV9(schema.newConnection());
+    await old
+        .into(old.books)
+        .insert(
+          v9.BooksCompanion.insert(
+            id: 'kept',
+            title: 'Kept',
+            authors: 'A',
+            status: 'reading',
+            pileId: Pile.defaultId,
+            addedAt: '2026-01-01T00:00:00.000Z',
+          ),
+        );
+    await old
+        .into(old.statusEvents)
+        .insert(
+          v9.StatusEventsCompanion.insert(
+            id: 'started',
+            bookId: 'kept',
+            fromStatus: const Value('dong'),
+            toStatus: 'reading',
+            at: '2026-02-01T00:00:00.000Z',
+          ),
+        );
+    await old.close();
+    final database = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(database, database.schemaVersion);
+
+    final books = DriftBookRepository(database);
+    final january = await books
+        .watchUnread(at: DateTime.utc(2026, 1, 15))
+        .first;
+    expect(january.single.title, 'Kept');
+    expect(await books.watchUnread().first, isEmpty);
+    expect(await database.select(database.goals).get(), isEmpty);
+    expect(await database.select(database.pileSnapshots).get(), isEmpty);
     await database.close();
   });
 }

@@ -185,7 +185,7 @@ Christmas also dresses the pile page (YEY-78, motion in `docs/motion-spec.md` mo
 | Star | on the top book, sitting on its snow cap; radius 17 px with a glow at 28 % | gold `#F2C14E`, edge `#B8860B`, glow `#FFD36E` |
 | Gifts | two or three on the floor line beside the bottom book, the biggest 44 px; left out when books lie on the floor or there is no room | box `#FBF8F3`, lid edge `#E3DACB`, ribbon `#C8102E` |
 | Empty pile | a 220 × 96 px snow mound with two gifts and the star lying at −24° | snowbank `#F7F9FC` |
-| Santa | 84 × 68 px: head, hat and mittens above the desk card's top edge, his body hidden behind it. His left edge sits 136/358 of the card's width in from its right edge (136 px on the canvas frame's 358 px card), so on a narrow phone he moves right, clear of the pile height above the desk, with a 44 × 44 px tap target on his head. Our own drawing. | suit `#D7263D`, skin `#F4C7A1`, cheeks `#F2A57E`, nose `#E58E73`, beard `#FFFFFF` / `#F1F1F1`, mittens `#1F5E3B` |
+| Santa | 84 × 68 px: head, hat and mittens above the desk card's top edge, his body hidden behind it. His left edge sits 136/358 of the card's width in from its right edge (136 px on the canvas frame's 358 px card), so on a narrow phone he moves right, clear of the pile height above the desk. He never sits closer than 122 px (the 44 px goal ring and his hat's 78 px), so his hat stays off the ring at 320 and 360 px (YEY-47). He has a 44 × 44 px tap target on his head. Our own drawing. | suit `#D7263D`, skin `#F4C7A1`, cheeks `#F2A57E`, nose `#E58E73`, beard `#FFFFFF` / `#F1F1F1`, mittens `#1F5E3B` |
 
 `text/primary` and `text/secondary` on `bg/glass` pass 4.5:1 over every background tone. Tones are the large areas a line of text can sit on: glows count, single particles do not. `test/core/design_system/app_theme_test.dart` checks this.
 
@@ -326,6 +326,9 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/move-in-stage` | 200 | height of the picture on the move-in sheet: the cloud above the pile |
 | `size/move-in-cloud` | 72 | the cloud icon |
 | `size/move-in-spine` | 150 | the longest spine in that pile |
+| `size/goal-ring`, `size/goal-ring-stroke`, `size/goal-ring-icon` | 30, 3, 16 | the reading goal ring in the pile header, inside a `size/glass-icon-button`. The track is a `size/hairline` circle in `color/text/tertiary`; the progress is `color/text/primary`, and `color/accent/pickle` with a check mark once the goal is reached |
+| `size/goal-chart` | 200 tall | the pile chart on the reading goal sheet, dates included |
+| `size/goal-chart-line`, `size/goal-chart-target`, `size/goal-chart-dot` | 2, 1.5, radius 5 | the pile line (`color/text/primary`), the dashed goal line (`color/text/secondary`, `dashLength` on and `dashGap` off) and the chosen point (`color/accent/primary` with a 2 px ring in `color/bg/canvas`). Under the line lies `color/accent/primary` at `opacity/goal-chart-fill` = 12 % |
 | `size/sign-in-button-height`, `size/sign-in-button-max-height` | 48, 60 | the Apple and Google buttons on the sign-in sheet, always the same height as each other; they grow with the text size up to 60 |
 | `size/google-mark` | 20 | the Google "G" on its button |
 

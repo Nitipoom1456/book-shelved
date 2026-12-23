@@ -7,6 +7,7 @@ import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/routing/app_router.dart';
 import 'package:book_shelved/core/spine_finishes/spine_finish_keeper.dart';
 import 'package:book_shelved/core/themes/theme_cubit.dart';
+import 'package:book_shelved/features/reading_goal/reading_goal_cubit.dart';
 import 'package:book_shelved/features/splash/splash_cubit.dart';
 import 'package:book_shelved/features/splash/splash_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -53,9 +54,24 @@ class _AppState extends State<App> {
       child: SpinePhotoKeeper(
         child: SpineFinishKeeper(
           child: CoverKeeper(
-            child: BlocProvider(
-              create: (context) =>
-                  ThemeCubit(context.read(), context.read(), now: widget.now),
+            child: MultiBlocProvider(
+              providers: [
+                BlocProvider(
+                  create: (context) => ThemeCubit(
+                    context.read(),
+                    context.read(),
+                    now: widget.now,
+                  ),
+                ),
+                BlocProvider(
+                  create: (context) => ReadingGoalCubit(
+                    books: context.read(),
+                    goals: context.read(),
+                    entitlements: context.read(),
+                    clock: widget.now,
+                  ),
+                ),
+              ],
               child: BlocBuilder<ThemeCubit, ThemeState>(
                 buildWhen: (previous, next) => previous.active != next.active,
                 builder: (context, state) => _app(state.active),

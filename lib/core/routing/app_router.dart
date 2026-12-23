@@ -14,6 +14,7 @@ import 'package:book_shelved/features/notifications/notification_gate.dart';
 import 'package:book_shelved/features/paywall/paywall_page.dart';
 import 'package:book_shelved/features/pile/pile_page.dart';
 import 'package:book_shelved/features/piles/piles_page.dart';
+import 'package:book_shelved/features/reading_goal/goal_sheet.dart';
 import 'package:book_shelved/features/settings/settings_page.dart';
 import 'package:book_shelved/features/spine_photo/spine_capture_page.dart';
 import 'package:book_shelved/features/theme_editor/theme_editor_page.dart';
@@ -79,6 +80,14 @@ GoRouter createAppRouter() {
           GoRoute(
             path: 'theme',
             builder: (context, state) => const ThemeEditorPage(),
+          ),
+          GoRoute(
+            path: 'goal',
+            pageBuilder: (context, state) => SheetPage<void>(
+              key: state.pageKey,
+              name: state.name,
+              child: const GoalSheet(),
+            ),
           ),
           GoRoute(
             path: 'month/:month',
