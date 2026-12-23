@@ -44,6 +44,7 @@ class BuyOnlineSection extends StatelessWidget {
     final colors = AppColors.of(context);
     final typography = AppTypography.of(context);
     final l10n = context.l10n;
+    final stores = context.read<Bookstores>().byRegion;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.of(context).sm,
@@ -57,16 +58,17 @@ class BuyOnlineSection extends StatelessWidget {
                 .copyWith(color: colors.textSecondary),
           ),
         ),
-        StoreList(onStore: (store) => openStore(context, store, book)),
-        const _StoreNotes(),
+        _StoreList(stores, onStore: (store) => openStore(context, store, book)),
+        _StoreNotes(stores),
       ],
     );
   }
 }
 
-class StoreList extends StatelessWidget {
-  const new({required this.onStore, super.key});
+class _StoreList extends StatelessWidget {
+  const new(this.stores, {required this.onStore});
 
+  final List<BookStore> stores;
   final ValueChanged<BookStore> onStore;
 
   @override
@@ -78,7 +80,7 @@ class StoreList extends StatelessWidget {
         type: MaterialType.transparency,
         child: Column(
           children: [
-            for (final store in context.read<Bookstores>().byRegion)
+            for (final store in stores)
               Semantics(
                 hint: l10n.buyOnlineOpenStore(store.name),
                 child: ListTile(
@@ -100,7 +102,9 @@ class StoreList extends StatelessWidget {
 }
 
 class _StoreNotes extends StatelessWidget {
-  const new();
+  const new(this.stores);
+
+  final List<BookStore> stores;
 
   @override
   Widget build(BuildContext context) {
@@ -113,9 +117,7 @@ class _StoreNotes extends StatelessWidget {
       children: [
         Text(l10n.buyOnlineHint, style: style),
         Text(l10n.buyOnlineDisclosure, style: style),
-        if (context.read<Bookstores>().stores.any(
-          (store) => store.paysAsAmazonAssociate,
-        ))
+        if (stores.any((store) => store.paysAsAmazonAssociate))
           Text(l10n.buyOnlineAmazonDisclosure, style: style),
       ],
     );
@@ -156,6 +158,7 @@ class _BuyOnlineSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final stores = context.read<Bookstores>().byRegion;
     final colors = AppColors.of(context);
     final typography = AppTypography.of(context);
     final spacing = AppSpacing.of(context);
@@ -180,8 +183,8 @@ class _BuyOnlineSheet extends StatelessWidget {
                   ),
                 ),
               ),
-              StoreList(onStore: Navigator.of(context).pop),
-              const _StoreNotes(),
+              _StoreList(stores, onStore: Navigator.of(context).pop),
+              _StoreNotes(stores),
             ],
           ),
         ),

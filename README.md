@@ -83,7 +83,7 @@ The first sign-in uploads the library with a progress sheet. To see the merge qu
 
 ## Buy online
 
-The store links work without a server: the app has a list of its own. With `API_BASE_URL` set, it asks the server for the list at launch and whenever it comes back to the front, and keeps the last one for when it is offline. Turning a store off or adding an affiliate id happens in the server's database (its README › Bookstores), so it needs no release. An open page keeps the list it was opened with.
+The store links work without a server: the app has a list of its own. With `API_BASE_URL` set, it asks the server for the list at launch and whenever it comes back to the front, and keeps the last one for when it is offline. Turning a store off or adding an affiliate id happens in the server's database (its README › Bookstores), so it needs no release. An open page may show the old list until it is opened again.
 
 ## Check
 

@@ -992,6 +992,30 @@ void main() {
       await unmount(tester);
     });
 
+    testWidgets("Amazon's link and its sentence arrive together", (
+      tester,
+    ) async {
+      await pumpDetail(tester, initial: thaiWish());
+      expect(find.text(amazonDisclosure), findsNothing);
+
+      deps.stores.stores = const [
+        BookStore(
+          id: 'amazon',
+          name: 'Amazon',
+          region: StoreRegion.global,
+          textUrl: 'https://www.amazon.com/s?k={title}&tag=me-20',
+        ),
+      ];
+      book.add(_book(status: BookStatus.wish, title: 'ข้างหลังภาพ'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Naiin'), findsNothing);
+      expect(find.text(amazonDisclosure), findsOneWidget);
+      await tapStore(tester, 'Amazon');
+      expect(deps.stores.opened.single.queryParameters['tag'], 'me-20');
+      await unmount(tester);
+    });
+
     testWidgets('offers nothing when every store is turned off', (
       tester,
     ) async {
