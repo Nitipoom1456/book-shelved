@@ -98,6 +98,21 @@ void main() {
     expect(background.veilFor(AppColors.light), 0);
   });
 
+  test('glass counts too, not only the bare background', () {
+    const tone = Color(0xFF333333);
+    final paleGlass = AppColors.dark.copyWith(
+      bgGlass: Colors.white.withValues(alpha: 0.08),
+    );
+    final background = ReadableBackground(const _Flat(tone));
+
+    expect(
+      contrastBetween(AppColors.dark.textSecondary, tone),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(background.veilFor(paleGlass), greaterThan(0));
+    expectReadable(background, paleGlass);
+  });
+
   test('colors that never read end on the plain canvas', () {
     final muddy = AppColors.dark.copyWith(textPrimary: Colors.black);
 
