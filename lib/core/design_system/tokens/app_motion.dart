@@ -43,6 +43,7 @@ abstract final class AppMotion {
   static const heroContentStagger = Duration(milliseconds: 40);
   static const Duration heroContentFade = standard;
   static const Duration heroReduced = standard;
+  static const Curve heroBackPreviewCurve = Curves.decelerate;
 
   static const pressJiggleDelay = Duration(milliseconds: 150);
   static const pressLiftDelay = Duration(milliseconds: 450);
