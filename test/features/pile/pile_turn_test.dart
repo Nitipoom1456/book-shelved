@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/motion/tilt.dart';
 import 'package:book_shelved/features/pile/pile_turn.dart';
@@ -74,6 +75,21 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
   }
+
+  testWidgets('only a near-white book turns with an edge', (tester) async {
+    await pumpPilePage(
+      tester,
+      deps,
+      pile: [
+        pileBook('white', spineColor: 0xFFFFFFFF),
+        pileBook('navy', spineColor: 0xFF3F4A6B),
+      ],
+    );
+    expect([
+      for (final turned in tester.widgetList<Turned>(find.byType(Turned)))
+        turned.end.edge,
+    ], unorderedEquals([isNull, AppColors.light.borderCover]));
+  });
 
   group('two-finger drag', () {
     testWidgets(

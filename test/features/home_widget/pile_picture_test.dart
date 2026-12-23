@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -13,7 +14,7 @@ import '../../helpers/spine_photo.dart';
 
 final _now = DateTime(2026, 12, 23);
 
-List<Book> _pile(int count, {String? photo}) => [
+List<Book> _pile(int count, {String? photo, int? color}) => [
   for (var i = 0; i < count; i++)
     Book(
       id: 'b$i',
@@ -23,7 +24,7 @@ List<Book> _pile(int count, {String? photo}) => [
       pileId: Pile.defaultId,
       addedAt: _now.subtract(Duration(days: i * 40)),
       pageCount: 140 + i * 97 % 500,
-      spineColor: SpineColors.coverless[i % 6].toARGB32(),
+      spineColor: color ?? SpineColors.coverless[i % 6].toARGB32(),
       spinePhoto: photo,
     ),
 ];
@@ -115,6 +116,23 @@ void main() {
 
       expect(cloth, isNot(plain));
       expect(photographed, isNot(plain));
+    });
+  });
+
+  testWidgets('a white book has an edge', (tester) async {
+    await tester.runAsync(() async {
+      final image = await decode(
+        await _picture(_pile(1, color: 0xFFFFFFFF)).png(),
+      );
+      final pixels = (await image.toByteData())!.buffer.asUint8List();
+      final column = [
+        for (var y = 0; y < image.height; y++)
+          if (pixels[(y * image.width + image.width ~/ 2) * 4 + 3] == 255)
+            pixels[(y * image.width + image.width ~/ 2) * 4],
+      ];
+
+      expect(column[column.length ~/ 2], 255);
+      expect(column.take(4).reduce(math.min), lessThan(215));
     });
   });
 

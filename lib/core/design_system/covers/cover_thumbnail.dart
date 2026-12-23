@@ -1,3 +1,4 @@
+import 'package:book_shelved/core/design_system/covers/cover_frame.dart';
 import 'package:book_shelved/core/design_system/covers/cover_image.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
@@ -60,13 +61,10 @@ class CoverThumbnail extends StatelessWidget {
               ),
             ],
           );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadii.of(context).sm),
-      child: SizedBox(
-        width: width,
-        height: width / aspectRatio,
-        child: ExcludeSemantics(child: image),
-      ),
+    return CoverFrame(
+      size: Size(width, width / aspectRatio),
+      radius: AppRadii.of(context).sm,
+      child: image,
     );
   }
 }

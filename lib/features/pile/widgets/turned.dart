@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
+import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:material_ui/material_ui.dart';
 
 final class SpineEnd {
@@ -10,12 +11,14 @@ final class SpineEnd {
     required this.cover,
     required this.pages,
     required this.board,
+    this.edge,
   });
 
   final Size size;
   final Color cover;
   final Color pages;
   final double board;
+  final Color? edge;
 
   double get depth => size.width * SpineMetrics.depthFactor;
 }
@@ -107,6 +110,15 @@ class _EndPainter extends CustomPainter {
         Rect.fromLTWH(0, size.height - board, size.width, board),
         Paint()..color = end.cover,
       );
+    final edge = end.edge;
+    if (edge == null) return;
+    canvas.drawRect(
+      (Offset.zero & size).deflate(AppSizes.hairline / 2),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = AppSizes.hairline
+        ..color = edge,
+    );
   }
 
   @override
@@ -114,5 +126,6 @@ class _EndPainter extends CustomPainter {
       oldDelegate.end.cover != end.cover ||
       oldDelegate.end.pages != end.pages ||
       oldDelegate.end.board != end.board ||
+      oldDelegate.end.edge != end.edge ||
       oldDelegate.end.size != end.size;
 }

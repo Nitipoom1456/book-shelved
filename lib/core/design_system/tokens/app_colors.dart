@@ -46,6 +46,18 @@ const _frostEdge = Color.from(
   green: 235 / 255,
   blue: 225 / 255,
 );
+const _coverEdgeLight = Color.from(
+  alpha: 0.24,
+  red: 28 / 255,
+  green: 26 / 255,
+  blue: 23 / 255,
+);
+const _coverEdgeNone = Color.from(
+  alpha: 0,
+  red: 28 / 255,
+  green: 26 / 255,
+  blue: 23 / 255,
+);
 const _dustLight = Color.from(
   alpha: 0.45,
   red: 110 / 255,
@@ -117,6 +129,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.bgScrim,
     required this.borderSubtle,
     required this.borderGlass,
+    required this.borderCover,
     required this.textPrimary,
     required this.textSecondary,
     required this.textTertiary,
@@ -143,6 +156,7 @@ class AppColors extends ThemeExtension<AppColors> {
     bgScrim: _scrimLight,
     borderSubtle: _paper200,
     borderGlass: _glassEdgeLight,
+    borderCover: _coverEdgeLight,
     textPrimary: _ink900,
     textSecondary: _ink500,
     textTertiary: _ink300,
@@ -169,6 +183,7 @@ class AppColors extends ThemeExtension<AppColors> {
     bgScrim: _scrimDark,
     borderSubtle: _night800,
     borderGlass: _glassEdgeDark,
+    borderCover: _coverEdgeNone,
     textPrimary: _paper50,
     textSecondary: _ink300,
     textTertiary: _ink500,
@@ -256,6 +271,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color bgScrim;
   final Color borderSubtle;
   final Color borderGlass;
+  final Color borderCover;
   final Color textPrimary;
   final Color textSecondary;
   final Color textTertiary;
@@ -282,6 +298,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? bgScrim,
     Color? borderSubtle,
     Color? borderGlass,
+    Color? borderCover,
     Color? textPrimary,
     Color? textSecondary,
     Color? textTertiary,
@@ -306,6 +323,7 @@ class AppColors extends ThemeExtension<AppColors> {
     bgScrim: bgScrim ?? this.bgScrim,
     borderSubtle: borderSubtle ?? this.borderSubtle,
     borderGlass: borderGlass ?? this.borderGlass,
+    borderCover: borderCover ?? this.borderCover,
     textPrimary: textPrimary ?? this.textPrimary,
     textSecondary: textSecondary ?? this.textSecondary,
     textTertiary: textTertiary ?? this.textTertiary,
@@ -336,6 +354,7 @@ class AppColors extends ThemeExtension<AppColors> {
       bgScrim: mix(bgScrim, other.bgScrim),
       borderSubtle: mix(borderSubtle, other.borderSubtle),
       borderGlass: mix(borderGlass, other.borderGlass),
+      borderCover: mix(borderCover, other.borderCover),
       textPrimary: mix(textPrimary, other.textPrimary),
       textSecondary: mix(textSecondary, other.textSecondary),
       textTertiary: mix(textTertiary, other.textTertiary),

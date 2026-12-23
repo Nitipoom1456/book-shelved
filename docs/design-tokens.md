@@ -63,6 +63,8 @@ Semantic tokens alias primitives. In code, light and dark are two instances of t
 | `wine/700` | `#7A0C1A` |
 | `blush/200`, `blush/400` | `#F7E0DA`, `#CC958C` |
 | `frost-edge` | `#FFEBE1` at 16 % |
+| `cover-edge/light` (**new**) | `#1C1A17` at 24 % |
+| `cover-edge/dark` (**new**) | none (0 %) |
 
 ### Semantic
 
@@ -75,6 +77,7 @@ Semantic tokens alias primitives. In code, light and dark are two instances of t
 | `color/bg/scrim` | `scrim/light` | `scrim/dark` | behind sheets and dialogs |
 | `color/border/subtle` | `paper/200` | `night/800` | dividers, empty desk slot (dashed) |
 | `color/border/glass` | `glass-edge/light` | `glass-edge/dark` | 1 px edge on glass |
+| `color/border/cover` (**new**) | `cover-edge/light` | `cover-edge/dark` | `size/hairline` just inside every cover, and around near-white and photographed spines (YEY-57). Every dark theme has none |
 | `color/text/primary` | `ink/900` | `paper/50` | titles, body |
 | `color/text/secondary` | `ink/500` | `ink/300` | metadata, captions |
 | `color/text/tertiary` | `ink/300` | `ink/500` | disabled and placeholder only |
@@ -277,7 +280,7 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/sheet-height` | 92 % of the screen | add book sheet |
 | `size/cover-desk` | 56 | cover in a desk slot (2:3, so 84 tall) |
 | `size/dash` | 6 long, 4 gap | dashed outline of an empty desk slot |
-| `size/hairline` | 1 | dashed outlines, the floor line under the pile |
+| `size/hairline` | 1 | dashed outlines, the floor line under the pile, the edge of covers and pale spines |
 | `size/cover-detail` | 200 | cover on the book detail page (2:3, so 300 tall) |
 | `size/drop-target-border` | 2 | desk border while a dragged spine hovers over it |
 | `size/focus-label-max-width` | 220 | widest the focus line label gets; the title wraps to 2 lines, then ellipsis |
@@ -396,7 +399,8 @@ Blur values are the design blur radius. In Flutter, `BoxShadow.blurRadius` takes
 | Photo | a photographed spine replaces the drawn cover: cropped, straightened, at most 800 px tall, its top at the spine's left end. The fade (as `color/spine/page-block` at 35 % × age), the page block and the dust are drawn over it. A standing spine turns clockwise, so the photo reads upright. |
 | Title | never on a drawn spine; a photo shows whatever is printed on the book |
 | Ends | `radius/xs` |
-| Shadow | `elevation/low` at rest, so white covers and the page block still read against `color/bg/canvas`. `elevation/high` when lifted. |
+| Shadow | `elevation/low` at rest. `elevation/high` when lifted. |
+| Edge | a `size/hairline` in `color/border/cover`, just inside the outline and over everything else, page block included, on a spine whose faded cover is near-white: its red, green and blue are all at least `spine/near-white` = 80 % (**new**). Other colors stand out by themselves and have none. A photographed spine always has it, because the photo's color is not known. It stays when the pile is zoomed out (`elevation/low` does not), goes around the end face of a turned spine, and is drawn on the splash and in the widget picture. A ghost has its dashed outline instead; the edge comes as it turns real (`1 − ghost`). |
 | Aging | grows with dong age (`purchasedAt`, else `addedAt`; a re-read starts clean on the day it came back): clean for 30 days, fully aged at 2 years, eased out so it changes faster early. At full age: the cover fades 35 % toward `color/spine/page-block`, the page block becomes `color/spine/page-aged`, and 40 dust specks (radius 0.4–1 px, seeded by book id) sit in the top 3 px under a 1.5 px dust film at 60 % of `color/spine/dust`. Pile spines only. |
 | Finish | a Lifetime look for the cover part of a drawn spine (YEY-46), set per book or as its pile's default; see Spine finishes below. |
 | Ghost (wish) | a wish book, not bought yet, is a ghost: the whole spine at `spine/ghost-opacity` 45 %, no shadow, never aged, and a dashed outline inset by half its width. The outline is the cover color with its lightness held between 25 % and 60 %, so a white or black cover still shows; stroke `spine/ghost-outline` 1.5 px, dashes `spine/ghost-dash` 4 px with `spine/ghost-gap` 3 px. Same thickness, length and color as a bought spine. |

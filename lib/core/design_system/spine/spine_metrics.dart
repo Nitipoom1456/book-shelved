@@ -24,6 +24,10 @@ abstract final class SpineMetrics {
   static const pageBlockWidth = 10.0;
   static const depthFactor = 0.35;
   static const coverBoard = 2.0;
+  static const nearWhite = 0.8;
+
+  static bool isNearWhite(Color color) =>
+      math.min(color.r, math.min(color.g, color.b)) >= nearWhite;
 
   static double thickness(Book book, {double baseLength = baseLength}) =>
       math.max(minThickness, book.size.thicknessMm * baseLength / longestMm);

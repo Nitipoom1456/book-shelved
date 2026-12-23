@@ -26,6 +26,7 @@ Book pileBook(
   String id, {
   BookStatus status = BookStatus.dong,
   DateTime? addedAt,
+  int? spineColor,
 }) => Book(
   id: id,
   title: 'Book $id',
@@ -34,6 +35,7 @@ Book pileBook(
   pileId: Pile.defaultId,
   addedAt: addedAt ?? DateTime.utc(2026, 12, 10),
   pageCount: 300,
+  spineColor: spineColor,
 );
 
 List<Book> pileBooks(int count) => [

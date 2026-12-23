@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:book_shelved/app.dart';
 import 'package:book_shelved/core/data/book.dart';
@@ -162,6 +163,40 @@ void main() {
 
     await _play(tester, AppMotion.splashBackground - AppMotion.instant);
     expect(icons(), Brightness.dark);
+  });
+
+  testWidgets('a white spine has its edge before the pile takes over', (
+    tester,
+  ) async {
+    final splash = SplashCubit();
+    await _launch(
+      tester,
+      splash,
+      pile: [pileBook('white', spineColor: 0xFFFFFFFF)],
+    );
+    await tester.pump(AppMotion.splashHoldMin);
+    final overlay = find.descendant(
+      of: find.byType(SplashOverlay),
+      matching: find.byType(CustomPaint),
+    );
+    var strongest = 0.0;
+    for (var t = Duration.zero; t < AppMotion.splashExit; t += _frame) {
+      await tester.pump(_frame);
+      if (overlay.evaluate().isEmpty) break;
+      expect(
+        overlay,
+        paints..everything((method, arguments) {
+          if (method == #drawRRect) {
+            final paint = arguments[1] as Paint;
+            if (paint.style == PaintingStyle.stroke) {
+              strongest = math.max(strongest, paint.color.a);
+            }
+          }
+          return true;
+        }),
+      );
+    }
+    expect(strongest, closeTo(AppColors.light.borderCover.a, 0.03));
   });
 
   testWidgets('the exit plays once', (tester) async {

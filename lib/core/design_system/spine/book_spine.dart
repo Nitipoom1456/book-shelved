@@ -15,6 +15,7 @@ import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
+import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -74,6 +75,7 @@ class BookSpine extends StatelessWidget {
       radius: AppRadii.of(context).xs,
       age: age,
       pageAged: colors.spinePageAged,
+      edge: colors.borderCover,
       dust: detailed ? colors.spineDust : null,
       dustSeed: StableSeed.hash(book.id, salt: dustSalt),
       ghost: ghost ?? ghostOf(book),
@@ -133,6 +135,7 @@ class BoundSpinePainter extends CustomPainter {
     required this.radius,
     this._age = 0,
     this.pageAged,
+    this.edge,
     this.dust,
     this.dustSeed = 0,
     this.ghost = 0,
@@ -147,6 +150,7 @@ class BoundSpinePainter extends CustomPainter {
   final double radius;
   final double _age;
   final Color? pageAged;
+  final Color? edge;
   final Color? dust;
   final int dustSeed;
   final double ghost;
@@ -170,6 +174,13 @@ class BoundSpinePainter extends CustomPainter {
     final aged? => Color.lerp(pageBlock, aged, age)!,
     null => pageBlock,
   };
+
+  Color? get edgeInk {
+    final edge = this.edge;
+    if (edge == null || edge.a == 0 || ghost >= 1) return null;
+    if (photo == null && !SpineMetrics.isNearWhite(fadedCover)) return null;
+    return edge.withValues(alpha: edge.a * (1 - ghost));
+  }
 
   int get dustSpecks => dust == null
       ? 0
@@ -199,14 +210,34 @@ class BoundSpinePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (ghost <= 0) return paintBody(canvas, size);
+    if (ghost <= 0) {
+      paintBody(canvas, size);
+      return paintEdge(canvas, size);
+    }
     canvas.saveLayer(
       Offset.zero & size,
       Paint()..color = Color.fromRGBO(0, 0, 0, bodyOpacity),
     );
     paintBody(canvas, size);
     canvas.restore();
+    paintEdge(canvas, size);
     paintOutline(canvas, size);
+  }
+
+  void paintEdge(Canvas canvas, Size size, {double opacity = 1}) {
+    final ink = edgeInk;
+    if (ink == null) return;
+    const inset = AppSizes.hairline / 2;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        (Offset.zero & size).deflate(inset),
+        Radius.circular(math.max(0, radius - inset)),
+      ),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = AppSizes.hairline
+        ..color = ink.withValues(alpha: ink.a * opacity),
+    );
   }
 
   void paintOutline(Canvas canvas, Size size) {
@@ -337,6 +368,7 @@ class BoundSpinePainter extends CustomPainter {
       radius != oldDelegate.radius ||
       age != oldDelegate.age ||
       pageAged != oldDelegate.pageAged ||
+      edge != oldDelegate.edge ||
       dust != oldDelegate.dust ||
       dustSeed != oldDelegate.dustSeed ||
       ghost != oldDelegate.ghost ||

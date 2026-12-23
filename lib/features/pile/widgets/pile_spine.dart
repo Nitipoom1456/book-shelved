@@ -183,6 +183,7 @@ class _PileSpineState extends State<PileSpine> {
     final end = SpineEnd(
       size: size,
       board: painter.board(size.height),
+      edge: painter.edgeInk,
       cover: painter.fadedCover.withValues(alpha: painter.fadedCover.a * ink),
       pages: painter.agedPageBlock.withValues(
         alpha: painter.agedPageBlock.a * ink,
