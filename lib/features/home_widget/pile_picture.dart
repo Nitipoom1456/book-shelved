@@ -12,6 +12,7 @@ import 'package:book_shelved/core/design_system/spine/spine_photos.dart';
 import 'package:book_shelved/core/design_system/spine/spine_rest_pose.dart';
 import 'package:book_shelved/core/design_system/spine/stable_seed.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
+import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
@@ -75,6 +76,13 @@ class PilePicture {
         ..translate(pose.offsetX, middle)
         ..rotate(pose.rotation)
         ..translate(-size.width / 2, -size.height / 2);
+      final edge = RRect.fromRectAndRadius(
+        Offset.zero & size,
+        Radius.circular(painter.radius),
+      );
+      for (final shadow in AppElevation.light.low) {
+        canvas.drawRRect(edge.shift(shadow.offset), shadow.toPaint());
+      }
       painter.paint(canvas, size);
       canvas.restore();
     }

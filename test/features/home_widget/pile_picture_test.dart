@@ -71,7 +71,7 @@ void main() {
 
     testWidgets('golden: a pile of $count', (tester) async {
       final image = await tester.runAsync(
-        () async => decode(
+        () async => await decode(
           await _picture(
             _pile(count),
             finishes: {Pile.defaultId: SpineFinish.leather},

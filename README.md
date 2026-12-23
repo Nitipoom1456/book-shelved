@@ -56,7 +56,7 @@ iOS needs one more file:
 cp ios/Flutter/Accounts.example.xcconfig ios/Flutter/Accounts.xcconfig
 ```
 
-Put the reversed iOS client ID in it. **Without the right one, tapping Sign in with Google closes the app.** The file also turns on the Sign in with Apple capability, which needs a paid Apple Developer team: with a free personal team, device builds stop signing. That is why it is opt-in and git-ignored.
+Put the reversed iOS client ID in it. **Without the right one, tapping Sign in with Google closes the app.** The file also turns on the Sign in with Apple capability, which needs a paid Apple Developer team: with a free personal team, device builds stop signing. That is why it is opt-in and git-ignored. Without the file the app signs with `RunnerFree.entitlements`, which holds only the App Group of the home screen widgets.
 
 Someone signed in with Apple or Google can add the other one in Settings › Account, and then either one opens the same account. If the other one already has an account of its own, the server refuses and the app says which account to keep.
 
@@ -80,6 +80,12 @@ With Lifetime and an account, the library syncs between phones. To try it locall
 Photos of covers and spines go to object storage through links the server signs. The server's local storage signs links to `localhost:9000`, so an Android emulator needs `adb reverse tcp:9000 tcp:9000` to reach it.
 
 The first sign-in uploads the library with a progress sheet. To see the merge question, sign in to the same account from a second emulator, or after `make reset-app`, with books on that device.
+
+## Home screen widgets
+
+Two widgets, small and medium, for people with Lifetime. Add them from the phone's widget picker, then open the app once so it can fill them.
+
+On iOS the app and the widget share an App Group, `group.com.filloft.gongbook`. In Xcode, choose your team for both targets, **Runner** and **PileWidget**; automatic signing registers the group, and a free personal team is enough.
 
 ## Buy online
 

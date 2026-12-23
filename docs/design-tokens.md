@@ -329,8 +329,22 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/goal-ring`, `size/goal-ring-stroke`, `size/goal-ring-icon` | 30, 3, 16 | the reading goal ring in the pile header, inside a `size/glass-icon-button`. The track is a `size/hairline` circle in `color/text/tertiary`; the progress is `color/text/primary`, and `color/accent/pickle` with a check mark once the goal is reached |
 | `size/goal-chart` | 200 tall | the pile chart on the reading goal sheet, dates included |
 | `size/goal-chart-line`, `size/goal-chart-target`, `size/goal-chart-dot` | 2, 1.5, radius 5 | the pile line (`color/text/primary`), the dashed goal line (`color/text/secondary`, `dashLength` on and `dashGap` off) and the chosen point (`color/accent/primary` with a 2 px ring in `color/bg/canvas`). Under the line lies `color/accent/primary` at `opacity/goal-chart-fill` = 12 % |
+| `size/widget-pile`, `size/widget-pile-density` | 160, 3 | the square picture of the pile on the medium home screen widget, and its pixels per point. The background is transparent, so one picture serves light and dark |
+| `size/widget-pile-headroom`, `size/widget-pile-min-scale` | 4, 0.2 | the space above the top book, and the smallest a spine is drawn there (1 = a phone's pile). A pile that is still too tall keeps its newest books and runs off the bottom edge |
 | `size/sign-in-button-height`, `size/sign-in-button-max-height` | 48, 60 | the Apple and Google buttons on the sign-in sheet, always the same height as each other; they grow with the text size up to 60 |
 | `size/google-mark` | 20 | the Google "G" on its button |
+
+### Home screen widgets
+
+The system draws the widgets (YEY-48), so they can't use Fraunces, Anuphan or the theme. Their few values live in `ios/PileWidget/PileWidget.swift` and `android/app/src/main/res`; change them together.
+
+| Part | Value |
+| --- | --- |
+| Background, text, second line | `color/bg/canvas`, `color/text/primary`, `color/text/secondary` of the Paper theme, light and dark with the phone |
+| Font | the system serif for titles and numbers, the system font for the count |
+| Small widget | the book's spine color, with the title and days in `ink/900` or `paper/50`, whichever reads. A color neither reads on is darkened until `paper/50` passes 4.5:1. A hinge line 8 wide, 8 from the left, black at 12 % |
+| Medium widget | the pile stands on the bottom edge at the right; height above count at the left |
+| Corners | the system's; 16 on Android 11 and older |
 
 ## Radii
 
