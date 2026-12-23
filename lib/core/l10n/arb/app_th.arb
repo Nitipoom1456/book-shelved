@@ -221,6 +221,8 @@
   "monthlyLoadFailed": "โหลดสรุปเดือนนี้ไม่สำเร็จ",
   "buyOnlineTitle": "ซื้อออนไลน์",
   "buyOnlineHint": "เปิดหน้าค้นหาหนังสือเล่มนี้ในร้าน",
+  "buyOnlineDisclosure": "เราอาจได้รับค่าคอมมิชชันเมื่อคุณซื้อผ่านลิงก์เหล่านี้",
+  "buyOnlineAmazonDisclosure": "As an Amazon Associate I earn from qualifying purchases.",
   "buyOnlineAgain": "ซื้ออีกเล่ม / ซื้อเป็นของขวัญ",
   "buyOnlineOpenFailed": "เปิด {store} ไม่ได้",
   "buyOnlineOpenStore": "เปิด {store}",

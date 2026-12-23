@@ -23,7 +23,6 @@ const _store = BookStore(
   id: 'shop',
   name: 'Shop',
   region: StoreRegion.global,
-  logo: 'https://shop.example/logo.png',
   isbnUrl: 'https://shop.example/s?k={isbn}&i=books',
   textUrl: 'https://shop.example/s?k={title}%20{author}&i=books',
 );
@@ -102,15 +101,99 @@ void main() {
     });
   });
 
+  group('affiliate links', () {
+    const wrapped = BookStore(
+      id: 'shop',
+      name: 'Shop',
+      region: StoreRegion.global,
+      isbnUrl: 'https://shop.example/s?k={isbn}&i=books',
+      textUrl: 'https://shop.example/s?k={title}%20{author}',
+      affiliateUrl: 'https://go.example/r?to={url}&id=me-1',
+    );
+
+    test('keep an id that is part of the store link', () {
+      const store = BookStore(
+        id: 'shop',
+        name: 'Shop',
+        region: StoreRegion.global,
+        isbnUrl: 'https://shop.example/a/me-1/{isbn}',
+        textUrl: 'https://shop.example/s?k={title}%20{author}&tag=me-1',
+      );
+
+      expect(
+        store.linkFor(_book(isbn: '9780593135204')).toString(),
+        'https://shop.example/a/me-1/9780593135204',
+      );
+      expect(store.linkFor(_book(authors: [])).queryParameters, {
+        'k': 'Project Hail Mary',
+        'tag': 'me-1',
+      });
+    });
+
+    test('carry the whole store link through a redirect', () {
+      expect(
+        wrapped.linkFor(_book(isbn: '9780593135204')).toString(),
+        'https://go.example/r?to=https%3A%2F%2Fshop.example%2Fs%3Fk%3D'
+        '9780593135204%26i%3Dbooks&id=me-1',
+      );
+    });
+
+    for (final (title, authors, search) in [
+      ('สี่แผ่นดิน', ['คึกฤทธิ์ ปราโมช'], 'สี่แผ่นดิน คึกฤทธิ์ ปราโมช'),
+      ('Q&A #1? {url}', ['A+B'], 'Q&A #1? {url} A+B'),
+      ('No author', <String>[], 'No author'),
+    ]) {
+      test('redirect to the right search for "$title"', () {
+        final link = wrapped.linkFor(_book(title: title, authors: authors));
+
+        expect(link.host, 'go.example');
+        expect(link.queryParameters['id'], 'me-1');
+        expect(link.queryParameters.keys, {'to', 'id'});
+        final store = Uri.parse(link.queryParameters['to']!);
+        expect(store.host, 'shop.example');
+        expect(store.queryParameters, {'k': search});
+      });
+    }
+
+    test('pay as an Amazon Associate only with a tag', () {
+      BookStore amazon(String textUrl, {String? isbnUrl}) => BookStore(
+        id: 'amazon',
+        name: 'Amazon',
+        region: StoreRegion.global,
+        textUrl: textUrl,
+        isbnUrl: isbnUrl,
+      );
+      const plain = 'https://www.amazon.com/s?k={title}&i=stripbooks';
+
+      expect(amazon('$plain&tag=me-20').paysAsAmazonAssociate, isTrue);
+      expect(
+        amazon(
+          plain,
+          isbnUrl: 'https://www.amazon.com/s?tag=me-20&k={isbn}',
+        ).paysAsAmazonAssociate,
+        isTrue,
+      );
+      expect(amazon(plain).paysAsAmazonAssociate, isFalse);
+      expect(
+        amazon('https://shop.example/s?k={title}&tag=me').paysAsAmazonAssociate,
+        isFalse,
+      );
+      expect(
+        defaultBookStores.any((store) => store.paysAsAmazonAssociate),
+        isFalse,
+      );
+    });
+  });
+
   test('reads a store from server-shaped JSON', () {
     expect(
       BookStore.fromJson(const {
         'id': 'shop',
         'name': 'Shop',
         'region': 'global',
-        'logo': 'https://shop.example/logo.png',
         'isbnUrl': 'https://shop.example/s?k={isbn}&i=books',
         'textUrl': 'https://shop.example/s?k={title}%20{author}&i=books',
+        'affiliateUrl': null,
       }),
       _store,
     );

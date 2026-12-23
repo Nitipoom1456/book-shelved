@@ -954,6 +954,58 @@ void main() {
       await unmount(tester);
     });
 
+    const disclosure =
+        'We may earn a commission when you buy through these links.';
+    const amazonDisclosure =
+        'As an Amazon Associate I earn from qualifying purchases.';
+
+    testWidgets('says that links may earn a commission', (tester) async {
+      await pumpDetail(tester, initial: thaiWish());
+
+      expect(find.text(disclosure), findsOneWidget);
+      expect(find.text(amazonDisclosure), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets("adds Amazon's sentence when its link has a tag", (
+      tester,
+    ) async {
+      deps.stores.stores = const [
+        BookStore(
+          id: 'amazon',
+          name: 'Amazon',
+          region: StoreRegion.global,
+          textUrl: 'https://www.amazon.com/s?k={title}&tag=me-20',
+        ),
+      ];
+      await pumpDetail(tester, initial: _book(), locale: const Locale('th'));
+      await tester.tap(find.byIcon(Icons.more_horiz));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ซื้ออีกเล่ม / ซื้อเป็นของขวัญ'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('เราอาจได้รับค่าคอมมิชชันเมื่อคุณซื้อผ่านลิงก์เหล่านี้'),
+        findsOneWidget,
+      );
+      expect(find.text(amazonDisclosure), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('offers nothing when every store is turned off', (
+      tester,
+    ) async {
+      deps.stores.stores = const [];
+      await pumpDetail(tester, initial: thaiWish());
+      expect(find.text('BUY ONLINE'), findsNothing);
+      expect(find.text(disclosure), findsNothing);
+      await unmount(tester);
+
+      await pumpDetail(tester, initial: _book());
+      expect(find.byIcon(Icons.more_horiz), findsNothing);
+      await unmount(tester);
+    });
+
     testWidgets('speaks Thai', (tester) async {
       deps.stores.region = StoreRegion.thailand;
       await pumpDetail(tester, initial: thaiWish(), locale: const Locale('th'));

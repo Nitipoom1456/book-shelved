@@ -12,6 +12,9 @@ import 'package:book_shelved/features/buy_online/store_region_label.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+bool sellsOnline(BuildContext context) =>
+    context.read<Bookstores>().stores.isNotEmpty;
+
 Future<void> openStore(BuildContext context, BookStore store, Book book) async {
   final messenger = ScaffoldMessenger.of(context);
   final failed = context.l10n.buyOnlineOpenFailed(store.name);
@@ -55,10 +58,7 @@ class BuyOnlineSection extends StatelessWidget {
           ),
         ),
         StoreList(onStore: (store) => openStore(context, store, book)),
-        Text(
-          l10n.buyOnlineHint,
-          style: typography.bodySecondary.copyWith(color: colors.textSecondary),
-        ),
+        const _StoreNotes(),
       ],
     );
   }
@@ -95,6 +95,29 @@ class StoreList extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _StoreNotes extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final style = AppTypography.of(context).bodySecondary
+        .copyWith(color: AppColors.of(context).textSecondary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.of(context).xs,
+      children: [
+        Text(l10n.buyOnlineHint, style: style),
+        Text(l10n.buyOnlineDisclosure, style: style),
+        if (context.read<Bookstores>().stores.any(
+          (store) => store.paysAsAmazonAssociate,
+        ))
+          Text(l10n.buyOnlineAmazonDisclosure, style: style),
+      ],
     );
   }
 }
@@ -158,12 +181,7 @@ class _BuyOnlineSheet extends StatelessWidget {
                 ),
               ),
               StoreList(onStore: Navigator.of(context).pop),
-              Text(
-                l10n.buyOnlineHint,
-                style: typography.bodySecondary.copyWith(
-                  color: colors.textSecondary,
-                ),
-              ),
+              const _StoreNotes(),
             ],
           ),
         ),

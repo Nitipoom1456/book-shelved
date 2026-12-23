@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:book_shelved/app.dart';
+import 'package:book_shelved/core/api/api_client.dart';
 import 'package:book_shelved/core/auth/api_auth_repository.dart';
 import 'package:book_shelved/core/auth/auth_config.dart';
 import 'package:book_shelved/core/auth/auth_repository.dart';
@@ -82,7 +83,14 @@ Future<void> bootstrap({
   final themes = await PrefsThemeStore.load();
   final tilt = await SensorTilt.load();
   final shake = await SensorShake.load();
-  final stores = await LauncherBookstores.load();
+  final authConfig = AuthConfig.fromEnvironment();
+  final stores = await LauncherBookstores.load(
+    api: switch (authConfig.api) {
+      final server? => ApiClient(server),
+      _ => null,
+    },
+  );
+  stores.start();
   late final NotificationScheduler notifications;
   notifications = NotificationScheduler(
     notifier: PluginLocalNotifier(),
@@ -108,7 +116,7 @@ Future<void> bootstrap({
     documents: () async => appDocuments,
   );
   await coverPhotos.clearUnused(await books.coverPhotos());
-  final auth = await ApiAuthRepository.load(AuthConfig.fromEnvironment());
+  final auth = await ApiAuthRepository.load(authConfig);
   final revenueCat = await _revenueCat(auth);
   final entitlements = revenueCat ?? LocalEntitlementService.fromEnvironment();
   final sync = ApiSyncService(
