@@ -1,4 +1,5 @@
 import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 class OverPage<T> extends Page<T> {
@@ -63,6 +64,11 @@ class _OverPageRoute<T> extends PageRoute<T> {
         controller: controller!,
         child: fade,
       ),
+      TargetPlatform.android when !reduceMotion => _PredictiveBack(
+        route: this,
+        controller: controller!,
+        child: fade,
+      ),
       _ => fade,
     };
   }
@@ -75,6 +81,28 @@ class _OverPageRoute<T> extends PageRoute<T> {
 
   static double _fraction(Duration part) =>
       part.inMicroseconds / AppMotion.hero.inMicroseconds;
+}
+
+void _settle(
+  NavigatorState navigator,
+  PageRoute<Object?> route,
+  AnimationController controller, {
+  required bool pop,
+}) {
+  if (pop && route.isCurrent) {
+    navigator.pop();
+  } else if (route.isActive) {
+    controller.forward();
+  }
+  if (!controller.isAnimating) return navigator.didStopUserGesture();
+
+  void stopped(AnimationStatus status) {
+    if (status.isAnimating) return;
+    navigator.didStopUserGesture();
+    controller.removeStatusListener(stopped);
+  }
+
+  controller.addStatusListener(stopped);
 }
 
 class _EdgeSwipeBack extends StatefulWidget {
@@ -124,22 +152,7 @@ class _EdgeSwipeBackState extends State<_EdgeSwipeBack> {
     final stay = velocity.abs() >= _EdgeSwipeBack.flingVelocity
         ? velocity <= 0
         : _controller.value > 0.5;
-    if (stay) {
-      _controller.forward();
-    } else {
-      navigator.pop();
-    }
-    if (_controller.isAnimating) {
-      void stopped(AnimationStatus status) {
-        if (status.isAnimating) return;
-        navigator.didStopUserGesture();
-        _controller.removeStatusListener(stopped);
-      }
-
-      _controller.addStatusListener(stopped);
-    } else {
-      navigator.didStopUserGesture();
-    }
+    _settle(navigator, widget.route, _controller, pop: !stay);
   }
 
   void _cancel() {
@@ -175,4 +188,81 @@ class _EdgeSwipeBackState extends State<_EdgeSwipeBack> {
       ],
     );
   }
+}
+
+class _PredictiveBack extends StatefulWidget {
+  const new({
+    required this.route,
+    required this.controller,
+    required this.child,
+  });
+
+  final PageRoute<Object?> route;
+  final AnimationController controller;
+  final Widget child;
+
+  @override
+  State<_PredictiveBack> createState() => _PredictiveBackState();
+}
+
+class _PredictiveBackState extends State<_PredictiveBack>
+    with WidgetsBindingObserver {
+  late final PageRoute<Object?> _route = widget.route;
+  late final AnimationController _controller = widget.controller;
+  NavigatorState? _navigator;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (_navigator case final navigator?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (navigator.mounted) navigator.didStopUserGesture();
+      });
+    }
+    super.dispose();
+  }
+
+  @override
+  bool handleStartBackGesture(PredictiveBackEvent backEvent) {
+    if (backEvent.isButtonEvent ||
+        !_route.isCurrent ||
+        !_route.popGestureEnabled) {
+      return false;
+    }
+    _navigator = _route.navigator?..didStartUserGesture();
+    _follow(backEvent);
+    return _navigator != null;
+  }
+
+  @override
+  void handleUpdateBackGestureProgress(PredictiveBackEvent backEvent) =>
+      _follow(backEvent);
+
+  @override
+  void handleCommitBackGesture() => _end(pop: true);
+
+  @override
+  void handleCancelBackGesture() => _end(pop: false);
+
+  void _follow(PredictiveBackEvent backEvent) {
+    if (_navigator == null || !_route.isCurrent) return;
+    _controller.value =
+        1 - AppMotion.heroBackPreviewCurve.transform(backEvent.progress);
+  }
+
+  void _end({required bool pop}) {
+    final navigator = _navigator;
+    if (navigator == null) return;
+    _navigator = null;
+    _settle(navigator, _route, _controller, pop: pop);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

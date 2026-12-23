@@ -7,7 +7,7 @@ The home screen shows your unread books as a pile of spines, with its height in 
 - `pile-summary`: the header shows `N cm tall` and `N books waiting`.
 - `pile-desk-count`: the desk shows `N of 3` and its books.
 - `pile-open-detail`: tapping a spine opens `/book/:id`, with the title, author, pages and days in the pile.
-- `detail-back`: Back returns to the pile.
+- `detail-back`: Back returns to the pile. A back swipe from either edge previews the pile first.
 
 ## How to get to it (user POV)
 
@@ -23,6 +23,7 @@ Preconditions:
 - **Read the pile.** Run `$D labels`. `YOUR PILE`, `54 cm tall`, `19 books waiting`, `ON YOUR DESK` and `2 of 3` are listed, followed by the spines.
 - **Open a book.** Run `$D tap '^The Road, Cormac'`, then `$D wait '^Start reading$'`. The labels show `The Road | Cormac McCarthy · 287 pages` and `In the pile for 0 days`.
 - **Go back.** Run `$D back`, then `$D wait '^YOUR PILE$'`.
+- **Swipe back.** Predictive back needs gesture navigation (`adb -s emulator-5580 shell settings get secure navigation_mode` prints `2`). Press at the edge with `input motionevent DOWN 3 1200`, then move in several steps (`MOVE 60`, `180`, `300`, `420`; one big jump sends no progress), take a `shot`, then `UP`. The pile shows through and the cover turns with the finger. Moving back to the edge before `UP` cancels.
 - **Proof.** Run `$D shot pile` before and `$D shot detail` after the tap. Also run `$D db "select title, status, page_count from books where title='The Road';"`, which should show `dong` and `287`.
 
 ## Gotchas

@@ -98,10 +98,10 @@ In code: `AppMotion.focus*`, `PileLayout` (geometry and `focusedRow`), `FocusLab
 | Background | glass background tinted from the cover fades in with `standard`, starting at 100 ms |
 | Content | title, author and the "214 days" hero number slide up 16 px and fade in, `standard`, `enter`, staggered 40 ms, starting when the hero lands |
 | Pile | stays in place under the detail page, no scale. The detail route is not opaque: the glass blurs the pile behind it. |
-| Back gesture | iOS: a swipe from the left edge (20 px, or the safe area if wider) drives the transition backwards and the hero follows the finger. Android: system back pops the page with the same reverse flight (no predictive-back preview on this route yet). |
+| Back gesture | iOS: a swipe from the left edge (20 px, or the safe area if wider) drives the transition backwards and the hero follows the finger. Android (YEY-56): the predictive back gesture does the same from either edge. The system commits after a short swipe, so the preview runs ahead of the finger: route value = `1 − decelerate(progress)`, which leaves the page at about 60 % at 30 % of the swipe and gone at half. Letting go flies the cover on from where it is; cancelling plays the way in from there. The back button, and a swipe under reduce motion, pop without a preview. |
 | Reduce motion | no rotation or morph, the detail page cross-fades in with `standard` |
 
-In code: `AppMotion.hero`, `heroCurve`, `heroCoverFadeStart`, `heroCoverFadeEnd`, `heroBackgroundDelay`, `heroBackgroundFade`, `heroContentRise`, `heroContentStagger`, `heroContentFade`, `heroReduced`. The shuttle is `SpineCoverShuttle`.
+In code: `AppMotion.hero`, `heroCurve`, `heroCoverFadeStart`, `heroCoverFadeEnd`, `heroBackgroundDelay`, `heroBackgroundFade`, `heroContentRise`, `heroContentStagger`, `heroContentFade`, `heroReduced`, `heroBackPreviewCurve`. The shuttle is `SpineCoverShuttle`.
 
 ### 4. Long-press → drag to desk
 
