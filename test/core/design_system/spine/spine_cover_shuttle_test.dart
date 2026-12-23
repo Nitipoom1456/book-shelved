@@ -5,6 +5,7 @@ import 'package:book_shelved/core/data/pile.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_cover_shuttle.dart';
+import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -122,5 +123,10 @@ void main() {
 
     await _pumpAt(tester, 0.7);
     expect(_spinePainter(tester).age, 0);
+  });
+
+  testWidgets('keeps the edge of a white spine in flight', (tester) async {
+    await _pumpAt(tester, 0);
+    expect(_spinePainter(tester).edge, AppColors.light.borderCover);
   });
 }

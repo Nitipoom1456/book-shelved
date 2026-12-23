@@ -118,4 +118,39 @@ void main() {
     await pumpTurned(20);
     expect(find.byType(IgnorePointer), findsOneWidget);
   });
+
+  testWidgets('the end face has an edge when the spine has one', (
+    tester,
+  ) async {
+    const ink = Color(0x3D1C1A17);
+    Future<void> pumpEnd(Color? edge) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: Turned(
+            angle: 20 * math.pi / 180,
+            end: SpineEnd(
+              board: end.board,
+              size: end.size,
+              cover: end.cover,
+              pages: end.pages,
+              edge: edge,
+            ),
+            child: SizedBox.fromSize(size: end.size),
+          ),
+        ),
+      ),
+    );
+    final face = find.byType(CustomPaint);
+    final edged = paints
+      ..rect()
+      ..rect()
+      ..rect()
+      ..rect(color: ink, style: PaintingStyle.stroke);
+
+    await pumpEnd(null);
+    expect(face, isNot(edged));
+    await pumpEnd(ink);
+    expect(face, edged);
+  });
 }

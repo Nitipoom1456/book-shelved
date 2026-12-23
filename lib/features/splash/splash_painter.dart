@@ -178,6 +178,8 @@ class SplashPainter extends CustomPainter {
         ..paintDust(canvas, face);
       canvas.restore();
     }
+    canvas.translate(left, top);
+    spine.paintEdge(canvas, Size(width, height), opacity: tint * grown);
     canvas.restore();
   }
 

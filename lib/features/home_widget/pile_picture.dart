@@ -106,6 +106,7 @@ class PilePicture {
       radius: AppRadii.standard.xs,
       age: SpineAging.of(book.dongSince, now),
       pageAged: colors.spinePageAged,
+      edge: colors.borderCover,
       dust: colors.spineDust,
       dustSeed: StableSeed.hash(book.id, salt: BookSpine.dustSalt),
       photo: await _photo(book.spinePhoto),

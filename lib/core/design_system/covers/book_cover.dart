@@ -1,4 +1,5 @@
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/design_system/covers/cover_frame.dart';
 import 'package:book_shelved/core/design_system/covers/cover_image.dart';
 import 'package:book_shelved/core/design_system/covers/cover_thumbnail.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
@@ -37,19 +38,15 @@ class BookCover extends StatelessWidget {
             errorBuilder: blank,
             frameBuilder: fadeInCover,
           );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadii.of(context).md),
-      child: SizedBox.fromSize(
-        size: sizeFor(width),
-        child: ExcludeSemantics(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              _TitleCard(book: book),
-              ?image,
-            ],
-          ),
-        ),
+    return CoverFrame(
+      size: sizeFor(width),
+      radius: AppRadii.of(context).md,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          _TitleCard(book: book),
+          ?image,
+        ],
       ),
     );
   }

@@ -93,6 +93,7 @@ class SpineCoverShuttle extends StatelessWidget {
                             radius: 0,
                             age: age * (1 - _ageFade.transform(t)),
                             pageAged: colors.spinePageAged,
+                            edge: colors.borderCover,
                             dust: colors.spineDust,
                             dustSeed: StableSeed.hash(
                               book.id,
