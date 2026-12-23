@@ -194,4 +194,20 @@ void main() {
     expect(deps.homeWidgets.shown.single, contains('book'));
     unawaited(publisher.close());
   });
+
+  testWidgets('buying Lifetime is enough to send a new card', (tester) async {
+    deps.entitlements.setForDevelopment(Entitlement.free);
+    publisher = build()..start();
+    load(0);
+    await tester.pump(PileWidgetPublisher.settle);
+    deps.entitlements.setForDevelopment(Entitlement.lifetime);
+    await tester.pump();
+    await tester.pump(PileWidgetPublisher.settle);
+
+    expect(deps.homeWidgets.shown.map((card) => card['unlocked']), [
+      false,
+      true,
+    ]);
+    unawaited(publisher.close());
+  });
 }
