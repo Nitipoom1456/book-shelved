@@ -5,6 +5,9 @@ import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/entitlement/dev_entitlement_switch.dart';
+import 'package:book_shelved/core/entitlement/entitlement.dart';
+import 'package:book_shelved/core/entitlement/entitlement_service.dart';
+import 'package:book_shelved/core/entitlement/lifetime_shop.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/core/notifications/notifications.dart';
 import 'package:book_shelved/core/notifications/reminder.dart';
@@ -62,6 +65,7 @@ class _SettingsView extends StatelessWidget {
       body: ListView(
         padding: EdgeInsets.all(spacing.screenMargin),
         children: [
+          const _Lifetime(),
           _Heading(l10n.notificationsTitle),
           SizedBox(height: spacing.sm),
           const _Notifications(),
@@ -103,6 +107,40 @@ class _SettingsView extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _Lifetime extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final service = context.read<EntitlementService>();
+    if (!context.read<LifetimeShop>().isOpen) return const SizedBox.shrink();
+    return StreamBuilder<Entitlement>(
+      stream: service.watch(),
+      initialData: service.current,
+      builder: (context, snapshot) => snapshot.data == Entitlement.lifetime
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: EdgeInsets.only(bottom: AppSpacing.of(context).xl),
+              child: GlassSurface(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: ListTile(
+                    title: Text(l10n.paywallTitle),
+                    subtitle: Text(l10n.paywallBody),
+                    trailing: Icon(
+                      Icons.chevron_right,
+                      color: AppColors.of(context).textTertiary,
+                    ),
+                    onTap: () => context.push('/paywall'),
+                  ),
+                ),
+              ),
+            ),
     );
   }
 }

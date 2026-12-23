@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:book_shelved/core/api/api_client.dart';
 import 'package:book_shelved/core/data/drift/app_database.dart';
 import 'package:book_shelved/core/data/photos/photo_folder.dart';
+import 'package:book_shelved/core/sync/api_sync_service.dart';
 import 'package:book_shelved/core/sync/photo_sync.dart';
 import 'package:dio/dio.dart';
 import 'package:http/http.dart' as http;
@@ -22,6 +23,8 @@ class FakeSyncServer {
   int _version = 0;
   int _purgedBefore = 0;
   bool paid = true;
+  bool bought = false;
+  int? checkFails;
   bool hasStorage = true;
   bool refusesPhotos = false;
   final photos = <String, Uint8List>{};
@@ -81,7 +84,15 @@ class FakeSyncServer {
 
   ({int status, Object? body}) handle(String method, Uri uri, String sent) {
     calls.add('$method ${uri.path}');
-    if (!paid) return (status: 403, body: {'type': 'entitlements/required'});
+    if (uri.path == ApiSyncService.entitlementCheck) {
+      if (checkFails case final status?) {
+        return (status: status, body: _problem(status, 'about:blank'));
+      }
+      return (status: 200, body: {'lifetime': paid = bought});
+    }
+    if (!paid) {
+      return (status: 403, body: _problem(403, 'entitlements/required'));
+    }
     if (uri.path == PhotoSync.path) {
       return _photoLink(method, uri.queryParameters['key'], sent);
     }

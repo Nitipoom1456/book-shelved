@@ -46,6 +46,7 @@ void main() {
     deps.auth.providers = SignInProvider.values.toSet();
     await open(tester, '/paywall');
 
+    await tester.ensureVisible(find.text('Already have an account? Sign in'));
     await tester.tap(find.text('Already have an account? Sign in'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign in with Google'));
