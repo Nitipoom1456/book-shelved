@@ -1115,6 +1115,14 @@
   "@buyOnlineHint": {
     "description": "Caption under the store list: each store opens its own search results for the book."
   },
+  "buyOnlineDisclosure": "We may earn a commission when you buy through these links.",
+  "@buyOnlineDisclosure": {
+    "description": "Affiliate disclosure under the store list. Always shown."
+  },
+  "buyOnlineAmazonDisclosure": "As an Amazon Associate I earn from qualifying purchases.",
+  "@buyOnlineAmazonDisclosure": {
+    "description": "Sentence Amazon requires word for word, shown when the Amazon link earns a commission. Keep it in English in every language."
+  },
   "buyOnlineAgain": "Buy again / as a gift",
   "@buyOnlineAgain": {
     "description": "Overflow menu item on a book you already own: open the store list to buy another copy or a gift."

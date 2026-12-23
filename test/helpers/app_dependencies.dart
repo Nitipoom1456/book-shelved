@@ -153,7 +153,7 @@ final class FakeShake extends Shake {
 
 final class FakeBookstores extends Bookstores {
   @override
-  List<BookStore> get stores => defaultBookStores;
+  List<BookStore> stores = defaultBookStores;
 
   @override
   StoreRegion region = StoreRegion.global;

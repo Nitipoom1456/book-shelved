@@ -199,7 +199,8 @@ class _DetailState extends State<_Detail> {
             BookFacts(book: book),
             const PileRow(),
             DetailActions(book: book, struck: _struck),
-            if (book.status == BookStatus.wish) BuyOnlineSection(book: book),
+            if (book.status == BookStatus.wish && sellsOnline(context))
+              BuyOnlineSection(book: book),
             if (book.status == BookStatus.finished)
               ReviewSection(book: book, rise: _struck),
             SizeCard(book: book),
@@ -222,7 +223,9 @@ class _TopBar extends StatelessWidget {
       children: [
         const BackButton(),
         const Spacer(),
-        if (book != null && book.status != BookStatus.wish)
+        if (book != null &&
+            book.status != BookStatus.wish &&
+            sellsOnline(context))
           PopupMenuButton<_More>(
             icon: const Icon(Icons.more_horiz),
             onSelected: (_) => showBuyOnlineSheet(context, book),

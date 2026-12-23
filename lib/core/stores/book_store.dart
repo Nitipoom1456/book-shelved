@@ -10,7 +10,7 @@ class BookStore extends Equatable {
     required this.region,
     required this.textUrl,
     this.isbnUrl,
-    this.logo,
+    this.affiliateUrl,
   });
 
   factory fromJson(Map<String, Object?> json) => BookStore(
@@ -19,7 +19,7 @@ class BookStore extends Equatable {
     region: StoreRegion.values.byName(json['region']! as String),
     textUrl: json['textUrl']! as String,
     isbnUrl: json['isbnUrl'] as String?,
-    logo: json['logo'] as String?,
+    affiliateUrl: json['affiliateUrl'] as String?,
   );
 
   final String id;
@@ -27,10 +27,14 @@ class BookStore extends Equatable {
   final StoreRegion region;
   final String textUrl;
   final String? isbnUrl;
-  final String? logo;
+  final String? affiliateUrl;
 
   static final _slot = RegExp(r'\{(isbn|title|author)\}');
   static final _danglingSpace = RegExp(r'(%20)+(?=&|$)');
+  static final _amazonTag = RegExp(r'^https://www\.amazon\..*[?&]tag=');
+
+  bool get paysAsAmazonAssociate =>
+      [textUrl, ?isbnUrl].any(_amazonTag.hasMatch);
 
   Uri linkFor(Book book) {
     final isbn = book.isbn?.replaceAll(RegExp(r'[\s-]'), '') ?? '';
@@ -49,11 +53,13 @@ class BookStore extends Equatable {
           (slot) => Uri.encodeComponent(values[slot.group(1)]!),
         )
         .replaceAll(_danglingSpace, '');
-    return Uri.parse(link);
+    return Uri.parse(
+      affiliateUrl?.replaceAll('{url}', Uri.encodeComponent(link)) ?? link,
+    );
   }
 
   @override
-  List<Object?> get props => [id, name, region, textUrl, isbnUrl, logo];
+  List<Object?> get props => [id, name, region, textUrl, isbnUrl, affiliateUrl];
 }
 
 final List<BookStore> defaultBookStores = [
