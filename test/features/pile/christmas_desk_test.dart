@@ -139,6 +139,34 @@ void main() {
       });
     }
 
+    for (final locale in const [Locale('en'), Locale('th')]) {
+      testWidgets('leaves the finished shelf link to taps: $locale', (
+        tester,
+      ) async {
+        when(deps.books.watchShelf).thenAnswer(
+          (_) => Stream.value([
+            for (var i = 0; i < 12; i++)
+              pileBook('f$i', status: BookStatus.finished),
+          ]),
+        );
+        await pumpPilePage(
+          tester,
+          deps,
+          pile: pileBooks(50),
+          theme: christmas,
+          disableAnimations: true,
+          size: const Size(360, 700),
+          locale: locale,
+        );
+        final head = ChristmasSanta.headTarget.shift(tester.getTopLeft(santa));
+
+        expect(
+          tester.getRect(find.textContaining('›')).overlaps(head),
+          isFalse,
+        );
+      });
+    }
+
     testWidgets('waves back when his head is tapped', (tester) async {
       final haptics = await pumpChristmasDesk(tester);
       final head = ChristmasSanta.headTarget.shift(tester.getTopLeft(santa));
