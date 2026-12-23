@@ -189,7 +189,7 @@ class _Links extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: Text(
-              l10n.accountSignedInWith(user.provider.label),
+              user.describe(l10n),
               textAlign: TextAlign.center,
               style: AppTypography.of(context).bodySecondary
                   .copyWith(color: AppColors.of(context).textSecondary),

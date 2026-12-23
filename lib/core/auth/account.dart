@@ -3,11 +3,11 @@ import 'package:equatable/equatable.dart';
 enum SignInProvider { apple, google }
 
 class Account extends Equatable {
-  const new({required this.id, required this.provider});
+  const new({required this.id, required this.providers});
 
   final String id;
-  final SignInProvider provider;
+  final Set<SignInProvider> providers;
 
   @override
-  List<Object?> get props => [id, provider];
+  List<Object?> get props => [id, providers];
 }

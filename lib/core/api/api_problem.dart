@@ -30,6 +30,8 @@ class ApiProblem extends Equatable implements Exception {
   static const blank = 'about:blank';
   static const cursorExpired = 'sync/cursor-expired';
   static const paidOnly = 'entitlements/required';
+  static const signInTaken = 'sign-ins/taken';
+  static const alreadyLinked = 'sign-ins/already-linked';
   static const unreachable = 0;
 
   final int status;

@@ -12,7 +12,7 @@ void main() {
 
   setUp(() {
     deps = AppDependencies();
-    deps.auth.user = const Account(id: 'u1', provider: SignInProvider.apple);
+    deps.auth.user = const Account(id: 'u1', providers: {SignInProvider.apple});
   });
 
   Future<void> open(WidgetTester tester) async {

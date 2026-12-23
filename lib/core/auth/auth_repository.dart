@@ -9,6 +9,8 @@ abstract class AuthRepository {
 
   Future<bool> signIn(SignInProvider provider);
 
+  Future<bool> link(SignInProvider provider);
+
   Future<void> signOut();
 
   Future<void> deleteAccount();

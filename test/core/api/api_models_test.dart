@@ -20,11 +20,11 @@ void main() {
       'refreshToken': 'refresh',
       'user': {
         'id': '0199f0a0-0000-7000-8000-000000000001',
-        'provider': 'apple',
+        'providers': ['apple', 'google'],
       },
     };
     final session = Session.fromJson(json);
-    expect(session.user.provider, UserProvider.apple);
+    expect(session.user.providers, SignInProvider.values);
     expect(session.toJson(), json);
   });
 

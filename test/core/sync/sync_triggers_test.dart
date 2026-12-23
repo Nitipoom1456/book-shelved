@@ -15,7 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/app_dependencies.dart';
 import '../../helpers/fake_sync_server.dart';
 
-const _reader = Account(id: 'reader', provider: SignInProvider.google);
+const _reader = Account(id: 'reader', providers: {SignInProvider.google});
 const _firstCall = 'GET /v1/sync/piles';
 
 void main() {

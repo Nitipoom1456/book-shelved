@@ -18,7 +18,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/app_dependencies.dart';
 
-const _account = Account(id: 'u1', provider: SignInProvider.apple);
+const _account = Account(id: 'u1', providers: {SignInProvider.apple});
 
 void main() {
   late AppDependencies deps;

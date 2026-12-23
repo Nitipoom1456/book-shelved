@@ -185,7 +185,7 @@ void main() {
   testWidgets('back leaves the question for later, Settings asks again', (
     tester,
   ) async {
-    deps.auth.user = const Account(id: 'a', provider: SignInProvider.google);
+    deps.auth.user = const Account(id: 'a', providers: {SignInProvider.google});
     deps.sync
       ..status = SyncStatus.waiting
       ..after = SyncStatus.waiting;

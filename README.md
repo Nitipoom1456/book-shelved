@@ -58,6 +58,8 @@ cp ios/Flutter/Accounts.example.xcconfig ios/Flutter/Accounts.xcconfig
 
 Put the reversed iOS client ID in it. **Without the right one, tapping Sign in with Google closes the app.** The file also turns on the Sign in with Apple capability, which needs a paid Apple Developer team: with a free personal team, device builds stop signing. That is why it is opt-in and git-ignored.
 
+Someone signed in with Apple or Google can add the other one in Settings › Account, and then either one opens the same account. If the other one already has an account of its own, the server refuses and the app says which account to keep.
+
 ## Purchases
 
 Lifetime is sold through RevenueCat, and only to a signed-in account. Without a key for the system the app runs on, or without accounts, nothing is for sale and the paywall says "Coming soon". Each value goes in `config/dev.json`:

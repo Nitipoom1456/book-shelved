@@ -12,8 +12,8 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import '../../helpers/app_dependencies.dart';
 import '../../helpers/fake_store_sdk.dart';
 
-const _anna = Account(id: 'anna', provider: SignInProvider.apple);
-const _ben = Account(id: 'ben', provider: SignInProvider.google);
+const _anna = Account(id: 'anna', providers: {SignInProvider.apple});
+const _ben = Account(id: 'ben', providers: {SignInProvider.google});
 const _offline = 35;
 
 void main() {
