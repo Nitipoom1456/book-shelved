@@ -16,6 +16,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/widgets.dart';
 
 typedef _Page = ({
+  List<String> ids,
   List<Future<void> Function()> apply,
   bool anyLive,
   int cursor,
@@ -265,7 +266,7 @@ class ApiSyncService implements SyncService {
     var cursor = 0;
     while (true) {
       _stillFor(account);
-      final page = await _fetch(_books, cursor);
+      final page = await _fetch(_books, cursor, full: true);
       if (page.anyLive) return true;
       if (!page.hasMore) return false;
       cursor = page.cursor;
@@ -315,21 +316,39 @@ class ApiSyncService implements SyncService {
     }
   }
 
-  Future<void> _pull(SyncTable table, String account) async {
+  Future<void> _pull(
+    SyncTable table,
+    String account, {
+    bool startingOver = false,
+  }) async {
     final key = 'cursor/${table.name}';
-    var cursor = int.parse(await _saved(key) ?? '0');
+    var cursor = startingOver ? 0 : int.parse(await _saved(key) ?? '0');
+    final full = cursor == 0;
+    final received = <String>{};
     var hasMore = true;
     while (hasMore) {
       _stillFor(account);
-      final page = await _fetch(table, cursor);
+      final _Page page;
+      try {
+        page = await _fetch(table, cursor, full: full);
+      } on ApiProblem catch (problem) {
+        if (full || problem.type != ApiProblem.cursorExpired) rethrow;
+        return await _pull(table, account, startingOver: true);
+      }
+      received.addAll(page.ids);
       if (page.cursor != cursor) {
         await _database.transaction(() async {
           _stillFor(account);
           for (final apply in page.apply) {
             await apply();
           }
+          if (startingOver && !page.hasMore) {
+            await table.dropSentExcept(received);
+          }
           await _database.deleteStrayScatter();
-          await _save(key, '${page.cursor}');
+          if (!startingOver || !page.hasMore) {
+            await _save(key, '${page.cursor}');
+          }
         });
       }
       cursor = page.cursor;
@@ -350,19 +369,21 @@ class ApiSyncService implements SyncService {
     }
   }
 
-  Future<_Page> _fetch(SyncTable table, int cursor) => _api.get<_Page>(
-    '/v1/sync/${table.name}?cursor=$cursor&limit=$pullSize',
-    read: (json) {
-      final items = (json['items']! as List<Object?>)
-          .cast<Map<String, Object?>>();
-      return (
-        apply: [for (final item in items) table.read(item)],
-        anyLive: items.any((item) => item['deletedAt'] == null),
-        cursor: json['nextCursor']! as int,
-        hasMore: json['hasMore']! as bool,
+  Future<_Page> _fetch(SyncTable table, int cursor, {required bool full}) =>
+      _api.get<_Page>(
+        '/v1/sync/${table.name}?cursor=$cursor&limit=$pullSize&full=$full',
+        read: (json) {
+          final items = (json['items']! as List<Object?>)
+              .cast<Map<String, Object?>>();
+          return (
+            ids: [for (final item in items) item['id']! as String],
+            apply: [for (final item in items) table.read(item)],
+            anyLive: items.any((item) => item['deletedAt'] == null),
+            cursor: json['nextCursor']! as int,
+            hasMore: json['hasMore']! as bool,
+          );
+        },
       );
-    },
-  );
 
   void _stillFor(String account) {
     if (_account != account) throw const _AccountChanged();
