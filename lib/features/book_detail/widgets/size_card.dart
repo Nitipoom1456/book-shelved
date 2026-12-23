@@ -9,6 +9,7 @@ import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
 import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
 import 'package:book_shelved/core/l10n/l10n.dart';
 import 'package:book_shelved/features/book_detail/book_detail_cubit.dart';
+import 'package:book_shelved/features/spine_finish/spine_finish_row.dart';
 import 'package:book_shelved/features/spine_photo/widgets/size_chips.dart';
 import 'package:book_shelved/features/spine_photo/widgets/spine_actions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -96,6 +97,8 @@ class SizeCard extends StatelessWidget {
               size: size,
               onChanged: (sizeClass) => cubit.changeSize(sizeClass).ignore(),
             ),
+            if (SpineFinishRow.offeredFor(book))
+              SpineFinishRow(book: book, age: cubit.state.spineAge),
           ],
         ),
       ),

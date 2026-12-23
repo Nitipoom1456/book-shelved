@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   const end = SpineEnd(
+    board: 2,
     size: Size(280, 30),
     cover: Color(0xFF3F4A6B),
     pages: Color(0xFFF2E8D0),

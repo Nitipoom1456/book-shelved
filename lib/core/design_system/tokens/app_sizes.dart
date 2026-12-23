@@ -23,6 +23,9 @@ abstract final class AppSizes {
   static const themePreviewWidth = 88.0;
   static const themePreviewHeight = 120.0;
   static const themeSwatch = 64.0;
+  static const finishPreviewHeight = 120.0;
+  static const finishTileHeight = 56.0;
+  static const finishTileSpine = 24.0;
   static const selectedRing = 2.0;
   static const foundRing = 3.0;
   static const duplicateCover = 56.0;

@@ -5,11 +5,17 @@ import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 final class SpineEnd {
-  const new({required this.size, required this.cover, required this.pages});
+  const new({
+    required this.size,
+    required this.cover,
+    required this.pages,
+    required this.board,
+  });
 
   final Size size;
   final Color cover;
   final Color pages;
+  final double board;
 
   double get depth => size.width * SpineMetrics.depthFactor;
 }
@@ -90,7 +96,7 @@ class _EndPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final board = math.min(SpineMetrics.coverBoard, size.height / 4);
+    final board = end.board;
     canvas
       ..drawRect(Offset.zero & size, Paint()..color = end.pages)
       ..drawRect(
@@ -107,5 +113,6 @@ class _EndPainter extends CustomPainter {
   bool shouldRepaint(_EndPainter oldDelegate) =>
       oldDelegate.end.cover != end.cover ||
       oldDelegate.end.pages != end.pages ||
+      oldDelegate.end.board != end.board ||
       oldDelegate.end.size != end.size;
 }

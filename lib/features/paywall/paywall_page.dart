@@ -141,6 +141,7 @@ class _Benefits extends StatelessWidget {
       (Icons.layers_rounded, l10n.paywallPiles, l10n.paywallPilesHint),
       (Icons.wb_twilight_rounded, l10n.paywallThemes, l10n.paywallThemesHint),
       (Icons.palette_rounded, l10n.paywallMine, l10n.paywallMineHint),
+      (Icons.auto_awesome_rounded, l10n.paywallSpines, l10n.paywallSpinesHint),
       (Icons.style_rounded, l10n.paywallExplore, l10n.paywallExploreHint),
     ];
     return GlassSurface(

@@ -320,6 +320,8 @@ Fixed component sizes. They live on `AppSizes` and do not change with theme or t
 | `size/spine-corner-dot` | 20 | the visible dot of a corner handle; its touch area is `size/glass-icon-button` |
 | `size/spine-thumb` | 28 × 96 | the spine preview in Add book |
 | `size/spine-detail-height` | 150 | the spine in the size card on Book detail |
+| `size/finish-preview-height` | 120 | the spine or small pile previewed at the top of the finish sheet |
+| `size/finish-tile-height`, `size/finish-tile-spine` | 56, 24 | a tile in the finish sheet, and the spine drawn in it |
 | `size/size-chip-height` | 44 | the pocket, A5, B5 and large chips |
 | `size/move-in-stage` | 200 | height of the picture on the move-in sheet: the cloud above the pile |
 | `size/move-in-cloud` | 72 | the cloud icon |
@@ -379,8 +381,23 @@ Blur values are the design blur radius. In Flutter, `BoxShadow.blurRadius` takes
 | Ends | `radius/xs` |
 | Shadow | `elevation/low` at rest, so white covers and the page block still read against `color/bg/canvas`. `elevation/high` when lifted. |
 | Aging | grows with dong age (`purchasedAt`, else `addedAt`; a re-read starts clean on the day it came back): clean for 30 days, fully aged at 2 years, eased out so it changes faster early. At full age: the cover fades 35 % toward `color/spine/page-block`, the page block becomes `color/spine/page-aged`, and 40 dust specks (radius 0.4–1 px, seeded by book id) sit in the top 3 px under a 1.5 px dust film at 60 % of `color/spine/dust`. Pile spines only. |
+| Finish | a Lifetime look for the cover part of a drawn spine (YEY-46), set per book or as its pile's default; see Spine finishes below. |
 | Ghost (wish) | a wish book, not bought yet, is a ghost: the whole spine at `spine/ghost-opacity` 45 %, no shadow, never aged, and a dashed outline inset by half its width. The outline is the cover color with its lightness held between 25 % and 60 %, so a white or black cover still shows; stroke `spine/ghost-outline` 1.5 px, dashes `spine/ghost-dash` 4 px with `spine/ghost-gap` 3 px. Same thickness, length and color as a bought spine. |
-| End face (turned) | when the pile turns (motion-spec moment 19), the end of the spine nearest you shows a slice of the book behind it: `spine/depth` = 0.35 × the spine's thickness deep, the aged page block colour, with a `spine/cover-board` = 2 px band of the faded cover colour along its top and bottom. A ghost spine's end face has the ghost's opacity. At 0° there is no end face and the spine is drawn exactly as before. |
+| End face (turned) | when the pile turns (motion-spec moment 19), the end of the spine nearest you shows a slice of the book behind it: `spine/depth` = 0.35 × the spine's thickness deep, the aged page block colour, with a `spine/cover-board` = 2 px band (hardcover 3.5 px) of the faded cover colour along its top and bottom. A ghost spine's end face has the ghost's opacity. At 0° there is no end face and the spine is drawn exactly as before. |
+
+### Spine finishes
+
+Drawn by `SpineFinishPainter` over the cover, its fade and the page block, and under the dust, so an aged leather book is a dusty leather book. Nothing is an image file. The patterns are seeded by book id and the shades are mixed from black, white and the cover's own (faded) color. The gold is the exception: `#8C6420`, `#CDA349` and `#FFF3C4` are the same in every theme, like spine colors, and belong to the book.
+
+| Finish | What is drawn |
+| -- | -- |
+| Plain | nothing more; the spine is exactly as before |
+| Cloth | a weave of 0.7 px threads every 2 px: dark warp 13 %, dark weft 9 %, light weft 10 %, and 6 light slubs up to 10 % of the length |
+| Leather | a grid of 3.2 px pebbles with jittered corners, drawn once into a 208 × 128 px tile that every spine repeats from its own offset, dark creases 13 % and light ones 8 % under them; a rounded sheen (shade 16 %, light 12 %); a dashed stitch 3 px inside the edge, 30 % lighter than the cover (darker on a light cover) |
+| Gold foil | two bands, 14 px at the headband and 6 px at 86 % of the length, each between 1 px rules; a bright line crosses them as the spine moves (motion-spec moment 26). Tarnishes up to 35 % toward the cover with age |
+| Hardcover | boards of 3.5 px (at most 20 % of the thickness) along the top and bottom, a joint line under each, a rounded back (shade 22 %, light 16 %) and pages set back between the boards. The book's size does not change |
+
+A finish is hidden on a ghost and appears as the ghost turns real (`1 − ghost`). A wish, a book with a spine photo and a phone without Lifetime show no finish; the choice is kept. The desk shows covers, so it has none either.
 
 Four looks that were compared:
 

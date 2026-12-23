@@ -5,6 +5,7 @@ import 'package:book_shelved/core/data/drift/tables.dart';
 import 'package:book_shelved/core/data/explore/explore_swipe.dart';
 import 'package:book_shelved/core/data/isbn.dart';
 import 'package:book_shelved/core/data/pile.dart';
+import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:drift/drift.dart';
 
 part 'app_database.g.dart';
@@ -27,7 +28,7 @@ class AppDatabase extends _$AppDatabase {
   static final String wishPileName = PileKind.wish.defaultPileName;
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   Set<TableInfo<Table, Object?>> get localOnlyTables => {
     pileScatter,
@@ -105,6 +106,10 @@ class AppDatabase extends _$AppDatabase {
       },
       from7To8: (m, schema) async {
         await m.addColumn(schema.books, schema.books.coverPhotoKey);
+      },
+      from8To9: (m, schema) async {
+        await m.addColumn(schema.piles, schema.piles.spineFinish);
+        await m.addColumn(schema.books, schema.books.spineFinish);
       },
     ),
     beforeOpen: (details) async {

@@ -17,6 +17,7 @@ import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
 import 'generated/schema_v7.dart' as v7;
+import 'generated/schema_v8.dart' as v8;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -402,6 +403,44 @@ void main() {
     final book = await database.select(database.books).getSingle();
     expect((book.coverPath, book.coverPhotoKey), ('cover.jpg', null));
     expect((book.spinePhoto, book.spinePhotoKey), ('spine.png', null));
+    await database.close();
+  });
+
+  test('v8 to v9 keeps books and piles, without a finish', () async {
+    final schema = await verifier.schemaAt(8);
+    final old = v8.DatabaseAtV8(schema.newConnection());
+    await old
+        .into(old.piles)
+        .insert(
+          v8.PilesCompanion.insert(
+            id: 'trip',
+            name: 'Trip',
+            sortOrder: 2,
+            createdAt: '2026-01-01T00:00:00.000Z',
+          ),
+        );
+    await old
+        .into(old.books)
+        .insert(
+          v8.BooksCompanion.insert(
+            id: 'kept',
+            title: 'Kept',
+            authors: 'A',
+            status: 'dong',
+            pileId: 'trip',
+            addedAt: '2026-01-01T00:00:00.000Z',
+          ),
+        );
+    await old.close();
+    final database = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(database, database.schemaVersion);
+
+    final book = await database.select(database.books).getSingle();
+    final pile = await (database.select(
+      database.piles,
+    )..where((p) => p.id.equals('trip'))).getSingleOrNull();
+    expect((book.pileId, book.spineFinish), ('trip', null));
+    expect((pile?.name, pile?.spineFinish), ('Trip', null));
     await database.close();
   });
 }

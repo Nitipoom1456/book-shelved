@@ -1,5 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
+import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:book_shelved/core/design_system/brand/brand_mark.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
@@ -162,7 +163,10 @@ class SplashPainter extends CustomPainter {
         pages,
         Paint()..color = Color.lerp(mark, spine.agedPageBlock, tint)!,
       );
-    if (tint > 0 && (spine.photo != null || spine.dustSpecks > 0)) {
+    if (tint > 0 &&
+        (spine.photo != null ||
+            spine.finish != SpineFinish.plain ||
+            spine.dustSpecks > 0)) {
       canvas
         ..saveLayer(bodyRect, _fill(mark, tint))
         ..clipRRect(body)
@@ -170,6 +174,7 @@ class SplashPainter extends CustomPainter {
       final face = Size(bodyWidth, height);
       spine
         ..paintPhoto(canvas, face)
+        ..paintFinish(canvas, face)
         ..paintDust(canvas, face);
       canvas.restore();
     }

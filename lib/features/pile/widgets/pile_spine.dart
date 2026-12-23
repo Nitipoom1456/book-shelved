@@ -179,8 +179,10 @@ class _PileSpineState extends State<PileSpine> {
     final book = widget.book;
     final painter = BookSpine.painterFor(context, book, age: widget.age);
     final ink = painter.bodyOpacity;
+    final size = SpineMetrics.size(book, baseLength: widget.baseLength);
     final end = SpineEnd(
-      size: SpineMetrics.size(book, baseLength: widget.baseLength),
+      size: size,
+      board: painter.board(size.height),
       cover: painter.fadedCover.withValues(alpha: painter.fadedCover.a * ink),
       pages: painter.agedPageBlock.withValues(
         alpha: painter.agedPageBlock.a * ink,

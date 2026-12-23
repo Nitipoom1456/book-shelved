@@ -1,4 +1,5 @@
 import 'package:book_shelved/core/data/book_size.dart';
+import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:equatable/equatable.dart';
 
 enum BookStatus {
@@ -54,6 +55,7 @@ class Book extends Equatable {
     this.dimensions = BookDimensions.none,
     this.sizeClass,
     this.spinePhoto,
+    this.spineFinish,
   });
 
   final String id;
@@ -80,6 +82,7 @@ class Book extends Equatable {
   final BookDimensions dimensions;
   final SizeClass? sizeClass;
   final String? spinePhoto;
+  final SpineFinish? spineFinish;
 
   BookSize get size => BookSize.of(
     dimensions: dimensions,
@@ -166,6 +169,7 @@ class Book extends Equatable {
     dimensions,
     sizeClass,
     spinePhoto,
+    spineFinish,
   ];
 }
 

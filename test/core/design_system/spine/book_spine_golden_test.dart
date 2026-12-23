@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:book_shelved/core/data/book.dart';
 import 'package:book_shelved/core/data/book_size.dart';
+import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:book_shelved/core/design_system/app_theme.dart';
 import 'package:book_shelved/core/design_system/spine/book_spine.dart';
 import 'package:book_shelved/core/design_system/spine/spine_photos.dart';
@@ -13,6 +14,7 @@ import '../../../helpers/spine_photo.dart';
 
 final bool _goldensOnlyOnLinux = !Platform.isLinux;
 const _spineKey = Key('golden-spine');
+const _finishWidth = 756.0;
 
 Book _book(
   String id, {
@@ -144,6 +146,17 @@ final Map<String, ({Book book, double age})> _allCases = {
   ..._ghosts,
 };
 
+final Map<String, ({Book book, double age, SpineFinish finish})> _finished = {
+  for (final finish in SpineFinish.values)
+    if (finish != SpineFinish.plain)
+      for (final (suffix, age) in [('', 0.0), ('_aged', 1.0)])
+        '${finish.name}$suffix': (
+          book: _book('finish', pageCount: 320, spineColor: 0xFF3F4A6B),
+          age: age,
+          finish: finish,
+        ),
+};
+
 final Map<String, ThemeData> _themes = {
   'light': AppTheme.light(),
   'dark': AppTheme.dark(),
@@ -152,10 +165,26 @@ final Map<String, ThemeData> _themes = {
 void main() {
   for (final MapEntry(key: themeName, value: theme) in _themes.entries) {
     group(themeName, () {
-      for (final MapEntry(key: caseName, value: (:book, :age))
-          in _allCases.entries) {
+      for (final (caseName, book, age, finish) in [
+        for (final MapEntry(:key, :value) in _allCases.entries)
+          (key, value.book, value.age, SpineFinish.plain),
+        for (final MapEntry(:key, :value) in _finished.entries)
+          (key, value.book, value.age, value.finish),
+      ]) {
         testWidgets(caseName, skip: _goldensOnlyOnLinux, (tester) async {
           final photos = SpinePhotos((_) async => titledSpine());
+          final spine = Builder(
+            builder: (context) => ColoredBox(
+              color: AppColors.of(context).bgCanvas,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: SpinePhotoScope(
+                  photos: photos,
+                  child: BookSpine(book: book, age: age, finish: finish),
+                ),
+              ),
+            ),
+          );
           await tester.pumpWidget(
             MaterialApp(
               debugShowCheckedModeBanner: false,
@@ -163,23 +192,18 @@ void main() {
               home: Center(
                 child: RepaintBoundary(
                   key: _spineKey,
-                  child: Builder(
-                    builder: (context) => ColoredBox(
-                      color: AppColors.of(context).bgCanvas,
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: SpinePhotoScope(
-                          photos: photos,
-                          child: BookSpine(book: book, age: age),
+                  child: finish == SpineFinish.plain
+                      ? spine
+                      : SizedBox(
+                          width: _finishWidth,
+                          child: FittedBox(child: spine),
                         ),
-                      ),
-                    ),
-                  ),
                 ),
               ),
             ),
           );
 
+          await tester.pump();
           await tester.pump();
 
           await expectLater(

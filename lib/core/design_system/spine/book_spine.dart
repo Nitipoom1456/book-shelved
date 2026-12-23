@@ -2,14 +2,20 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:book_shelved/core/data/book.dart';
+import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:book_shelved/core/design_system/spine/spine_aging.dart';
+import 'package:book_shelved/core/design_system/spine/spine_finish_painter.dart';
+import 'package:book_shelved/core/design_system/spine/spine_finish_scope.dart';
 import 'package:book_shelved/core/design_system/spine/spine_ghost.dart';
 import 'package:book_shelved/core/design_system/spine/spine_metrics.dart';
 import 'package:book_shelved/core/design_system/spine/spine_photos.dart';
+import 'package:book_shelved/core/design_system/spine/spine_shine.dart';
 import 'package:book_shelved/core/design_system/spine/stable_seed.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
 import 'package:book_shelved/core/design_system/tokens/app_elevation.dart';
+import 'package:book_shelved/core/design_system/tokens/app_motion.dart';
 import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 class BookSpine extends StatelessWidget {
@@ -19,6 +25,7 @@ class BookSpine extends StatelessWidget {
     this.baseLength = SpineMetrics.baseLength,
     this.age = 0,
     this.detailed = true,
+    this.finish,
   });
 
   static const dustSalt = 0xd057;
@@ -27,6 +34,7 @@ class BookSpine extends StatelessWidget {
   final double baseLength;
   final double age;
   final bool detailed;
+  final SpineFinish? finish;
 
   static Object heroTag(String bookId) => 'book-spine/$bookId';
 
@@ -56,6 +64,8 @@ class BookSpine extends StatelessWidget {
     double age = 0,
     double? ghost,
     bool detailed = true,
+    SpineFinish? finish,
+    ValueListenable<double>? shine,
   }) {
     final colors = AppColors.of(context);
     return BoundSpinePainter(
@@ -68,6 +78,9 @@ class BookSpine extends StatelessWidget {
       dustSeed: StableSeed.hash(book.id, salt: dustSalt),
       ghost: ghost ?? ghostOf(book),
       photo: SpinePhotoScope.of(context, book),
+      finish: finish ?? SpineFinishScope.of(context, book),
+      textured: detailed,
+      shine: shine,
     );
   }
 
@@ -75,6 +88,23 @@ class BookSpine extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = AppRadii.of(context).xs;
     final ghost = SpineGhostScope.maybeOf(context) ?? ghostOf(book);
+    final finish = this.finish ?? SpineFinishScope.of(context, book);
+    Widget paint([ValueListenable<double>? shine]) => CustomPaint(
+      size: SpineMetrics.size(book, baseLength: baseLength),
+      painter: painterFor(
+        context,
+        book,
+        age: age,
+        ghost: ghost,
+        detailed: detailed,
+        finish: finish,
+        shine: shine,
+      ),
+    );
+    final shines =
+        finish == SpineFinish.foil &&
+        detailed &&
+        !AppMotion.reduceMotion(context);
     return Semantics(
       container: true,
       image: true,
@@ -89,16 +119,7 @@ class BookSpine extends StatelessWidget {
                 ? _fade(AppElevation.of(context).low, 1 - ghost)
                 : null,
           ),
-          child: CustomPaint(
-            size: SpineMetrics.size(book, baseLength: baseLength),
-            painter: painterFor(
-              context,
-              book,
-              age: age,
-              ghost: ghost,
-              detailed: detailed,
-            ),
-          ),
+          child: shines ? SpineShine(builder: paint) : paint(),
         ),
       ),
     );
@@ -116,7 +137,10 @@ class BoundSpinePainter extends CustomPainter {
     this.dustSeed = 0,
     this.ghost = 0,
     this.photo,
-  });
+    this.finish = SpineFinish.plain,
+    this.textured = true,
+    this.shine,
+  }) : super(repaint: shine);
 
   final Color cover;
   final Color pageBlock;
@@ -127,6 +151,9 @@ class BoundSpinePainter extends CustomPainter {
   final int dustSeed;
   final double ghost;
   final ui.Image? photo;
+  final SpineFinish finish;
+  final bool textured;
+  final ValueListenable<double>? shine;
 
   double get age => ghost > 0 ? 0 : _age;
 
@@ -220,6 +247,7 @@ class BoundSpinePainter extends CustomPainter {
       ),
       Paint()..color = agedPageBlock,
     );
+    paintFinish(canvas, size);
     paintDust(canvas, size);
     canvas.restore();
   }
@@ -270,6 +298,21 @@ class BoundSpinePainter extends CustomPainter {
       );
   }
 
+  double board(double thickness) => SpineFinishes.boardOf(finish, thickness);
+
+  void paintFinish(Canvas canvas, Size size) {
+    if (finish == SpineFinish.plain || photo != null) return;
+    SpineFinishPainter(
+      finish: finish,
+      cover: fadedCover,
+      seed: dustSeed,
+      strength: 1 - ghost,
+      age: age,
+      textured: textured,
+      shine: shine?.value ?? SpineFinishes.foilRestingShine,
+    ).paint(canvas, size);
+  }
+
   void paintDust(Canvas canvas, Size size) {
     final dust = this.dust;
     final specks = dustSpecks;
@@ -297,5 +340,8 @@ class BoundSpinePainter extends CustomPainter {
       dust != oldDelegate.dust ||
       dustSeed != oldDelegate.dustSeed ||
       ghost != oldDelegate.ghost ||
-      photo != oldDelegate.photo;
+      photo != oldDelegate.photo ||
+      finish != oldDelegate.finish ||
+      textured != oldDelegate.textured ||
+      shine != oldDelegate.shine;
 }

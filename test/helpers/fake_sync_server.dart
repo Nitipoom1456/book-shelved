@@ -75,6 +75,7 @@ class FakeSyncServer {
         'spineColor',
         'spinePhotoKey',
         'coverPhotoKey',
+        'spineFinish',
       ])
         empty: null,
       for (final list in ['authors', 'categories', 'pastReads'])

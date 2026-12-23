@@ -1,3 +1,4 @@
+import 'package:book_shelved/core/data/spine_finish.dart';
 import 'package:equatable/equatable.dart';
 
 enum PileKind {
@@ -25,6 +26,7 @@ class Pile extends Equatable {
     required this.createdAt,
     this.kind = PileKind.dong,
     this.orderMode = PileOrderMode.defaultOrder,
+    this.spineFinish,
   });
 
   static const defaultId = 'main';
@@ -36,11 +38,20 @@ class Pile extends Equatable {
   final DateTime createdAt;
   final PileKind kind;
   final PileOrderMode orderMode;
+  final SpineFinish? spineFinish;
 
   bool get isDefault => id == kind.defaultPileId;
 
   @override
-  List<Object?> get props => [id, name, sortOrder, createdAt, kind, orderMode];
+  List<Object?> get props => [
+    id,
+    name,
+    sortOrder,
+    createdAt,
+    kind,
+    orderMode,
+    spineFinish,
+  ];
 }
 
 class ScatterPosition extends Equatable {

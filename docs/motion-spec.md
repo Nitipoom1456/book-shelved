@@ -509,6 +509,21 @@ The first upload after signing in (YEY-42). No design canvas frame yet.
 
 In code: `MoveInGate`, `MoveInSheet`, `MoveInStage` (`lib/features/account/`), `AppMotion.moveIn*`.
 
+### 26. Gold foil: the light moves when the spine moves
+
+A spine with the gold foil finish (YEY-46) catches the light. Nothing plays by itself: the shine is a function of where the spine is on the screen, so it moves exactly when the spine does. No design canvas frame yet.
+
+| Property | Value |
+| -- | -- |
+| Shine | the bright line sits at `0.5 + foilShineReach × sin(2π × turns)` across the band, with `foilShineReach` = 0.75, so it runs off both ends |
+| Turns | the spine's centre, `(x + y) / foilShineTravel` (420 px a turn), plus its lean on the screen, `angle / 2π × foilShineLean` (12 turns in a full circle, a whole number so a tumbling book never jumps), plus the pile's turn × `foilShineTurn` (1.6) |
+| What moves it | scrolling, the sway, tilting the phone, a two-finger turn, dragging a spine, falling in Smash |
+| Finish sheet | each finish picked starts tilted by `finishTiltDegrees` = 6° and settles over `slow` on `enterCurve`, so the gold catches the light once; no tilt under reduce motion |
+| Reduce motion, far away | the shine stays at its resting place, `foilRestingShine`; so it does on a spine drawn without detail when the pile is zoomed far out |
+| Cost | only foil spines follow their position, after each frame that is drawn anyway; so a pile at rest is not redrawn. The shine is one frame behind the spine |
+
+In code: `SpineShine`, `SpineFinishPainter`, `AppMotion.foilShine*`, `AppMotion.finishTiltDegrees`.
+
 ## Checking motion in code
 
 - Every token is a `static const` on `AppMotion`, and so are the per-moment numbers above (max rotation, lag, stagger, thresholds), named after the moment, for example `AppMotion.wobbleMaxRotation`.
