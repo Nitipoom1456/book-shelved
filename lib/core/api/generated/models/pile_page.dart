@@ -6,7 +6,7 @@ class PilePage {
   const PilePage({
     required this.items,
 
-    /// Send this as `cursor` next time. With no new rows it repeats the cursor that was sent.
+    /// Send this as `cursor` next time. On the last page it can be later than the last row.
     required this.nextCursor,
     required this.hasMore,
     this.additionalProperties = const {},
@@ -26,7 +26,7 @@ class PilePage {
 
   final List<Pile> items;
 
-  /// Send this as `cursor` next time. With no new rows it repeats the cursor that was sent.
+  /// Send this as `cursor` next time. On the last page it can be later than the last row.
   final int nextCursor;
 
   final bool hasMore;
