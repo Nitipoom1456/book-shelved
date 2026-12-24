@@ -15,8 +15,8 @@
 
 | Wobble | Drop | Smash | Wrapped |
 | :-: | :-: | :-: | :-: |
-| <img src="docs/images/wobble.gif" width="175" alt="A sideways swipe leans the pile over to the wishlist, drawn as pale ghost spines, and back"> | <img src="docs/images/drop.gif" width="175" alt="A new book falls onto the top of the pile and the books below it dip"> | <img src="docs/images/smash.gif" width="175" alt="The pile collapses, the books scatter, then fly back into a pile"> | <img src="docs/images/wrapped.gif" width="175" alt="Slides from the story of a reading year"> |
-| Swipe between piles and they lean with your finger | A new book lands, and its neighbors feel it | Knock it all over, then stack it again | Your reading year as a story to share |
+| <img src="docs/images/wobble.gif" width="175" alt="The pile leans with each flick of a finger and springs back"> | <img src="docs/images/drop.gif" width="175" alt="A new book falls onto the top of the pile and the books below it dip"> | <img src="docs/images/smash.gif" width="175" alt="The pile collapses, the books scatter, then fly back into a pile"> | <img src="docs/images/wrapped.gif" width="175" alt="Slides from the story of a reading year"> |
+| Flick the pile and it sways | A new book lands, and its neighbors feel it | Knock it all over, then stack it again | Your reading year as a story to share |
 
 ## How it is built
 
