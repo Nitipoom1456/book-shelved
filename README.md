@@ -1,10 +1,47 @@
-# Gong Book (กองบุ๊ค)
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/wordmark_dark.png">
+    <img src="docs/images/wordmark_light.png" alt="Gong Book (กองบุ๊ค)" width="360">
+  </picture>
+</h1>
 
 [![CI](https://github.com/Nitipoom1456/book-shelved/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/Nitipoom1456/book-shelved/actions/workflows/ci.yaml)
 
-Your unread books ("กองดอง") as a real, wobbly pile of generated spines. Pull a book onto the desk to read it; finish it and it leaves the pile.
+**The books you bought and never read, as a real, wobbly pile.** In Thai, a book like that is *dong* (ดอง, "pickled"), and a pile is a *gong* (กอง). Gong Book stacks yours at their real thickness, in the colors of their covers, and they gather dust while they wait. Pull one onto the desk to read it. Finish it and a gong rings, the book flies up to your shelf, and the pile gets shorter. A Flutter app for iOS and Android, in English and Thai.
 
-The name: กอง (gong) is the pile, and the gong is the celebration when you finish a book. The app was called Book Shelved until December 2026, which is why the repo and the Dart package are still named `book-shelved` / `book_shelved`.
+<p align="center">
+  <img src="docs/images/hero.gif" width="320" alt="Scrolling the pile while a label names the book in focus, opening Dune as its spine turns into the cover, then dragging it onto the desk">
+</p>
+
+| Wobble | Drop | Smash | Wrapped |
+| :-: | :-: | :-: | :-: |
+| <img src="docs/images/wobble.gif" width="175" alt="The pile leans with each flick of a finger and springs back"> | <img src="docs/images/drop.gif" width="175" alt="A new book falls onto the top of the pile and the books below it dip"> | <img src="docs/images/smash.gif" width="175" alt="The pile collapses, the books scatter, then fly back into a pile"> | <img src="docs/images/wrapped.gif" width="175" alt="Slides from the story of a reading year"> |
+| Flick the pile and it sways | A new book lands, and its neighbors feel it | Knock it all over, then stack it again | Your reading year as a story to share |
+
+## How it is built
+
+- **Feature first.** Each folder in `lib/features/` holds one feature's pages, widgets and state. `lib/core/` holds what they share.
+- **Cubit by default, Bloc where events matter.** The one `Bloc` is book search, which debounces typing and drops the request it replaces.
+- **Repositories as interfaces.** Features know `BookRepository` and `PileRepository`, never the Drift (SQLite) code behind them. The phone's database is the app's only source; for people who sync, a service beside it trades rows with [gong-book-api](https://github.com/Nitipoom1456/gong-book-api), a Go server.
+- **Design tokens for everything, motion included.** Colors, sizes, springs and curves come from `lib/core/design_system/`, and the numbers are written down in [design-tokens.md](docs/design-tokens.md) and [motion-spec.md](docs/motion-spec.md). Every signature animation has a calm version for reduce motion.
+- **Springs, and real physics only once.** The pile moves on spring simulations. Smash is the only part that runs a physics engine (forge2d).
+- **Golden tests for what is drawn.** Spines, themes, the shelf and the home screen widgets are compared pixel by pixel in CI, next to unit, cubit and widget tests.
+
+```
+lib/
+  bootstrap.dart     builds the dependencies and runs App
+  app.dart           repositories at the root, router, themes, l10n
+  core/
+    data/            repository interfaces, Drift, Google Books
+    api/  auth/  sync/  entitlement/
+    design_system/   tokens, glass, spines, covers, themes, platform differences
+    motion/  sound/  notifications/  home_widget/  routing/  l10n/  ...
+  features/
+    pile/  desk/  book_detail/  add_book/  shelf/  piles/  explore/  wrapped/
+    reading_goal/  theme_editor/  spine_photo/  settings/  ...
+```
+
+The routes are in [app_router.dart](lib/core/routing/app_router.dart). The app was called Book Shelved until December 2026, which is why the repo and the Dart package still have that name.
 
 ## Requirements
 
@@ -124,23 +161,6 @@ To move to a newer contract:
 1. Write the new tag, such as `v0.3.0`, in `api_spec_version`.
 2. Run `make api-models`.
 3. Commit both. CI downloads the same release and fails when the models differ.
-
-## Structure
-
-```
-lib/
-  main.dart          -> bootstrap()
-  bootstrap.dart     builds dependencies, runs App
-  app.dart           RepositoryProvider root, MaterialApp.router, l10n
-  core/
-    api/  data/  design_system/  l10n/  routing/
-  features/
-    pile/  book_detail/  add_book/  desk/  wrapped/  piles/
-```
-
-Routes: `/` pile, `/book/:id` book detail, `/add` add book (bottom sheet over the pile).
-
-Languages: English (default and fallback) and Thai.
 
 ## CI
 

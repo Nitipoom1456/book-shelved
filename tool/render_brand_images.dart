@@ -3,7 +3,11 @@ import 'dart:ui' as ui;
 
 import 'package:book_shelved/core/design_system/brand/brand_mark.dart';
 import 'package:book_shelved/core/design_system/tokens/app_colors.dart';
+import 'package:book_shelved/core/design_system/tokens/app_radii.dart';
 import 'package:book_shelved/core/design_system/tokens/app_sizes.dart';
+import 'package:book_shelved/core/design_system/tokens/app_spacing.dart';
+import 'package:book_shelved/core/design_system/tokens/app_typography.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -72,6 +76,19 @@ void main() {
       );
     });
   });
+
+  testWidgets('renders the README wordmarks', (tester) async {
+    await tester.runAsync(() async {
+      for (final font in ['Fraunces', 'Anuphan']) {
+        final bytes = File('assets/fonts/$font.ttf').readAsBytesSync();
+        await (FontLoader(
+          font,
+        )..addFont(Future.syncValue(ByteData.sublistView(bytes)))).load();
+      }
+      await _renderWordmark('docs/images/wordmark_light.png', AppColors.light);
+      await _renderWordmark('docs/images/wordmark_dark.png', AppColors.dark);
+    });
+  });
 }
 
 Future<void> _render(
@@ -91,6 +108,48 @@ Future<void> _render(
   final image = await recorder.endRecording().toImage(
     canvas.round(),
     canvas.round(),
+  );
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  File(path)
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(png!.buffer.asUint8List());
+}
+
+Future<void> _renderWordmark(String path, AppColors colors) async {
+  const typography = AppTypography.standard;
+  const spacing = AppSpacing.standard;
+  final name = TextPainter(
+    text: TextSpan(
+      text: 'Gong Book\n',
+      style: typography.heroNumber.copyWith(color: colors.textPrimary),
+      children: [
+        TextSpan(
+          text: 'กองบุ๊ค',
+          style: typography.displayTitle.copyWith(color: colors.textSecondary),
+        ),
+      ],
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  final tile = Offset.zero & Size.square(name.height);
+  final size = Size(
+    tile.width + spacing.xl + name.width,
+    name.height + spacing.sm,
+  );
+  final recorder = ui.PictureRecorder();
+  final painter = Canvas(recorder)
+    ..scale(_density.toDouble())
+    ..drawRRect(
+      RRect.fromRectAndRadius(tile, Radius.circular(AppRadii.standard.lg)),
+      Paint()..color = colors.brandCi,
+    );
+  name.paint(painter, Offset(tile.width + spacing.xl, 0));
+  painter.translate(tile.width * _iosMarkInset, tile.width * _iosMarkInset);
+  BrandMarkPainter(color: colors.brandOnCi)
+      .paint(painter, tile.size * (1 - _iosMarkInset * 2));
+  final image = await recorder.endRecording().toImage(
+    (size.width * _density).ceil(),
+    (size.height * _density).ceil(),
   );
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
   File(path)
